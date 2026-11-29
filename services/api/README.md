@@ -128,3 +128,17 @@ The GitHub connector uses fixed official REST API endpoints, caps each response 
 These are discovery seeds, not complete vendor inventories. They do not enumerate every NVIDIA product, API, SDK, model, dataset or benchmark. Review source terms, licences, privacy and retention before any deeper ingestion. See [Public Resource Intelligence Scanner Specification](../../docs/PUBLIC_RESOURCE_INTELLIGENCE_SCANNER_SPEC.md).
 
 Run parser tests with `PYTHONPATH=. pytest -q`.
+
+
+## NVIDIA developer ecosystem catalogue
+
+The NVIDIA developer catalogue is a curated, metadata-only directory of official NVIDIA entry points for APIs, SDKs, AI frameworks, hosted model/API discovery, inference, simulation, robotics, edge AI, data science and telecommunications.
+
+- `POST /v1/resource-intelligence/nvidia/catalog/seed` — imports the reviewed official landing-page manifest into `public_resource_catalog` under provider `nvidia_developer`.
+- `GET /v1/resource-intelligence/resources?provider=nvidia_developer` — reads the resulting directory.
+
+The seed endpoint requires `X-ORIOM7-RESOURCE-SCANNER-TOKEN` and migration 012 (the `metadata JSONB` column). The import is deterministic and repeatable; it records inserts, updates and unchanged rows. It does not fetch or scrape the linked pages.
+
+The current manifest covers NVIDIA's official developer platforms/tools, documentation hub, hosted API/model catalogue, NGC catalogue, CUDA, NIM, TensorRT, NeMo, Triton, Omniverse, Cosmos, Isaac, Jetson, RAPIDS, Riva, Morpheus, Merlin and Aerial entry points. The entries are discovery gateways, not an exhaustive inventory of API operations, individual model versions, datasets, benchmark results or SDK release versions. Those require separate, source-specific connectors with their own provenance and update rules.
+
+All rows remain `metadata_only`. A public landing page does not grant permission to download, train on, reproduce or redistribute the content it links to.
