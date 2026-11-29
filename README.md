@@ -19,15 +19,15 @@ Its product promise is universal access: people should be able to use ORIOM7 reg
 6. Universal language, low-literacy access and adaptive accessibility are core requirements, not late add-ons.
 
 ## Repository map
-- `docs/` — architecture, specifications, implementation plan, universal language/voice access, accessibility/inclusion and adaptive accessibility.
-- `packages/accessibility-engine/` — typed preference model, JSON Schema, resolver and contract test cases.
-- `contracts/` — machine-readable API contract.
-- `apps/web/` — frontend implementation notes.
-- `services/api/` — FastAPI service, accessibility endpoints and provider-independent model orchestration.
-- `infra/` — deployment guidance.
-- `data/` — data and indexing design.
-- `research/hardware/` — exploratory hardware research.
-- `services/api/knowledge_graph.py` — evidence-linked entity and relationship API.
+- docs/ — architecture, specifications, implementation plan, universal language/voice access, accessibility/inclusion and adaptive accessibility.
+- packages/accessibility-engine/ — typed preference model, JSON Schema, resolver and contract test cases.
+- contracts/ — machine-readable API contract.
+- apps/web/ — frontend implementation notes.
+- services/api/ — FastAPI service, accessibility endpoints and provider-independent model orchestration.
+- infra/ — deployment guidance.
+- data/ — data and indexing design.
+- research/hardware/ — exploratory hardware research.
+- services/api/knowledge_graph.py — evidence-linked entity and relationship API.
 
 ## Product specifications
 - [Software Architecture](docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md)
@@ -41,6 +41,7 @@ Its product promise is universal access: people should be able to use ORIOM7 reg
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md)
 - [Architecture Decisions](docs/architecture/ADRS.md)
 - [OpenAPI contract](contracts/openapi.json)
+- [NVIDIA Ecosystem Intelligence and Competitive Engineering Roadmap](docs/NVIDIA_ECOSYSTEM_INTELLIGENCE_AND_COMPETITIVE_ENGINEERING_ROADMAP.md)
 
 ## Status and scope
 This repository establishes the architecture baseline; it does not claim that a global search index, agent catalogue, proprietary models, cloud or silicon already exist. Targets such as 195+ countries/languages, 120+ agents and 300+ tools are ambitions, not current capabilities. Language support must be evaluated per language, dialect and task before it is advertised. Accessibility must be tested with assistive technologies and disabled users; automated scans alone are insufficient.
@@ -51,35 +52,28 @@ ORIOM7 does not diagnose or treat medical or mental health conditions. Accessibi
 
 Security: never commit credentials, secrets or private customer data. See SECURITY.md.
 
-
 ## Hybrid search implementation
 
-The API now includes PostgreSQL lexical retrieval over a rights-basis-filtered first-party index, an optional SerpApi Google search adapter, canonical URL deduplication and evidence-aware assistant prompting with source-label mapping. The index schema is in `services/api/migrations/002_search_index.sql`. Controlled source registration, single-page ingestion and a PostgreSQL-backed distributed crawl queue/worker are implemented. Optional pgvector semantic retrieval is now available behind explicit configuration; multilingual evaluation, passage-level retrieval and semantic claim-to-source verification remain outstanding. See [Hybrid Search and Grounding](docs/HYBRID_SEARCH_AND_GROUNDING.md).
-
+The API now includes PostgreSQL lexical retrieval over a rights-basis-filtered first-party index, an optional SerpApi Google search adapter, canonical URL deduplication and evidence-aware assistant prompting with source-label mapping. The index schema is in services/api/migrations/002_search_index.sql. Controlled source registration, single-page ingestion and a PostgreSQL-backed distributed crawl queue/worker are implemented. Optional pgvector semantic retrieval is now available behind explicit configuration; multilingual evaluation, passage-level retrieval and semantic claim-to-source verification remain outstanding. See [Hybrid Search and Grounding](docs/HYBRID_SEARCH_AND_GROUNDING.md).
 
 The search API now supports optional pgvector semantic retrieval alongside PostgreSQL lexical search, with reciprocal-rank fusion and cross-language vector matching when configured. Semantic indexing requires migration 005 and an explicitly configured embedding provider; see [Hybrid Search and Grounding](docs/HYBRID_SEARCH_AND_GROUNDING.md). Do not advertise broad language coverage until per-language retrieval quality has been benchmarked.
-
 
 ## Knowledge graph and intelligence layer
 
 The graph now supports evidence-linked candidate extraction, temporal relationship validity, similarity-ranked entity resolution suggestions, potential-conflict triage for explicitly single-valued predicates, and bounded multi-hop paths through accepted assertions. Every traversed relationship retains its source evidence. Entity suggestions never auto-merge records; conflict reports are hypotheses for human review, not proof of contradiction. Apply migrations 006–008 after 001–005. See [Knowledge Graph Foundation](docs/KNOWLEDGE_GRAPH_FOUNDATION.md).
 
-
 ## Graph-aware research assistant
 
 The assistant can now use accepted, source-backed knowledge-graph assertions alongside hybrid search. It keeps graph citations separate from search citations and reports unresolved potential inconsistencies without presenting them as verified contradictions. This is a bounded first integration: entity matching is name/alias based, paths do not prove causation, and semantic claim verification remains future work. See [Graph-Aware Research Assistant](docs/GRAPH_AWARE_RESEARCH_ASSISTANT.md).
 
-
 ## Research intelligence workspace
 
-The Next.js app now includes a dedicated `/research` workspace for hybrid source search, graph entity exploration, source comparison, historical relationship timelines and Markdown research-report export. It uses a same-origin authenticated API proxy and keeps graph evidence provenance visible. See [Research Intelligence Workspace](docs/RESEARCH_INTELLIGENCE_WORKSPACE.md).
-
+The Next.js app now includes a dedicated /research workspace for hybrid source search, graph entity exploration, source comparison, historical relationship timelines and Markdown research-report export. It uses a same-origin authenticated API proxy and keeps graph evidence provenance visible. See [Research Intelligence Workspace](docs/RESEARCH_INTELLIGENCE_WORKSPACE.md).
 
 ## Evidence verification centre
 
-The `/research/review` workspace lets explicitly authorised human reviewers inspect pending graph assertions, open their source, and accept or reject claims. The API restricts access to an explicit authenticated-subject allow-list and a server-held review token. See [Evidence Verification Centre](docs/EVIDENCE_VERIFICATION_CENTRE.md).
-
+The /research/review workspace lets explicitly authorised human reviewers inspect pending graph assertions, open their source, and accept or reject claims. The API restricts access to an explicit authenticated-subject allow-list and a server-held review token. See [Evidence Verification Centre](docs/EVIDENCE_VERIFICATION_CENTRE.md).
 
 ## Autonomous research agents
 
-ORIOM7 now queues user-initiated research for a separate PostgreSQL-backed worker. It uses specialist planning, evidence-retrieval and synthesis stages, stores run history, retries bounded failures and supports opt-in recurring schedules. Candidate graph assertions still require human review. Apply migration 010 and run `python worker.py` alongside the API. See [Autonomous Research Agents](docs/AUTONOMOUS_RESEARCH_AGENTS.md).
+ORIOM7 now queues user-initiated research for a separate PostgreSQL-backed worker. It uses specialist planning, evidence-retrieval and synthesis stages, stores run history, retries bounded failures and supports opt-in recurring schedules. Candidate graph assertions still require human review. Apply migration 010 and run python worker.py alongside the API. See [Autonomous Research Agents](docs/AUTONOMOUS_RESEARCH_AGENTS.md).
