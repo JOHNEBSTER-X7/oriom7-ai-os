@@ -57,3 +57,38 @@ def test_parser_accepts_wrapped_feed_shape():
 def test_parser_rejects_invalid_top_level_shape():
     with pytest.raises(ValueError):
         parse_nvidia_feed({"unexpected": "shape"})
+
+
+def test_parser_enforces_record_limit():
+    from resource_intelligence import MAX_RECORDS
+    with pytest.raises(ValueError):
+        parse_nvidia_feed([{}] * (MAX_RECORDS + 1))
+
+
+def test_scanner_endpoint_requires_operator_token(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from resource_intelligence import router
+
+    monkeypatch.setenv("ORIOM7_RESOURCE_SCANNER_TOKEN", "scanner-secret")
+    app = FastAPI()
+    app.include_router(router)
+    response = TestClient(app).get("/v1/resource-intelligence/resources")
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "resource_scanner_unauthorised"
+
+
+def test_scanner_fails_closed_when_token_not_configured(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from resource_intelligence import router
+
+    monkeypatch.delenv("ORIOM7_RESOURCE_SCANNER_TOKEN", raising=False)
+    app = FastAPI()
+    app.include_router(router)
+    response = TestClient(app).get(
+        "/v1/resource-intelligence/resources",
+        headers={"X-ORIOM7-RESOURCE-SCANNER-TOKEN": "anything"},
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "resource_scanner_not_configured"
