@@ -13,6 +13,7 @@ from semantic_index import PostgresVectorIndex, build_embedding_provider_from_en
 from knowledge_graph import router as knowledge_graph_router
 from research_agents import router as research_agents_router
 from resource_intelligence import router as resource_intelligence_router
+from github_resource_intelligence import router as github_resource_intelligence_router
 
 
 @asynccontextmanager
@@ -60,10 +61,10 @@ app.include_router(ingestion_router)
 app.include_router(knowledge_graph_router)
 app.include_router(research_agents_router)
 app.include_router(resource_intelligence_router)
+app.include_router(github_resource_intelligence_router)
 
 
 @app.get("/v1/status", tags=["system"])
 async def status() -> dict[str, str]:
     """Return a minimal liveness response without exposing infrastructure details."""
     return {"status": "ok"}
-
