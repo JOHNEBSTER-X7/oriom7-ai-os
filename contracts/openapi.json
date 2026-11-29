@@ -1160,6 +1160,51 @@
           }
         }
       }
+    },
+    "/resource-intelligence/github/scan": {
+      "post": {
+        "operationId": "scanNvidiaGithubPublicRepositories",
+        "summary": "Import bounded public NVIDIA and NVlabs GitHub repository metadata",
+        "description": "Uses fixed GitHub REST API endpoints for NVIDIA and NVlabs. Scans at most three pages of 100 repositories per organisation, stores repository metadata only, refuses redirects, and does not download or execute repository contents. SPDX labels are descriptive metadata, not licence clearance.",
+        "parameters": [
+          {
+            "name": "X-ORIOM7-RESOURCE-SCANNER-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_pages",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 3
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-organisation discovery and upsert counts"
+          },
+          "401": {
+            "description": "Invalid operator token"
+          },
+          "429": {
+            "description": "GitHub API rate limit reached"
+          },
+          "502": {
+            "description": "GitHub API unavailable or response invalid"
+          },
+          "503": {
+            "description": "Database or scanner not configured"
+          }
+        }
+      }
     }
   },
   "components": {
