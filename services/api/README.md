@@ -39,7 +39,6 @@ PYTHONPATH=. pytest -q
 
 Apply migrations 001–007 in numerical order before using all persistent search, semantic retrieval, queued ingestion and knowledge graph features. See [Hybrid Search and Grounding](../../docs/HYBRID_SEARCH_AND_GROUNDING.md) and [Knowledge Graph Foundation](../../docs/KNOWLEDGE_GRAPH_FOUNDATION.md). Controlled single-page ingestion and a PostgreSQL-backed queue worker are implemented; recursive link discovery and scheduled URL discovery are not.
 
-
 ## Model providers and assistant generation
 
 The API loads configured model providers during startup. See [Model Provider Configuration](../../docs/MODEL_PROVIDER_CONFIGURATION.md) for environment variables, explicit model IDs, primary/fallback routing and pricing configuration.
@@ -51,10 +50,9 @@ Set provider secrets in the deployment secret manager. A provider is enabled onl
 
 The assistant endpoint applies the saved accessibility profile. It returns token usage and provider metadata, with estimated cost only when configured rates are supplied. It does not yet connect to hybrid retrieval, citation verification, tool execution, streaming or durable conversation history; the response explicitly identifies grounding as not connected.
 
-
 ## Controlled search ingestion
 
-Configure `ORIOM7_INGESTION_TOKEN` as a long random secret in the API secret manager. Do not expose it in the browser application. The ingestion routes use the `X-ORIOM7-INGESTION-TOKEN` header and require a configured database pool.
+Configure `ORIOM7_INGESTION_TOKEN` as a long random secret in the API secret manager. Do not expose it in the browser client. The ingestion routes use the `X-ORIOM7-INGESTION-TOKEN` header and require a configured database pool.
 
 - `POST /v1/ingestion/sources` — register an HTTPS host with a documented rights basis, approval reference and approving operator.
 - `POST /v1/ingestion/crawl` — fetch and index one URL on an approved host.
@@ -62,19 +60,6 @@ Configure `ORIOM7_INGESTION_TOKEN` as a long random secret in the API secret man
 The initial crawler is deliberately single-page: it does not follow links or redirects, accepts only HTTPS on port 443, checks public DNS resolution and robots.txt, accepts HTML/plain text only, and caps page downloads at 2 MB. It records indexed/unchanged/blocked/failed outcomes. The ingestion token is an operator credential, not a replacement for an enterprise identity and role-management system.
 
 A host registration is an operator attestation. Confirm licence/terms, privacy, copyright, retention and deletion permissions before registering a source. Deploy network-level egress restrictions as an additional SSRF defence, because DNS validation at application level cannot guarantee address pinning across a later HTTP connection.
-
-
-## Controlled search ingestion
-
-Configure `ORIOM7_INGESTION_TOKEN` as a long random secret in the API secret manager. Do not expose it in the browser application. The ingestion routes use the `X-ORIOM7-INGESTION-TOKEN` header and require a configured database pool.
-
-- `POST /v1/ingestion/sources` — register an HTTPS host with a documented rights basis, approval reference and approving operator.
-- `POST /v1/ingestion/crawl` — fetch and index one URL on an approved host.
-
-The initial crawler is deliberately single-page: it does not follow links or redirects, accepts only HTTPS on port 443, checks public DNS resolution and robots.txt, accepts HTML/plain text only, and caps page downloads at 2 MB. It records indexed/unchanged/blocked/failed outcomes. The ingestion token is an operator credential, not a replacement for an enterprise identity and role-management system.
-
-A host registration is an operator attestation. Confirm licence/terms, privacy, copyright, retention and deletion permissions before registering a source. Deploy network-level egress restrictions as an additional SSRF defence, because DNS validation at application level cannot guarantee address pinning across a later HTTP connection.
-
 
 ## Distributed crawl workers
 
@@ -95,7 +80,6 @@ Worker settings:
 
 Run workers as a separately supervised service (for example, a container or process manager), not inside the FastAPI web process. Configure database backups, metrics, queue-age alerts and network egress controls before production use. A worker fleet is not automatically provisioned by this repository change.
 
-
 ## Multilingual semantic search
 
 Semantic retrieval is optional. The PostgreSQL target must support pgvector; apply `migrations/005_semantic_search.sql` after migrations 001–004. Set `ORIOM7_SEMANTIC_SEARCH_ENABLED=true` and configure `ORIOM7_EMBEDDING_API_KEY`, `ORIOM7_EMBEDDING_BASE_URL` and `ORIOM7_EMBEDDING_MODEL` in the API and worker secret managers. Defaults are the OpenAI embeddings endpoint and `text-embedding-3-small` (1,536 dimensions). Never expose embedding credentials to the web client.
@@ -105,7 +89,6 @@ When enabled, search combines PostgreSQL lexical results with pgvector cosine si
 The queue worker embeds new/updated pages. To populate the existing eligible corpus, run `python semantic_index.py` from this directory. The backfill sends up to 12,000 characters per document to the configured embedding provider in batches. It only processes indexed, non-deleted documents with a non-empty rights basis and an allowed/not-applicable robots status. Review data-processing terms and provider costs first.
 
 Vectors are document-level, fixed at 1,536 dimensions and do not establish factual support. Passage chunking, claim-to-passage verification and multilingual evaluation benchmarks remain future work. Lexical search remains available when semantic search is disabled.
-
 
 ## Evidence-linked knowledge graph
 
@@ -126,21 +109,22 @@ Resolution candidates are similarity-ranked suggestions only; ORIOM7 does not me
 
 Every assertion must reference eligible indexed evidence. Submitted and extracted assertions remain `unverified`; graph reads return accepted assertions only. Set `ORIOM7_GRAPH_REVIEW_TOKEN` in backend secrets to enable review. The model extraction endpoint requires a configured provider and the optional worker hook remains disabled by default. These capabilities are research and review aids, not automated fact verification. See [Knowledge Graph Foundation](../../docs/KNOWLEDGE_GRAPH_FOUNDATION.md).
 
-
 ## Research agent worker
 
 Run `python worker.py` as a separate supervised process. Apply migrations 001–011 first. The worker processes approved crawl jobs and durable research-agent jobs, and enqueues due recurring schedules. Configure the worker with DATABASE_URL, model provider credentials and search provider credentials. Without a configured model provider, research jobs cannot execute.
 
-
 ## Public resource intelligence scanner
 
-Apply migrations 001–011 in numerical order. Configure `ORIOM7_RESOURCE_SCANNER_TOKEN` as a strong backend-only secret. Never expose this token to the browser.
+Apply migrations 001–012 in numerical order. Configure `ORIOM7_RESOURCE_SCANNER_TOKEN` as a strong backend-only secret. Never expose this token to the browser.
 
 - `POST /v1/resource-intelligence/nvidia/scan` — fetches NVIDIA's fixed public Agent Knowledge Foundation JSON feed and upserts resource metadata.
-- `GET /v1/resource-intelligence/resources` — returns a bounded, filterable metadata catalogue.
+- `POST /v1/resource-intelligence/github/scan?max_pages=3` — scans up to three pages (maximum 300 repositories per organisation) of public repository metadata from the fixed `NVIDIA` and `NVlabs` GitHub organisations.
+- `GET /v1/resource-intelligence/resources` — returns a bounded, filterable metadata catalogue. Use `provider=github_nvidia` or `provider=github_nvlabs` to read the respective GitHub catalogues.
 
-Both endpoints require the `X-ORIOM7-RESOURCE-SCANNER-TOKEN` operator header. The initial connector checks the NVIDIA host's public DNS and robots.txt, refuses redirects, requires JSON, caps the feed at 5 MB and parses at most 20,000 feed rows. It records titles, excerpts, content types, product tags, learning levels, featured flags, publication timestamps and linked URLs. Linked resource URLs are metadata only and are never fetched by this connector. Every imported row is marked `metadata_only`; this is not permission to download, reuse or redistribute the linked content.
+All scanner endpoints require the `X-ORIOM7-RESOURCE-SCANNER-TOKEN` operator header. The NVIDIA feed connector checks the fixed feed host's public DNS and robots.txt, refuses redirects, requires JSON, caps the feed at 5 MB and parses at most 20,000 rows. Linked resource URLs are metadata only and are never fetched by that connector.
 
-The first connector is deliberately limited to this feed. It does not represent a complete NVIDIA API/database export, and it does not crawl private or authenticated systems. Additional official catalogue and GitHub metadata connectors require separate policy and licence review. See [Public Resource Intelligence Scanner Specification](../../docs/PUBLIC_RESOURCE_INTELLIGENCE_SCANNER_SPEC.md).
+The GitHub connector uses fixed official REST API endpoints, caps each response at 2 MB, refuses redirects, and limits pagination to three 100-repository pages per organisation. An optional least-privilege `ORIOM7_GITHUB_TOKEN` can increase API rate limits; public metadata does not require write permissions. GitHub API rate limits are surfaced to the operator. The connector stores repository descriptions, topics, language, timestamps, popularity counts, archived/fork state and SPDX licence labels. A displayed SPDX label is not a licence clearance for the repository's full dependency tree. No repository files, source code, releases or dependencies are downloaded or executed. All imported rows remain `metadata_only`.
+
+These are discovery seeds, not complete vendor inventories. They do not enumerate every NVIDIA product, API, SDK, model, dataset or benchmark. Review source terms, licences, privacy and retention before any deeper ingestion. See [Public Resource Intelligence Scanner Specification](../../docs/PUBLIC_RESOURCE_INTELLIGENCE_SCANNER_SPEC.md).
 
 Run parser tests with `PYTHONPATH=. pytest -q`.
