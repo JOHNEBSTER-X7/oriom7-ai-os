@@ -3,7 +3,7 @@ name: ORIOM7 accessibility integration checks
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'research/nvidia-ecosystem-and-oriom7-roadmap']
   pull_request:
     branches: [main]
 
