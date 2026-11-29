@@ -101,7 +101,7 @@ NVIDIA_DEVELOPER_CATALOG = (
     {
         "slug": "nvidia-triton",
         "title": "NVIDIA Triton Inference Server",
-        "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/",
+        "url": "https://docs.nvidia.com/triton-inference-server/index.html",
         "description": "Documentation entry point for multi-framework model serving, inference backends, deployment and serving configuration.",
         "resource_type": "Inference Server Documentation",
         "category": "inference_server",
@@ -121,7 +121,7 @@ NVIDIA_DEVELOPER_CATALOG = (
     {
         "slug": "nvidia-cosmos",
         "title": "NVIDIA Cosmos",
-        "url": "https://developer.nvidia.com/cosmos",
+        "url": "https://developer.nvidia.com/platforms-and-tools",
         "description": "Developer entry point for world foundation models, tokenizers, guardrails and data-processing tools for physical AI and robotics workflows.",
         "resource_type": "World Foundation Model Platform",
         "category": "foundation_model_platform",
@@ -141,7 +141,7 @@ NVIDIA_DEVELOPER_CATALOG = (
     {
         "slug": "nvidia-jetson",
         "title": "NVIDIA Jetson Developer Platform",
-        "url": "https://developer.nvidia.com/embedded/jetson",
+        "url": "https://developer.nvidia.com/embedded/learn/getting-started-jetson",
         "description": "Developer entry point for Jetson edge AI hardware software, JetPack SDK and embedded AI development.",
         "resource_type": "Edge AI SDK and Platform",
         "category": "edge_ai_sdk",
@@ -171,7 +171,7 @@ NVIDIA_DEVELOPER_CATALOG = (
     {
         "slug": "nvidia-morpheus",
         "title": "NVIDIA Morpheus",
-        "url": "https://developer.nvidia.com/morpheus",
+        "url": "https://developer.nvidia.com/morpheus-cybersecurity",
         "description": "Developer entry point for GPU-accelerated cybersecurity AI and streaming data analytics workflows.",
         "resource_type": "Cybersecurity AI SDK",
         "category": "cybersecurity_sdk",
@@ -181,7 +181,7 @@ NVIDIA_DEVELOPER_CATALOG = (
     {
         "slug": "nvidia-merlin",
         "title": "NVIDIA Merlin",
-        "url": "https://developer.nvidia.com/nvidia-merlin",
+        "url": "https://developer.nvidia.com/merlin",
         "description": "Developer entry point for GPU-accelerated recommender system development and deployment.",
         "resource_type": "Recommendation Systems SDK",
         "category": "recommendation_sdk",
@@ -191,7 +191,7 @@ NVIDIA_DEVELOPER_CATALOG = (
     {
         "slug": "nvidia-aerial",
         "title": "NVIDIA Aerial",
-        "url": "https://developer.nvidia.com/aerial",
+        "url": "https://developer.nvidia.com/topics/telecommunications/ai-aerial",
         "description": "Developer entry point for accelerated RAN and telecommunications software development.",
         "resource_type": "Telecommunications SDK",
         "category": "telecommunications_sdk",
