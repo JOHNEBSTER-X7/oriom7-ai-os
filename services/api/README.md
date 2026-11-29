@@ -129,7 +129,7 @@ Every assertion must reference eligible indexed evidence. Submitted and extracte
 
 ## Research agent worker
 
-Run `python worker.py` as a separate supervised process. Apply migrations 001–010 first. The worker processes approved crawl jobs and durable research-agent jobs, and enqueues due recurring schedules. Configure the worker with DATABASE_URL, model provider credentials and search provider credentials. Without a configured model provider, research jobs cannot execute.
+Run `python worker.py` as a separate supervised process. Apply migrations 001–011 first. The worker processes approved crawl jobs and durable research-agent jobs, and enqueues due recurring schedules. Configure the worker with DATABASE_URL, model provider credentials and search provider credentials. Without a configured model provider, research jobs cannot execute.
 
 
 ## Public resource intelligence scanner
