@@ -1051,6 +1051,115 @@
           }
         }
       }
+    },
+    "/resource-intelligence/nvidia/scan": {
+      "post": {
+        "operationId": "scanNvidiaPublicResourceFeed",
+        "summary": "Import NVIDIA public resource metadata feed",
+        "description": "Fetches the fixed public NVIDIA Agent Knowledge Foundation JSON feed, checks robots policy, refuses redirects, validates bounded JSON, and stores linked resource metadata only. Linked resources are not fetched and are marked metadata_only.",
+        "parameters": [
+          {
+            "name": "X-ORIOM7-RESOURCE-SCANNER-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scan completed; returns discovered, inserted, updated and unchanged counts."
+          },
+          "401": {
+            "description": "Invalid operator token"
+          },
+          "403": {
+            "description": "Robots policy or feed host policy denied access"
+          },
+          "413": {
+            "description": "Feed exceeds configured byte limit"
+          },
+          "502": {
+            "description": "Feed unavailable or invalid"
+          }
+        }
+      }
+    },
+    "/resource-intelligence/resources": {
+      "get": {
+        "operationId": "listPublicResourceMetadata",
+        "summary": "List public resource catalogue metadata",
+        "description": "Returns metadata-only resources with optional provider, resource type and product filters. Requires an operator token in this initial release.",
+        "parameters": [
+          {
+            "name": "X-ORIOM7-RESOURCE-SCANNER-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "nvidia"
+            }
+          },
+          {
+            "name": "resource_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resource metadata page"
+          },
+          "401": {
+            "description": "Invalid operator token"
+          },
+          "503": {
+            "description": "Database or scanner not configured"
+          }
+        }
+      }
     }
   },
   "components": {
