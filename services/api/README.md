@@ -130,3 +130,17 @@ Every assertion must reference eligible indexed evidence. Submitted and extracte
 ## Research agent worker
 
 Run `python worker.py` as a separate supervised process. Apply migrations 001–010 first. The worker processes approved crawl jobs and durable research-agent jobs, and enqueues due recurring schedules. Configure the worker with DATABASE_URL, model provider credentials and search provider credentials. Without a configured model provider, research jobs cannot execute.
+
+
+## Public resource intelligence scanner
+
+Apply migrations 001–011 in numerical order. Configure `ORIOM7_RESOURCE_SCANNER_TOKEN` as a strong backend-only secret. Never expose this token to the browser.
+
+- `POST /v1/resource-intelligence/nvidia/scan` — fetches NVIDIA's fixed public Agent Knowledge Foundation JSON feed and upserts resource metadata.
+- `GET /v1/resource-intelligence/resources` — returns a bounded, filterable metadata catalogue.
+
+Both endpoints require the `X-ORIOM7-RESOURCE-SCANNER-TOKEN` operator header. The initial connector checks the NVIDIA host's public DNS and robots.txt, refuses redirects, requires JSON, caps the feed at 5 MB and parses at most 20,000 feed rows. It records titles, excerpts, content types, product tags, learning levels, featured flags, publication timestamps and linked URLs. Linked resource URLs are metadata only and are never fetched by this connector. Every imported row is marked `metadata_only`; this is not permission to download, reuse or redistribute the linked content.
+
+The first connector is deliberately limited to this feed. It does not represent a complete NVIDIA API/database export, and it does not crawl private or authenticated systems. Additional official catalogue and GitHub metadata connectors require separate policy and licence review. See [Public Resource Intelligence Scanner Specification](../../docs/PUBLIC_RESOURCE_INTELLIGENCE_SCANNER_SPEC.md).
+
+Run parser tests with `PYTHONPATH=. pytest -q`.
