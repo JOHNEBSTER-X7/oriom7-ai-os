@@ -1205,6 +1205,34 @@
           }
         }
       }
+    },
+    "/resource-intelligence/nvidia/catalog/seed": {
+      "post": {
+        "operationId": "seedNvidiaDeveloperCatalogue",
+        "summary": "Import curated official NVIDIA developer entry points",
+        "description": "Imports a reviewed static manifest of official NVIDIA developer landing pages covering API and model catalogues, SDKs, frameworks, inference, simulation, robotics and related tools. Does not fetch or scrape linked pages. Records remain metadata_only and do not represent exhaustive API operations, model versions, datasets, benchmarks or SDK releases.",
+        "parameters": [
+          {
+            "name": "X-ORIOM7-RESOURCE-SCANNER-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seed catalogue import counts"
+          },
+          "401": {
+            "description": "Invalid operator token"
+          },
+          "503": {
+            "description": "Database or scanner not configured"
+          }
+        }
+      }
     }
   },
   "components": {
