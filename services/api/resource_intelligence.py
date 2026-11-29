@@ -140,19 +140,25 @@ async def fetch_nvidia_feed() -> tuple[object, str]:
     await _assert_public_dns(NVIDIA_HOST)
     timeout = httpx.Timeout(15.0, connect=5.0)
     async with httpx.AsyncClient(
-        timeout=timeout, follow_redirects=False,
+        timeout=timeout, follow_redirects=False, trust_env=False,
         headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
     ) as client:
         robots_url = f"https://{NVIDIA_HOST}/robots.txt"
         try:
-            robots = await client.get(robots_url)
+            async with client.stream("GET", robots_url) as robots:
+                if robots.status_code not in (200, 404):
+                    raise HTTPException(status_code=403, detail={"code": "feed_robots_unavailable"})
+                robots_body = bytearray()
+                if robots.status_code == 200:
+                    async for chunk in robots.aiter_bytes():
+                        robots_body.extend(chunk)
+                        if len(robots_body) > 200_000:
+                            raise HTTPException(status_code=413, detail={"code": "robots_file_too_large"})
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502, detail={"code": "feed_robots_unavailable"}) from exc
-        if robots.status_code not in (200, 404):
-            raise HTTPException(status_code=403, detail={"code": "feed_robots_unavailable"})
         parser = RobotFileParser()
         parser.set_url(robots_url)
-        parser.parse(robots.text.splitlines() if robots.status_code == 200 else [])
+        parser.parse(bytes(robots_body).decode("utf-8", errors="replace").splitlines() if robots.status_code == 200 else [])
         if not parser.can_fetch(USER_AGENT, NVIDIA_FEED_URL):
             raise HTTPException(status_code=403, detail={"code": "feed_robots_disallowed"})
         try:
