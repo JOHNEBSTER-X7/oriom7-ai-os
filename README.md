@@ -51,6 +51,15 @@ Its product promise is universal access: people should be able to use ORIOM7 reg
 
 The evidence reliability research framework is maintained separately in [oriom7-evidence-reliability](https://github.com/JOHNEBSTER-X7/oriom7-evidence-reliability). It is intended to evaluate claim support, citation correctness, contradiction handling, uncertainty calibration and robustness. Keep this separation: the AI OS implements product capabilities; the evidence-reliability repository develops evaluation methods and benchmark tooling.
 
+
+## Public resource intelligence scanner
+
+- [Public Resource Intelligence Scanner Specification](docs/PUBLIC_RESOURCE_INTELLIGENCE_SCANNER_SPEC.md)
+- [NVIDIA Ecosystem Intelligence and Competitive Engineering Roadmap](docs/NVIDIA_ECOSYSTEM_INTELLIGENCE_AND_COMPETITIVE_ENGINEERING_ROADMAP.md)
+- [ORIOM7 Daily-Demand Product and NVIDIA Capability Coverage](docs/ORIOM7_DAILY_DEMAND_PRODUCT_AND_NVIDIA_CAPABILITY_COVERAGE.md)
+
+Evidence-grounded evaluation methods are maintained separately in [oriom7-evidence-reliability](https://github.com/JOHNEBSTER-X7/oriom7-evidence-reliability), under a versioned integration contract.
+
 ## Status and scope
 This repository establishes the architecture baseline; it does not claim that a global search index, agent catalogue, proprietary models, cloud or silicon already exist. Targets such as 195+ countries/languages, 120+ agents and 300+ tools are ambitions, not current capabilities. Language support must be evaluated per language, dialect and task before it is advertised. Accessibility must be tested with assistive technologies and disabled users; automated scans alone are insufficient.
 
