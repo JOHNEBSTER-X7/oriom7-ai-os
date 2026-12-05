@@ -1,0 +1,755 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_id": "oriom7-vibe-coding-tools",
+  "source": {
+    "name": "Indie Hackers — Vibe Coding Tools",
+    "url": "https://www.indiehackers.com/vibe-coding-tools",
+    "retrieved_at": "2026-12-05",
+    "source_policy": "Discovery source only; not proof of API availability or endorsement."
+  },
+  "records": [
+    {
+      "name": "Aider",
+      "category": "CLI coding agent",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "CLI"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Amazon Q Developer",
+      "category": "AI coding assistant",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "desktop",
+        "tab completion"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Apidog MCP Server",
+      "category": "API design and MCP integration",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "MCP",
+        "desktop"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Augment Code",
+      "category": "Agentic software development",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "IDE plugin",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Blackbox AI",
+      "category": "AI coding and model orchestration",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "web",
+        "tab completion"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Bolt.diy",
+      "category": "Open-source AI app builder",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "CLI",
+        "multi-model",
+        "self-hosted"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Bolt.new",
+      "category": "AI full-stack app builder",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "web",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Claude Code",
+      "category": "Terminal coding agent",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "CLI",
+        "tab completion"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Cline",
+      "category": "Open-source autonomous coding agent",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "IDE plugin",
+        "CLI",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Codex CLI",
+      "category": "Local coding agent",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "CLI",
+        "multi-model",
+        "free"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Cody",
+      "category": "Codebase-aware AI assistant",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "IDE plugin",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Continue",
+      "category": "Open-source custom AI coding assistant",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "IDE plugin",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Cursor",
+      "category": "AI code editor",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "IDE plugin",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Devin",
+      "category": "Autonomous software engineering agent",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "Web"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Devin Desktop",
+      "category": "Desktop AI IDE and agent command center",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "IDE plugin",
+        "desktop"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Fine",
+      "category": "AI rapid application development",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "web"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "GitHub Copilot",
+      "category": "AI coding assistant",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE plugin",
+        "CLI",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "GitHub Copilot Workspace",
+      "category": "Agent-led development environment",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "Web",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Junie",
+      "category": "JetBrains AI coding agent",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "desktop",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Kilo Code",
+      "category": "Open-source agentic engineering platform",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE plugin",
+        "CLI",
+        "cloud",
+        "multi-model",
+        "free"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Lovable",
+      "category": "AI full-stack application builder",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "web",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Pieces",
+      "category": "AI coding assistant with persistent context",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "Desktop",
+        "multi-model",
+        "tab completion"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Qodo",
+      "category": "AI code quality and governance",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE plugin",
+        "desktop",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Replit",
+      "category": "Browser-based AI app builder and deployment",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE",
+        "web",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Repo Prompt",
+      "category": "Open-source context engineering and agent orchestration",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "Desktop",
+        "macOS"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Roo Code",
+      "category": "Discontinued AI coding agent",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE plugin",
+        "desktop",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Snyk Code",
+      "category": "Developer-focused code security analysis",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE plugin",
+        "desktop",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Sourcery",
+      "category": "AI code review",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE plugin",
+        "desktop",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "Tabnine",
+      "category": "Enterprise AI coding platform",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "IDE plugin",
+        "desktop",
+        "multi-model"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    },
+    {
+      "name": "v0",
+      "category": "AI full-stack coding and deployment platform",
+      "discovery_source": "indiehackers-vibe-coding-tools",
+      "discovery_url": "https://www.indiehackers.com/vibe-coding-tools",
+      "interfaces": [
+        "Web"
+      ],
+      "official_website_url": null,
+      "api": {
+        "availability": "unverified",
+        "documentation_url": null,
+        "openapi_url": null,
+        "graphql_url": null,
+        "sdk_repositories": [],
+        "authentication": null,
+        "rate_limits": null,
+        "pricing_tier": null,
+        "notes": "Verify against official vendor documentation. Do not infer API availability from integrations, MCP support, or a CLI."
+      },
+      "status": "discovered_pending_verification",
+      "last_verified_at": null
+    }
+  ]
+}
