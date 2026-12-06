@@ -1,4 +1,4 @@
-from global_commerce_discovery import build_discovery_query, DiscoveryRequest
+from global_commerce_discovery import build_discovery_query, DiscoveryRequest, CandidateReview
 from pydantic import ValidationError
 import pytest
 
@@ -21,3 +21,11 @@ def test_discovery_request_rejects_unknown_fields():
 def test_discovery_request_caps_result_count():
     with pytest.raises(ValidationError):
         DiscoveryRequest(country_code="GB",sector="servers",target_role="manufacturer",limit=100)
+
+def test_candidate_review_rejects_unknown_action():
+    with pytest.raises(ValidationError):
+        CandidateReview(decision="send_email")
+
+def test_candidate_acceptance_requires_human_decision():
+    review = CandidateReview(decision="accept_as_prospect", legal_name="Example Components Ltd")
+    assert review.decision == "accept_as_prospect"
