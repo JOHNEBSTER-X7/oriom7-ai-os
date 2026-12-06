@@ -130,3 +130,15 @@ Every assertion must reference eligible indexed evidence. Submitted and extracte
 ## Research agent worker
 
 Run `python worker.py` as a separate supervised process. Apply migrations 001–010 first. The worker processes approved crawl jobs and durable research-agent jobs, and enqueues due recurring schedules. Configure the worker with DATABASE_URL, model provider credentials and search provider credentials. Without a configured model provider, research jobs cannot execute.
+
+
+## Global commerce agentic operating system
+
+Apply migrations 001–011 in numerical order. Migration 011 creates the initial country-desk registry, owner-scoped organisation prospects and outreach drafts. The five pilot desks (GB, CN, US, SG and AE) are research-only configuration records. Routes:
+
+- GET/POST /v1/commerce/prospects
+- GET /v1/commerce/country-desks
+- GET/POST /v1/commerce/outreach-drafts
+- POST /v1/commerce/outreach-drafts/{draft_id}/decision
+
+These routes require the existing authenticated-subject integration and PostgreSQL. Outreach drafts are review records only. There is no message dispatch, purchase, payment, freight booking or customs submission capability in V1. See [GCAOS architecture](../../docs/GLOBAL_COMMERCE_AGENTIC_OS.md) and [data model](../../docs/GLOBAL_COMMERCE_DATA_MODEL.md).
