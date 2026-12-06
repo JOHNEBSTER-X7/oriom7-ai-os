@@ -198,3 +198,16 @@ Apply migrations 001–017 in numerical order after review. Routes and logistics
 Apply migrations 001–018 in numerical order after review. Tender/procurement lead register: `POST/GET /v1/commerce/procurement/opportunities`, human review: `POST /v1/commerce/procurement/opportunities/{opportunity_id}/review`. Recurring buyer demand plans: `POST/GET /v1/commerce/procurement/recurring-plans`. Supplier response register: `POST/GET /v1/commerce/procurement/opportunities/{opportunity_id}/responses`. Currency-separated response comparison: `GET /v1/commerce/procurement/opportunities/{opportunity_id}/comparison`. Contract pipeline: `POST/GET /v1/commerce/procurement/contract-opportunities`, manual stage change: `POST /v1/commerce/procurement/contract-opportunities/{contract_opportunity_id}/stage`. Records are source-linked, operator-entered and owner-scoped. No tender portal connector, bid submission, supplier invitation or contract execution is included. See [Global Procurement Network](../../docs/GLOBAL_PROCUREMENT_NETWORK.md).
 
 Claude's explicit `POST /v1/assistant/independent-review` workflow catalogue now includes `procurement_intelligence`. It can challenge operator-supplied tender records, deadline/source freshness, eligibility and specification assumptions; it remains advisory and cannot submit a bid or award a contract.
+
+
+## Global multilingual knowledge repositories and universal accessibility — Milestone 9
+
+Apply migrations 001–019 in numerical order after review. The global knowledge layer provides country and language catalogs, domain repository catalogs, owner-scoped source candidates and human review:
+- GET/POST /v1/global-knowledge/countries
+- GET/POST /v1/global-knowledge/languages
+- GET/POST /v1/global-knowledge/repositories
+- GET/POST /v1/global-knowledge/sources
+- POST /v1/global-knowledge/sources/{source_id}/review
+- GET /v1/global-knowledge/accessibility-contract
+
+The framework is designed for all-country and multilingual expansion. It does not arrive pre-populated with every country's data or every language. Catalog entries are coverage metadata, not proof of populated repositories. Source candidates require documented rights and human review; accepted candidates still require the existing approved-host ingestion workflow. Voice, speech synthesis, speech recognition, translation execution and picture-based UI are specified as product contracts but are not connected by this milestone. See [Global Knowledge Repositories and Universal Accessibility](../../docs/GLOBAL_KNOWLEDGE_REPOSITORIES_AND_ACCESSIBILITY.md).
