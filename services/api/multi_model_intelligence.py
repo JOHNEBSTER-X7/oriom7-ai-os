@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from accessibility import authenticated_subject
@@ -85,7 +85,7 @@ def build_routing_preview(payload: RoutingPreviewRequest, runtime: dict[str, Any
     }
 
 @router.get("/providers")
-async def list_provider_catalog(request: Any, subject: str = Depends(authenticated_subject)) -> dict[str, Any]:
+async def list_provider_catalog(request: Request, subject: str = Depends(authenticated_subject)) -> dict[str, Any]:
     runtime = _runtime_providers(request)
     return {
         "providers": [
@@ -102,7 +102,7 @@ async def list_provider_catalog(request: Any, subject: str = Depends(authenticat
     }
 
 @router.post("/routing/preview")
-async def preview_routing(payload: RoutingPreviewRequest, request: Any, subject: str = Depends(authenticated_subject)) -> dict[str, Any]:
+async def preview_routing(payload: RoutingPreviewRequest, request: Request, subject: str = Depends(authenticated_subject)) -> dict[str, Any]:
     try:
         return build_routing_preview(payload, _runtime_providers(request))
     except ValueError as exc:
