@@ -22,6 +22,7 @@ from independent_model_review import router as independent_model_review_router
 from global_trade_intelligence import router as global_trade_intelligence_router
 from global_procurement_network import router as global_procurement_network_router
 from global_knowledge_repositories import router as global_knowledge_repositories_router
+from multi_model_intelligence import router as multi_model_intelligence_router
 
 
 @asynccontextmanager
@@ -78,6 +79,7 @@ app.include_router(independent_model_review_router)
 app.include_router(global_trade_intelligence_router)
 app.include_router(global_procurement_network_router)
 app.include_router(global_knowledge_repositories_router)
+app.include_router(multi_model_intelligence_router)
 
 
 @app.get("/v1/status", tags=["system"])
