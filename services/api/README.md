@@ -180,3 +180,11 @@ Apply migrations 001–015 in numerical order. Supplier onboarding checklist: `P
 ## Buyer intelligence and sales pipeline (GCAOS V1.5)
 
 Apply migrations 001–016 in numerical order. Discover buyer candidates using `POST /v1/commerce/discovery/search` with `target_role: "buyer"`, then human-review them. Buyer segmentation: `GET /v1/commerce/buyers` (optional country_code, sector and segment filters). CRM activity timeline: `POST/GET /v1/commerce/prospects/{prospect_id}/activities`. Indicative sales forecast: `GET /v1/commerce/sales-forecast` (optional venture filter). Segments are evidence-derived research priorities, not purchase intent; forecast weights are internal planning assumptions, not calibrated probabilities or booked revenue. No communications are sent.
+
+## Anthropic Claude and independent model review
+
+Anthropic Claude is an optional native Messages API provider. Configure `ANTHROPIC_API_KEY` and `ORIOM7_ANTHROPIC_MODEL` in backend secrets; optional cost-rate variables enable estimated token cost reporting. Existing OpenAI/DeepSeek routing is preserved unless an operator explicitly changes the primary/fallback settings. See [Anthropic Claude Integration](../../docs/ANTHROPIC_CLAUDE_INTEGRATION.md).
+
+- `POST /v1/assistant/independent-review` — authenticated, explicit second-opinion review for supplier discovery, evidence qualification, supplier matching, commercial operations and buyer intelligence. It calls only the selected review provider, requires a different provider from the initial assessment when specified, and does not mutate commerce records or approve actions. The request may incur provider charges; it is not called automatically.
+
+Tests use mocked HTTP responses and fake providers; no Anthropic credentials or paid API requests are required.
