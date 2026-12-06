@@ -73,3 +73,6 @@ PYTHONPATH=. pytest -q
 ```
 
 Do not report tests as passing unless that command has actually been run in the target environment.
+
+## Procurement intelligence review — Milestone 8
+The explicit independent-review endpoint also supports `workflow: "procurement_intelligence"`. Claude can challenge supplied tender descriptions, publication/deadline details, source freshness, amendments, eligibility claims, mandatory specifications and award-criteria gaps. It must distinguish operator-supplied facts from assumptions and cannot declare a tender current without a recent primary-source check. It does not submit bids, make award decisions or update procurement records. Each invocation remains a separately billed, explicit provider call.
