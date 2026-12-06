@@ -9,7 +9,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 from accessibility import authenticated_subject
 
 router=APIRouter(prefix="/v1/commerce/procurement",tags=["global-procurement-network"])
@@ -34,6 +34,14 @@ class ProcurementOpportunityCreate(BaseModel):
     source_notes:str=Field(default="",max_length=3000)
     status:Literal["open","closed","awarded","cancelled","unknown"]="unknown"
 
+    @model_validator(mode="after")
+    def validate_tender_fields(self):
+        if (self.estimated_value is None)!=(self.currency is None):
+            raise ValueError("estimated_value and currency must be supplied together")
+        if self.submission_deadline and self.published_at and self.submission_deadline<self.published_at:
+            raise ValueError("submission_deadline cannot precede published_at")
+        return self
+
 class OpportunityReview(BaseModel):
     model_config=ConfigDict(extra="forbid")
     decision:Literal["accept","dismiss","request_update"]
@@ -54,6 +62,12 @@ class RecurringPlanCreate(BaseModel):
     source_notes:str=Field(default="",max_length=3000)
     status:Literal["active","paused","closed","unconfirmed"]="unconfirmed"
 
+    @model_validator(mode="after")
+    def validate_plan_value(self):
+        if (self.estimated_value is None)!=(self.currency is None):
+            raise ValueError("estimated_value and currency must be supplied together")
+        return self
+
 class SupplierResponseCreate(BaseModel):
     model_config=ConfigDict(extra="forbid")
     supplier_prospect_id:uuid.UUID
@@ -66,6 +80,12 @@ class SupplierResponseCreate(BaseModel):
     source_url:HttpUrl|None=None
     notes:str=Field(default="",max_length=3000)
 
+    @model_validator(mode="after")
+    def validate_response_quote(self):
+        if (self.quoted_value is None)!=(self.currency is None):
+            raise ValueError("quoted_value and currency must be supplied together")
+        return self
+
 class ContractOpportunityCreate(BaseModel):
     model_config=ConfigDict(extra="forbid")
     procurement_opportunity_id:uuid.UUID
@@ -76,6 +96,12 @@ class ContractOpportunityCreate(BaseModel):
     currency:str|None=Field(default=None,pattern=r"^[A-Z]{3}$")
     expected_decision_date:date|None=None
     rationale:str=Field(default="",max_length=2000)
+
+    @model_validator(mode="after")
+    def validate_contract_value(self):
+        if (self.estimated_value is None)!=(self.currency is None):
+            raise ValueError("estimated_value and currency must be supplied together")
+        return self
 
 class ContractStageUpdate(BaseModel):
     model_config=ConfigDict(extra="forbid")
