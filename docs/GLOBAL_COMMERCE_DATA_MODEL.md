@@ -35,3 +35,7 @@ ORIOM7 search results can propose organisation records, but must retain source c
 `CommerceProspectEvidence` stores source URL, observation timestamp, evidence type, source grade, polarity, finding and reviewer note. `CommerceQualificationAssessment` stores dated JSON snapshots of deterministic role scores, buyer-demand signals, authorisation evidence status and limitations. These are not probability estimates or legal verification. New evidence creates a new snapshot; prior assessments remain available.
 
 Routes: POST/GET `/v1/commerce/prospects/{prospect_id}/evidence`, POST `/v1/commerce/prospects/{prospect_id}/assess`, GET `/v1/commerce/prospects/{prospect_id}/assessments`.
+
+## V1.6 — Global trade execution
+
+Migration 017 adds owner-scoped `TradeRoute`, `FreightQuote`, `TradeCase`, `TradeDocumentDraft` and `TradeReadinessCheck` records. Routes describe operator-entered origin/destination nodes and transport modes. Logistics partner matches reuse prospect roles and country codes as a research shortlist only. Freight quote components are operator-supplied and summed without live rates. Trade cases connect existing opportunities, supplier quotes, freight quotes and route lanes. Document drafts contain structured line items and optional operator-entered HS/origin fields; they are not issued documents or customs declarations. Twelve readiness checks capture human review states; the system can mark a case ready for human review but never authorises a transaction. See [Global Trade Intelligence and Execution](GLOBAL_TRADE_INTELLIGENCE.md).
