@@ -11,7 +11,7 @@ router = APIRouter(prefix="/v1/assistant", tags=["independent-model-review"])
 class IndependentReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     workflow: Literal["supplier_discovery", "evidence_qualification", "supplier_matching",
-        "commercial_operations", "buyer_intelligence", "general"]
+        "commercial_operations", "buyer_intelligence", "procurement_intelligence", "general"]
     material: str = Field(min_length=20, max_length=24000)
     initial_assessment: str = Field(default="", max_length=12000)
     source_notes: str = Field(default="", max_length=12000)
@@ -40,7 +40,10 @@ def build_review_prompt(payload: IndependentReviewRequest) -> tuple[str, str]:
         "Overall challenge; Claims supported by supplied material; Claims not established; "
         "Contradictions and risks; Missing evidence; Recommended human checks; Confidence and limitations. "
         "For commerce workflows, do not authorise suppliers, buyers, outreach, quotations, contracts, "
-        "purchase orders, payments, freight bookings or customs declarations. Your output is advisory only."
+        "purchase orders, payments, freight bookings, customs declarations, tender submissions or contract awards. "
+        "For procurement reviews, distinguish tender text and dates actually supplied from assumptions; flag eligibility, "
+        "deadline, amendment, source freshness, mandatory specification and award-criteria gaps. Do not claim a tender "
+        "is open or current without a recent primary-source check. Your output is advisory only."
     )
     return prompt, instructions
 
