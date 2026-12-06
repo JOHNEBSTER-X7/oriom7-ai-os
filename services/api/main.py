@@ -20,6 +20,7 @@ from global_commerce_operations import router as global_commerce_operations_rout
 from global_commerce_customer_acquisition import router as global_commerce_customer_acquisition_router
 from independent_model_review import router as independent_model_review_router
 from global_trade_intelligence import router as global_trade_intelligence_router
+from global_procurement_network import router as global_procurement_network_router
 
 
 @asynccontextmanager
@@ -74,6 +75,7 @@ app.include_router(global_commerce_operations_router)
 app.include_router(global_commerce_customer_acquisition_router)
 app.include_router(independent_model_review_router)
 app.include_router(global_trade_intelligence_router)
+app.include_router(global_procurement_network_router)
 
 
 @app.get("/v1/status", tags=["system"])
