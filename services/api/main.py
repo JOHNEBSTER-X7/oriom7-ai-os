@@ -15,6 +15,7 @@ from research_agents import router as research_agents_router
 from global_commerce import router as global_commerce_router
 from global_commerce_discovery import router as global_commerce_discovery_router
 from global_commerce_qualification import router as global_commerce_qualification_router
+from global_commerce_matching import router as global_commerce_matching_router
 
 
 @asynccontextmanager
@@ -64,6 +65,7 @@ app.include_router(research_agents_router)
 app.include_router(global_commerce_router)
 app.include_router(global_commerce_discovery_router)
 app.include_router(global_commerce_qualification_router)
+app.include_router(global_commerce_matching_router)
 
 
 @app.get("/v1/status", tags=["system"])
