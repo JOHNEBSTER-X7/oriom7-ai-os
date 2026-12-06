@@ -88,3 +88,8 @@ ORIOM7 now queues user-initiated research for a separate PostgreSQL-backed worke
 ## Global commerce and agentic supplier network
 
 The initial DX Global Commerce Agentic Operating System (GCAOS) specification defines the shared company/supplier intelligence, country-desk, sales-draft, procurement and logistics-partner layer for ORIOM7 and DRAGO X ventures. The first five country desks are GB, CN, US, SG and AE, all in research-only status. See [GCAOS architecture](docs/GLOBAL_COMMERCE_AGENTIC_OS.md), [country desks](docs/GLOBAL_COMMERCE_COUNTRY_DESKS.md), [data model and API](docs/GLOBAL_COMMERCE_DATA_MODEL.md) and [agent catalogue](docs/GLOBAL_COMMERCE_AGENT_CATALOGUE.json).
+
+
+### Supplier discovery implementation
+
+GCAOS V1.1 adds a targeted discovery API using ORIOM7's configured external search provider. Search results are retained as unverified candidates with source URLs, retrieval timestamps and provider provenance. Human review is required before a candidate is promoted into the prospect register. See [discovery API implementation](services/api/global_commerce_discovery.py), [discovery migration](services/api/migrations/012_global_commerce_discovery.sql) and [discovery tests](services/api/tests/test_global_commerce_discovery.py).
