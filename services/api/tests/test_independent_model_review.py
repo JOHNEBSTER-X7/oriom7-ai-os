@@ -136,3 +136,15 @@ def test_anthropic_provider_is_optional_and_requires_key_and_model(monkeypatch):
     assert len(providers) == 1
     assert providers[0].name == "anthropic"
     assert providers[0].model == "claude-test-model"
+
+
+def test_procurement_independent_review_workflow_is_supported():
+    from independent_model_review import IndependentReviewRequest, build_review_prompt
+    request = IndependentReviewRequest(
+        workflow="procurement_intelligence",
+        material="A public tender listing claims to invite bids for enterprise server hardware.",
+        source_notes="Operator supplied a tender page URL and publication date.")
+    prompt, instructions = build_review_prompt(request)
+    assert "procurement_intelligence" in prompt
+    assert "deadline" in instructions
+    assert "tender submissions" in instructions
