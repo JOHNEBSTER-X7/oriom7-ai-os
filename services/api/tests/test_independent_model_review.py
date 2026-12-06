@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from accessibility import authenticated_subject
 from independent_model_review import router
-from model_orchestration import AnthropicMessagesProvider, ModelOrchestrator, ModelResult, ProviderUnavailable
+from model_orchestration import (AnthropicMessagesProvider, ModelOrchestrator, ModelResult, ProviderUnavailable, build_orchestrator_from_env)
 
 
 class FakeProvider:
@@ -121,3 +121,18 @@ def test_anthropic_messages_adapter_normalises_response(monkeypatch):
     assert result.total_tokens == 18
     assert result.estimated_cost_usd == (11 + 14) / 1_000_000
     assert result.provider_request_id == "req_anthropic"
+
+
+
+def test_anthropic_provider_is_optional_and_requires_key_and_model(monkeypatch):
+    for name in ("OPENAI_API_KEY", "ORIOM7_OPENAI_MODEL", "DEEPSEEK_API_KEY",
+                 "ORIOM7_DEEPSEEK_MODEL", "ANTHROPIC_API_KEY", "ORIOM7_ANTHROPIC_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    assert build_orchestrator_from_env().providers == []
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-secret")
+    assert build_orchestrator_from_env().providers == []
+    monkeypatch.setenv("ORIOM7_ANTHROPIC_MODEL", "claude-test-model")
+    providers = build_orchestrator_from_env().providers
+    assert len(providers) == 1
+    assert providers[0].name == "anthropic"
+    assert providers[0].model == "claude-test-model"
