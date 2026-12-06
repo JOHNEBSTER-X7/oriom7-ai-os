@@ -83,3 +83,8 @@ The `/research/review` workspace lets explicitly authorised human reviewers insp
 ## Autonomous research agents
 
 ORIOM7 now queues user-initiated research for a separate PostgreSQL-backed worker. It uses specialist planning, evidence-retrieval and synthesis stages, stores run history, retries bounded failures and supports opt-in recurring schedules. Candidate graph assertions still require human review. Apply migration 010 and run `python worker.py` alongside the API. See [Autonomous Research Agents](docs/AUTONOMOUS_RESEARCH_AGENTS.md).
+
+
+## Global commerce and agentic supplier network
+
+The initial DX Global Commerce Agentic Operating System (GCAOS) specification defines the shared company/supplier intelligence, country-desk, sales-draft, procurement and logistics-partner layer for ORIOM7 and DRAGO X ventures. The first five country desks are GB, CN, US, SG and AE, all in research-only status. See [GCAOS architecture](docs/GLOBAL_COMMERCE_AGENTIC_OS.md), [country desks](docs/GLOBAL_COMMERCE_COUNTRY_DESKS.md), [data model and API](docs/GLOBAL_COMMERCE_DATA_MODEL.md) and [agent catalogue](docs/GLOBAL_COMMERCE_AGENT_CATALOGUE.json).
