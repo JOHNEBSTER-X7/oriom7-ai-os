@@ -175,3 +175,8 @@ Apply migrations 001–014 in order. Create venture requirements with `POST /v1/
 ## Commercial operations (GCAOS V1.4)
 
 Apply migrations 001–015 in numerical order. Supplier onboarding checklist: `POST/GET /v1/commerce/prospects/{prospect_id}/onboarding`, decision: `POST /v1/commerce/onboarding/{onboarding_id}/decision`. Product catalogue: `POST/GET /v1/commerce/prospects/{prospect_id}/products`. Landed-cost estimate: `POST /v1/commerce/landed-cost/estimate` using operator-supplied FX, freight, insurance, duty, taxes and handling. Opportunity pipeline: `POST/GET /v1/commerce/opportunities`, manual stage update: `POST /v1/commerce/opportunities/{opportunity_id}/stage`. Onboarding outcomes are internal review states, not regulatory clearance; landed-cost outputs are estimates, not customs or tax determinations.
+
+
+## Buyer intelligence and sales pipeline (GCAOS V1.5)
+
+Apply migrations 001–016 in numerical order. Discover buyer candidates using `POST /v1/commerce/discovery/search` with `target_role: "buyer"`, then human-review them. Buyer segmentation: `GET /v1/commerce/buyers` (optional country_code, sector and segment filters). CRM activity timeline: `POST/GET /v1/commerce/prospects/{prospect_id}/activities`. Indicative sales forecast: `GET /v1/commerce/sales-forecast` (optional venture filter). Segments are evidence-derived research priorities, not purchase intent; forecast weights are internal planning assumptions, not calibrated probabilities or booked revenue. No communications are sent.
