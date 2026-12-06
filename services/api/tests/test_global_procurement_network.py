@@ -59,7 +59,7 @@ def test_comparison_ranks_price_and_delivery_within_currency_only():
     assert usd[0]["response_id"] == "b"
     assert usd[0]["comparison_score"] == 90.0
     assert "GBP" in result["by_currency"]
-    assert "currencies are not converted" in result["limitations"][-1]
+    assert any("Currencies are not converted" in item for item in result["limitations"])
 
 
 def test_comparison_ignores_missing_price_and_keeps_currency_buckets_separate():
