@@ -268,7 +268,8 @@ async def compare_responses(opportunity_id:uuid.UUID,request:Request,subject:str
         rows=await con.fetch("""SELECT r.response_id::text,r.supplier_prospect_id::text,p.legal_name AS supplier_name,
             r.response_status,r.quoted_value::text,r.currency,r.delivery_days
             FROM commerce_procurement_responses r JOIN commerce_prospects p ON p.prospect_id=r.supplier_prospect_id
-            WHERE r.procurement_opportunity_id=$1 AND r.owner_subject=$2 AND p.owner_subject=$2""",opportunity_id,subject)
+            WHERE r.procurement_opportunity_id=$1 AND r.owner_subject=$2 AND p.owner_subject=$2
+            AND r.response_status NOT IN ('withdrawn','disqualified')""",opportunity_id,subject)
     data=[dict(r) for r in rows]
     return {"procurement_opportunity_id":str(opportunity_id),**compare_supplier_responses(data)}
 
