@@ -142,3 +142,14 @@ Apply migrations 001–011 in numerical order. Migration 011 creates the initial
 - POST /v1/commerce/outreach-drafts/{draft_id}/decision
 
 These routes require the existing authenticated-subject integration and PostgreSQL. Outreach drafts are review records only. There is no message dispatch, purchase, payment, freight booking or customs submission capability in V1. See [GCAOS architecture](../../docs/GLOBAL_COMMERCE_AGENTIC_OS.md) and [data model](../../docs/GLOBAL_COMMERCE_DATA_MODEL.md).
+
+
+## Global supplier discovery (GCAOS V1.1)
+
+Apply migrations 001–012 in numerical order. Migration 012 stores discovery results separately from prospect records. Configure `SERPAPI_API_KEY` in the API secret manager to enable the existing SerpApi Google search adapter; external search provider charges and terms apply. No API key is committed to source control.
+
+- `POST /v1/commerce/discovery/search` — run one targeted country/sector/role search and save returned links as unreviewed candidates.
+- `GET /v1/commerce/discovery/candidates` — list the authenticated user's candidates by review status.
+- `POST /v1/commerce/discovery/candidates/{candidate_id}/review` — accept a candidate into the prospects register or dismiss it.
+
+The initial country desks are GB, CN, US, SG and AE. Searches are limited to 20 results per request. Search snippets and titles are discovery leads, not evidence that a company is legitimate, an authorised distributor or a capable supplier. Human acceptance creates a prospect whose verification status remains `unverified`; supplier due diligence is a separate process. Discovery does not automatically crawl result URLs, dispatch messages or create commercial commitments.
