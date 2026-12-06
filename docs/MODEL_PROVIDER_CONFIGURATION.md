@@ -79,3 +79,8 @@ ORIOM7 supports Anthropic's native Messages API as an optional provider. Configu
 The Anthropic adapter uses `POST /v1/messages`, the `x-api-key` header, an explicit `anthropic-version`, a system instruction and one user message. It normalizes text, token usage and request ID into the shared result contract. No Anthropic SDK is required. The provider is not called during startup or tests.
 
 `ModelOrchestrator.generate_with_provider` calls exactly one named provider and never silently falls back. The authenticated `POST /v1/assistant/independent-review` endpoint uses this behaviour to request an optional second opinion. See [Anthropic Claude Integration](ANTHROPIC_CLAUDE_INTEGRATION.md).
+
+
+## Multi-model intelligence control plane
+
+See [Multi-Model Intelligence Architecture](MULTI_MODEL_INTELLIGENCE_ARCHITECTURE.md). The authenticated `/v1/intelligence/providers` catalogue distinguishes existing adapters from planned vendors. `/v1/intelligence/routing/preview` validates routing and optional collaboration intent without making provider calls. This preview is not yet connected to assistant execution. New vendors remain planned until an adapter, credentials, tests and capability evaluation are completed.
