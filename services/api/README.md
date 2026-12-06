@@ -165,3 +165,8 @@ Apply migrations 001–013 in numerical order. Migration 013 adds source-linked 
 - `GET /v1/commerce/prospects/{prospect_id}/assessments` — retrieve prior snapshots.
 
 Scores are explainable triage signals, not probabilities or certification. Classification uses manually recorded evidence; contradictions are surfaced for human review. Authorisation is not evidence-supported without a first-party or regulator/registry source. No messages or commercial commitments are initiated.
+
+
+## Demand matching, RFQ drafts and quotations (GCAOS V1.3)
+
+Apply migrations 001–014 in order. Create venture requirements with `POST /v1/commerce/requirements`, run matching with `POST /v1/commerce/requirements/{requirement_id}/match`, inspect matches with `GET /v1/commerce/requirements/{requirement_id}/matches`, create non-dispatched RFQ drafts with `POST /v1/commerce/matches/{match_id}/rfq-drafts`, list drafts with `GET /v1/commerce/rfq-drafts`, and record/retrieve quotes with `POST/GET /v1/commerce/matches/{match_id}/quotes`. Matching scores are explainable triage heuristics. RFQ drafts are not sent; quote records are not accepted offers or purchase commitments.
