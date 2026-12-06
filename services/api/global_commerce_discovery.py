@@ -5,8 +5,9 @@ organisations or sends outreach.
 """
 from __future__ import annotations
 import uuid
+import json
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 from accessibility import authenticated_subject
 
 router = APIRouter(prefix="/v1/commerce/discovery", tags=["global-commerce-discovery"])
@@ -32,6 +33,12 @@ ROLE_TERMS = {
     "buyer": "enterprise procurement buyer",
     "other": "company",
 }
+
+class CandidateReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: str = Field(pattern=r"^(accept_as_prospect|dismiss)$")
+    legal_name: str | None = Field(default=None, min_length=2, max_length=240)
+    website: HttpUrl | None = None
 
 class DiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -112,3 +119,39 @@ async def list_candidates(request: Request, review_status: str = Query(default="
       "sector":r["sector"],"target_role":r["target_role"],"title":r["title"],"url":r["result_url"],
       "snippet":r["snippet"],"provider":r["provider"],"retrieved_at":r["retrieved_at"].isoformat(),
       "review_status":r["review_status"],"prospect_id":r["prospect_id"]} for r in rows]}
+
+
+@router.post("/candidates/{candidate_id}/review")
+async def review_candidate(candidate_id: uuid.UUID, payload: CandidateReview,
+                           request: Request, subject: str = Depends(authenticated_subject)):
+    """Human review may create an unverified prospect record; it never verifies a supplier."""
+    pool = await _get_pool(request)
+    async with pool.acquire() as con:
+        async with con.transaction():
+            candidate = await con.fetchrow("""SELECT candidate_id::text,country_code,sector,target_role,
+                title,result_url,snippet,review_status FROM commerce_discovery_candidates
+                WHERE candidate_id=$1 AND owner_subject=$2 FOR UPDATE""",candidate_id,subject)
+            if candidate is None or candidate["review_status"] != "unreviewed":
+                raise HTTPException(status_code=404,detail={"code":"unreviewed_candidate_not_found"})
+            if payload.decision == "dismiss":
+                await con.execute("""UPDATE commerce_discovery_candidates SET review_status='dismissed'
+                    WHERE candidate_id=$1 AND owner_subject=$2""",candidate_id,subject)
+                return {"candidate_id":str(candidate_id),"review_status":"dismissed"}
+            if not payload.legal_name:
+                raise HTTPException(status_code=422,detail={"code":"legal_name_required_for_promotion"})
+            source_basis = ("Human-reviewed discovery candidate. Original search result and excerpt retained; "
+                            "legal identity and supplier status remain independently unverified.")
+            prospect = await con.fetchrow("""INSERT INTO commerce_prospects
+                (owner_subject,legal_name,country_code,website,organisation_role,sectors,source_url,source_basis)
+                VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8)
+                RETURNING prospect_id::text,verification_status""",
+                subject,payload.legal_name,candidate["country_code"],
+                str(payload.website) if payload.website else None,
+                candidate["target_role"],json.dumps([candidate["sector"]]),
+                candidate["result_url"],source_basis)
+            await con.execute("""UPDATE commerce_discovery_candidates
+                SET review_status='accepted_as_prospect',prospect_id=$3
+                WHERE candidate_id=$1 AND owner_subject=$2""",candidate_id,subject,uuid.UUID(prospect["prospect_id"]))
+    return {"candidate_id":str(candidate_id),"prospect_id":prospect["prospect_id"],
+        "review_status":"accepted_as_prospect","prospect_verification_status":prospect["verification_status"],
+        "message":"Added to prospects for follow-up. Supplier identity and legitimacy remain unverified."}
