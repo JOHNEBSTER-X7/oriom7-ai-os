@@ -43,3 +43,8 @@ Migration 017 adds owner-scoped `TradeRoute`, `FreightQuote`, `TradeCase`, `Trad
 ## V1.7 — Global procurement network
 
 Migration 018 adds `ProcurementOpportunity`, `RecurringProcurementPlan`, `ProcurementResponse` and `ContractOpportunity`. Tender leads retain source URL, source publication/checked timestamps, review status and deadline. Recurring procurement patterns link to buyer prospects and are explicitly unconfirmed unless researched. Supplier responses link to owner-scoped supplier prospects and accepted procurement leads. Quote comparison separates currencies and scores only price and stated delivery time as a triage aid. Contract opportunity stages are manually updated and do not create or execute legal agreements. See [Global Procurement Network](GLOBAL_PROCUREMENT_NETWORK.md).
+
+
+## V1.8 — Global multilingual repositories and universal accessibility
+
+Migration 019 adds country, BCP-47 language, knowledge repository and owner-scoped source-candidate catalogs. Country and language coverage can expand beyond the initial five GCAOS pilot desks. Source candidates require rights-basis documentation and human review. APIs are under `/v1/global-knowledge`; see [Global Knowledge Repositories and Universal Accessibility](GLOBAL_KNOWLEDGE_REPOSITORIES_AND_ACCESSIBILITY.md). Catalog presence is not proof of complete data coverage or evaluated language capability.
