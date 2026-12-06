@@ -211,3 +211,8 @@ Apply migrations 001–019 in numerical order after review. The global knowledge
 - GET /v1/global-knowledge/accessibility-contract
 
 The framework is designed for all-country and multilingual expansion. It does not arrive pre-populated with every country's data or every language. Catalog entries are coverage metadata, not proof of populated repositories. Source candidates require documented rights and human review; accepted candidates still require the existing approved-host ingestion workflow. Voice, speech synthesis, speech recognition, translation execution and picture-based UI are specified as product contracts but are not connected by this milestone. See [Global Knowledge Repositories and Universal Accessibility](../../docs/GLOBAL_KNOWLEDGE_REPOSITORIES_AND_ACCESSIBILITY.md).
+
+
+## Multi-model intelligence architecture (Milestone 10)
+
+The authenticated `/v1/intelligence/providers` endpoint lists supported and planned providers and reports only configured model IDs. `POST /v1/intelligence/routing/preview` validates task, language, privacy and optional collaboration policy without calling a model. See `docs/MULTI_MODEL_INTELLIGENCE_ARCHITECTURE.md`. Gemini, Qwen, Mistral, Cohere, Llama and Phi are catalogue-only planned providers; no new vendor credentials or paid calls are required. The preview is not yet wired into assistant generation.
