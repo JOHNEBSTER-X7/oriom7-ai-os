@@ -153,3 +153,15 @@ Apply migrations 001–012 in numerical order. Migration 012 stores discovery re
 - `POST /v1/commerce/discovery/candidates/{candidate_id}/review` — accept a candidate into the prospects register or dismiss it.
 
 The initial country desks are GB, CN, US, SG and AE. Searches are limited to 20 results per request. Search snippets and titles are discovery leads, not evidence that a company is legitimate, an authorised distributor or a capable supplier. Human acceptance creates a prospect whose verification status remains `unverified`; supplier due diligence is a separate process. Discovery does not automatically crawl result URLs, dispatch messages or create commercial commitments.
+
+
+## Global commercial intelligence and qualification (GCAOS V1.2)
+
+Apply migrations 001–013 in numerical order. Migration 013 adds source-linked evidence records and qualification snapshots.
+
+- `POST /v1/commerce/prospects/{prospect_id}/evidence` — record a dated finding with source URL, source grade, evidence type and polarity.
+- `GET /v1/commerce/prospects/{prospect_id}/evidence` — retrieve the prospect evidence register.
+- `POST /v1/commerce/prospects/{prospect_id}/assess` — calculate deterministic role and buyer-signal assessments.
+- `GET /v1/commerce/prospects/{prospect_id}/assessments` — retrieve prior snapshots.
+
+Scores are explainable triage signals, not probabilities or certification. Classification uses manually recorded evidence; contradictions are surfaced for human review. Authorisation is not evidence-supported without a first-party or regulator/registry source. No messages or commercial commitments are initiated.
