@@ -18,6 +18,7 @@ from global_commerce_qualification import router as global_commerce_qualificatio
 from global_commerce_matching import router as global_commerce_matching_router
 from global_commerce_operations import router as global_commerce_operations_router
 from global_commerce_customer_acquisition import router as global_commerce_customer_acquisition_router
+from independent_model_review import router as independent_model_review_router
 
 
 @asynccontextmanager
@@ -70,6 +71,7 @@ app.include_router(global_commerce_qualification_router)
 app.include_router(global_commerce_matching_router)
 app.include_router(global_commerce_operations_router)
 app.include_router(global_commerce_customer_acquisition_router)
+app.include_router(independent_model_review_router)
 
 
 @app.get("/v1/status", tags=["system"])
