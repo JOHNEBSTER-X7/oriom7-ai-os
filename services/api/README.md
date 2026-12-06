@@ -170,3 +170,8 @@ Scores are explainable triage signals, not probabilities or certification. Class
 ## Demand matching, RFQ drafts and quotations (GCAOS V1.3)
 
 Apply migrations 001–014 in order. Create venture requirements with `POST /v1/commerce/requirements`, run matching with `POST /v1/commerce/requirements/{requirement_id}/match`, inspect matches with `GET /v1/commerce/requirements/{requirement_id}/matches`, create non-dispatched RFQ drafts with `POST /v1/commerce/matches/{match_id}/rfq-drafts`, list drafts with `GET /v1/commerce/rfq-drafts`, and record/retrieve quotes with `POST/GET /v1/commerce/matches/{match_id}/quotes`. Matching scores are explainable triage heuristics. RFQ drafts are not sent; quote records are not accepted offers or purchase commitments.
+
+
+## Commercial operations (GCAOS V1.4)
+
+Apply migrations 001–015 in numerical order. Supplier onboarding checklist: `POST/GET /v1/commerce/prospects/{prospect_id}/onboarding`, decision: `POST /v1/commerce/onboarding/{onboarding_id}/decision`. Product catalogue: `POST/GET /v1/commerce/prospects/{prospect_id}/products`. Landed-cost estimate: `POST /v1/commerce/landed-cost/estimate` using operator-supplied FX, freight, insurance, duty, taxes and handling. Opportunity pipeline: `POST/GET /v1/commerce/opportunities`, manual stage update: `POST /v1/commerce/opportunities/{opportunity_id}/stage`. Onboarding outcomes are internal review states, not regulatory clearance; landed-cost outputs are estimates, not customs or tax determinations.
