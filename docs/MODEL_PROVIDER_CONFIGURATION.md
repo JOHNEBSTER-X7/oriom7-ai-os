@@ -71,3 +71,11 @@ PYTHONPATH=. pytest -q
 ```
 
 Tests use fake providers; they do not require paid provider credentials or make external API calls.
+
+## Anthropic Claude (optional)
+
+ORIOM7 supports Anthropic's native Messages API as an optional provider. Configure `ANTHROPIC_API_KEY` and the explicit `ORIOM7_ANTHROPIC_MODEL` in the backend secret manager. Optional `ORIOM7_ANTHROPIC_BASE_URL`, `ORIOM7_ANTHROPIC_INPUT_USD_PER_MILLION` and `ORIOM7_ANTHROPIC_OUTPUT_USD_PER_MILLION` settings support compatible endpoints and cost estimates. Claude is registered only when both key and model ID are present. It is appended after the existing providers unless the operator explicitly sets `ORIOM7_MODEL_PRIMARY` or `ORIOM7_MODEL_FALLBACK` to `anthropic`.
+
+The Anthropic adapter uses `POST /v1/messages`, the `x-api-key` header, an explicit `anthropic-version`, a system instruction and one user message. It normalizes text, token usage and request ID into the shared result contract. No Anthropic SDK is required. The provider is not called during startup or tests.
+
+`ModelOrchestrator.generate_with_provider` calls exactly one named provider and never silently falls back. The authenticated `POST /v1/assistant/independent-review` endpoint uses this behaviour to request an optional second opinion. See [Anthropic Claude Integration](ANTHROPIC_CLAUDE_INTEGRATION.md).
