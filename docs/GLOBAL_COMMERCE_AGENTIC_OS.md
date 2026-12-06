@@ -64,3 +64,10 @@ Collect only business data necessary for a defined purpose. Record source, colle
 
 ## Success measures
 Track verified prospects, source freshness, duplicate rate, qualification completion, reply rate, qualified meetings, RFQs issued, quote completeness, supplier onboarding time, landed-cost variance, shipment milestone accuracy, opt-out compliance and human approval turnaround. Do not optimise solely for email volume or agent count.
+
+
+## Global knowledge repositories and universal accessibility
+
+ORIOM7 is designed for worldwide country × language × domain coverage, not a five-country pilot ceiling. The original GB/CN/US/SG/AE country desks remain initial commerce pilots only. Milestone 9 adds extensible country, BCP-47 language, repository-domain and source-candidate catalogs. Intended domains include registries, suppliers, products, buyers, procurement, trade, logistics and sector knowledge. Coverage must be measured per country/language/domain and must never be represented as complete merely because a catalog row exists.
+
+Universal accessibility is a product requirement: user-selected languages, plain language, voice input/output, audio alternatives, visual/picture-supported navigation, screen-reader/keyboard access and low-bandwidth operation. Existing accessibility profiles already store preferred language, speech output, voice input/navigation and plain-language preferences. The global-knowledge accessibility contract records UI/orchestration requirements, but actual speech, translation and pictorial UI providers are not connected by this milestone. Preserve original source text and label machine translations pending human review. Never infer literacy or disability.
