@@ -136,7 +136,7 @@ def compare_supplier_responses(rows:list[dict])->dict:
             ranked.append({"response_id":row["response_id"],"supplier_prospect_id":row["supplier_prospect_id"],
                 "supplier_name":row["supplier_name"],"quoted_value":str(price),"currency":currency,
                 "delivery_days":time,"comparison_score":round(price_score+time_score,2),
-                "response_status":row["response_status"]})
+                "response_status":row.get("response_status","unknown")})
         comparisons[currency]=sorted(ranked,key=lambda x:x["comparison_score"],reverse=True)
     return {"by_currency":comparisons,
         "method":"Within each currency, price contributes up to 60 points and stated delivery time up to 40 points. Missing delivery time contributes zero.",
