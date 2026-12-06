@@ -14,7 +14,7 @@ router = APIRouter(prefix="/v1/commerce/discovery", tags=["global-commerce-disco
 
 COUNTRIES = {
     "GB": ("United Kingdom", "English", "en"),
-    "CN": ("China", "简体中文", "zh-cn"),
+    "CN": ("China", "Simplified Chinese 简体中文", "zh-cn"),
     "US": ("United States", "English", "en"),
     "SG": ("Singapore", "English", "en"),
     "AE": ("United Arab Emirates", "English", "en"),
