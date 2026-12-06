@@ -28,3 +28,10 @@ Scope every record to its authenticated owner/tenant. Validate country codes, UR
 
 ## Future integration
 ORIOM7 search results can propose organisation records, but must retain source citations and remain unverified until a review workflow accepts them. GCAOS may later send approved requests to CRM, email, ERP, TMS, WMS and freight APIs through provider adapters. Each connector must have scoped credentials, idempotency, audit logging and explicit action permissions.
+
+
+## V1.2 evidence and qualification
+
+`CommerceProspectEvidence` stores source URL, observation timestamp, evidence type, source grade, polarity, finding and reviewer note. `CommerceQualificationAssessment` stores dated JSON snapshots of deterministic role scores, buyer-demand signals, authorisation evidence status and limitations. These are not probability estimates or legal verification. New evidence creates a new snapshot; prior assessments remain available.
+
+Routes: POST/GET `/v1/commerce/prospects/{prospect_id}/evidence`, POST `/v1/commerce/prospects/{prospect_id}/assess`, GET `/v1/commerce/prospects/{prospect_id}/assessments`.
