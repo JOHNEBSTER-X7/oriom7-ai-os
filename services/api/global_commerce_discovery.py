@@ -12,11 +12,11 @@ from accessibility import authenticated_subject
 router = APIRouter(prefix="/v1/commerce/discovery", tags=["global-commerce-discovery"])
 
 COUNTRIES = {
-    "GB": ("United Kingdom", "English"),
-    "CN": ("China", "Simplified Chinese"),
-    "US": ("United States", "English"),
-    "SG": ("Singapore", "English"),
-    "AE": ("United Arab Emirates", "English"),
+    "GB": ("United Kingdom", "English", "en"),
+    "CN": ("China", "简体中文", "zh-cn"),
+    "US": ("United States", "English", "en"),
+    "SG": ("Singapore", "English", "en"),
+    "AE": ("United Arab Emirates", "English", "en"),
 }
 ROLE_TERMS = {
     "manufacturer": "manufacturer factory",
@@ -42,7 +42,7 @@ class DiscoveryRequest(BaseModel):
     language: str | None = Field(default=None, max_length=20)
 
 def build_discovery_query(country_code: str, sector: str, target_role: str, language: str | None = None) -> str:
-    country, default_language = COUNTRIES[country_code]
+    country, default_language, _ = COUNTRIES[country_code]
     role = ROLE_TERMS[target_role]
     lang = language or default_language
     # Keep query focused on public company information and business capabilities.
@@ -68,8 +68,9 @@ async def discover_candidates(payload: DiscoveryRequest, request: Request,
             "message":"Configure an approved external search provider before running discovery."
         })
     query = build_discovery_query(payload.country_code,payload.sector,payload.target_role,payload.language)
+    search_language = payload.language or COUNTRIES[payload.country_code][2]
     try:
-        results = await service.search(query,payload.limit,language=payload.language,
+        results = await service.search(query,payload.limit,language=search_language,
                                        include_owned=False,include_external=True)
     except Exception as exc:
         from retrieval import ExternalSearchUnavailable
