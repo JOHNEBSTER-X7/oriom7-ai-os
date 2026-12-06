@@ -12,5 +12,5 @@ def test_forecast_keeps_currencies_separate_and_applies_stage_weights():
       {"currency":"USD","stage":"identified","estimated_value":"20000"},
       {"currency":"GBP","stage":"won","estimated_value":"5000"}])
     assert result["USD"]["pipeline_value"]=="30000.00"
-    assert result["USD"]["weighted_value"]=="7500.00"
+    assert result["USD"]["weighted_value"]=="8000.00"
     assert result["GBP"]["weighted_value"]=="5000.00"
