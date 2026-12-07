@@ -12,6 +12,17 @@ from ingestion import router as ingestion_router
 from semantic_index import PostgresVectorIndex, build_embedding_provider_from_env
 from knowledge_graph import router as knowledge_graph_router
 from research_agents import router as research_agents_router
+from global_commerce import router as global_commerce_router
+from global_commerce_discovery import router as global_commerce_discovery_router
+from global_commerce_qualification import router as global_commerce_qualification_router
+from global_commerce_matching import router as global_commerce_matching_router
+from global_commerce_operations import router as global_commerce_operations_router
+from global_commerce_customer_acquisition import router as global_commerce_customer_acquisition_router
+from independent_model_review import router as independent_model_review_router
+from global_trade_intelligence import router as global_trade_intelligence_router
+from global_procurement_network import router as global_procurement_network_router
+from global_knowledge_repositories import router as global_knowledge_repositories_router
+from multi_model_intelligence import router as multi_model_intelligence_router
 
 
 @asynccontextmanager
@@ -58,6 +69,17 @@ app.include_router(search_router)
 app.include_router(ingestion_router)
 app.include_router(knowledge_graph_router)
 app.include_router(research_agents_router)
+app.include_router(global_commerce_router)
+app.include_router(global_commerce_discovery_router)
+app.include_router(global_commerce_qualification_router)
+app.include_router(global_commerce_matching_router)
+app.include_router(global_commerce_operations_router)
+app.include_router(global_commerce_customer_acquisition_router)
+app.include_router(independent_model_review_router)
+app.include_router(global_trade_intelligence_router)
+app.include_router(global_procurement_network_router)
+app.include_router(global_knowledge_repositories_router)
+app.include_router(multi_model_intelligence_router)
 
 
 @app.get("/v1/status", tags=["system"])

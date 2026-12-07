@@ -130,3 +130,89 @@ Every assertion must reference eligible indexed evidence. Submitted and extracte
 ## Research agent worker
 
 Run `python worker.py` as a separate supervised process. Apply migrations 001–010 first. The worker processes approved crawl jobs and durable research-agent jobs, and enqueues due recurring schedules. Configure the worker with DATABASE_URL, model provider credentials and search provider credentials. Without a configured model provider, research jobs cannot execute.
+
+
+## Global commerce agentic operating system
+
+Apply migrations 001–011 in numerical order. Migration 011 creates the initial country-desk registry, owner-scoped organisation prospects and outreach drafts. The five pilot desks (GB, CN, US, SG and AE) are research-only configuration records. Routes:
+
+- GET/POST /v1/commerce/prospects
+- GET /v1/commerce/country-desks
+- GET/POST /v1/commerce/outreach-drafts
+- POST /v1/commerce/outreach-drafts/{draft_id}/decision
+
+These routes require the existing authenticated-subject integration and PostgreSQL. Outreach drafts are review records only. There is no message dispatch, purchase, payment, freight booking or customs submission capability in V1. See [GCAOS architecture](../../docs/GLOBAL_COMMERCE_AGENTIC_OS.md) and [data model](../../docs/GLOBAL_COMMERCE_DATA_MODEL.md).
+
+
+## Global supplier discovery (GCAOS V1.1)
+
+Apply migrations 001–012 in numerical order. Migration 012 stores discovery results separately from prospect records. Configure `SERPAPI_API_KEY` in the API secret manager to enable the existing SerpApi Google search adapter; external search provider charges and terms apply. No API key is committed to source control.
+
+- `POST /v1/commerce/discovery/search` — run one targeted country/sector/role search and save returned links as unreviewed candidates.
+- `GET /v1/commerce/discovery/candidates` — list the authenticated user's candidates by review status.
+- `POST /v1/commerce/discovery/candidates/{candidate_id}/review` — accept a candidate into the prospects register or dismiss it.
+
+The initial country desks are GB, CN, US, SG and AE. Searches are limited to 20 results per request. Search snippets and titles are discovery leads, not evidence that a company is legitimate, an authorised distributor or a capable supplier. Human acceptance creates a prospect whose verification status remains `unverified`; supplier due diligence is a separate process. Discovery does not automatically crawl result URLs, dispatch messages or create commercial commitments.
+
+
+## Global commercial intelligence and qualification (GCAOS V1.2)
+
+Apply migrations 001–013 in numerical order. Migration 013 adds source-linked evidence records and qualification snapshots.
+
+- `POST /v1/commerce/prospects/{prospect_id}/evidence` — record a dated finding with source URL, source grade, evidence type and polarity.
+- `GET /v1/commerce/prospects/{prospect_id}/evidence` — retrieve the prospect evidence register.
+- `POST /v1/commerce/prospects/{prospect_id}/assess` — calculate deterministic role and buyer-signal assessments.
+- `GET /v1/commerce/prospects/{prospect_id}/assessments` — retrieve prior snapshots.
+
+Scores are explainable triage signals, not probabilities or certification. Classification uses manually recorded evidence; contradictions are surfaced for human review. Authorisation is not evidence-supported without a first-party or regulator/registry source. No messages or commercial commitments are initiated.
+
+
+## Demand matching, RFQ drafts and quotations (GCAOS V1.3)
+
+Apply migrations 001–014 in order. Create venture requirements with `POST /v1/commerce/requirements`, run matching with `POST /v1/commerce/requirements/{requirement_id}/match`, inspect matches with `GET /v1/commerce/requirements/{requirement_id}/matches`, create non-dispatched RFQ drafts with `POST /v1/commerce/matches/{match_id}/rfq-drafts`, list drafts with `GET /v1/commerce/rfq-drafts`, and record/retrieve quotes with `POST/GET /v1/commerce/matches/{match_id}/quotes`. Matching scores are explainable triage heuristics. RFQ drafts are not sent; quote records are not accepted offers or purchase commitments.
+
+
+## Commercial operations (GCAOS V1.4)
+
+Apply migrations 001–015 in numerical order. Supplier onboarding checklist: `POST/GET /v1/commerce/prospects/{prospect_id}/onboarding`, decision: `POST /v1/commerce/onboarding/{onboarding_id}/decision`. Product catalogue: `POST/GET /v1/commerce/prospects/{prospect_id}/products`. Landed-cost estimate: `POST /v1/commerce/landed-cost/estimate` using operator-supplied FX, freight, insurance, duty, taxes and handling. Opportunity pipeline: `POST/GET /v1/commerce/opportunities`, manual stage update: `POST /v1/commerce/opportunities/{opportunity_id}/stage`. Onboarding outcomes are internal review states, not regulatory clearance; landed-cost outputs are estimates, not customs or tax determinations.
+
+
+## Buyer intelligence and sales pipeline (GCAOS V1.5)
+
+Apply migrations 001–016 in numerical order. Discover buyer candidates using `POST /v1/commerce/discovery/search` with `target_role: "buyer"`, then human-review them. Buyer segmentation: `GET /v1/commerce/buyers` (optional country_code, sector and segment filters). CRM activity timeline: `POST/GET /v1/commerce/prospects/{prospect_id}/activities`. Indicative sales forecast: `GET /v1/commerce/sales-forecast` (optional venture filter). Segments are evidence-derived research priorities, not purchase intent; forecast weights are internal planning assumptions, not calibrated probabilities or booked revenue. No communications are sent.
+
+## Anthropic Claude and independent model review
+
+Anthropic Claude is an optional native Messages API provider. Configure `ANTHROPIC_API_KEY` and `ORIOM7_ANTHROPIC_MODEL` in backend secrets; optional cost-rate variables enable estimated token cost reporting. Existing OpenAI/DeepSeek routing is preserved unless an operator explicitly changes the primary/fallback settings. See [Anthropic Claude Integration](../../docs/ANTHROPIC_CLAUDE_INTEGRATION.md).
+
+- `POST /v1/assistant/independent-review` — authenticated, explicit second-opinion review for supplier discovery, evidence qualification, supplier matching, commercial operations and buyer intelligence. It calls only the selected review provider, requires a different provider from the initial assessment when specified, and does not mutate commerce records or approve actions. The request may incur provider charges; it is not called automatically.
+
+Tests use mocked HTTP responses and fake providers; no Anthropic credentials or paid API requests are required.
+
+## Global trade intelligence and execution (GCAOS V1.6)
+
+Apply migrations 001–017 in numerical order after review. Routes and logistics shortlist: `POST/GET /v1/commerce/trade/routes`, `POST /v1/commerce/trade/routes/{route_id}/match-logistics`. Operator-supplied freight quotes: `POST/GET /v1/commerce/trade/routes/{route_id}/freight-quotes`. Trade cases link opportunities, supplier quotes, freight quotes and routes: `POST/GET /v1/commerce/trade/cases`. Document drafts: `POST/GET /v1/commerce/trade/cases/{trade_case_id}/documents` (pro forma invoice, commercial invoice draft, packing list, PO draft, shipping instructions). Readiness checks: `POST /v1/commerce/trade/cases/{trade_case_id}/checks/{check_key}`, summary: `GET /v1/commerce/trade/cases/{trade_case_id}/readiness`. Route matching is country/role triage only; quotes and transit inputs are operator-supplied. HS codes and origin are not classified or verified. No live freight/tariff/FX APIs, booking, customs filing, document dispatch or transaction authorisation. See [Global Trade Intelligence](../../docs/GLOBAL_TRADE_INTELLIGENCE.md).
+
+## Global procurement and enterprise buyer network (GCAOS V1.7)
+
+Apply migrations 001–018 in numerical order after review. Tender/procurement lead register: `POST/GET /v1/commerce/procurement/opportunities`, human review: `POST /v1/commerce/procurement/opportunities/{opportunity_id}/review`. Recurring buyer demand plans: `POST/GET /v1/commerce/procurement/recurring-plans`. Supplier response register: `POST/GET /v1/commerce/procurement/opportunities/{opportunity_id}/responses`. Currency-separated response comparison: `GET /v1/commerce/procurement/opportunities/{opportunity_id}/comparison`. Contract pipeline: `POST/GET /v1/commerce/procurement/contract-opportunities`, manual stage change: `POST /v1/commerce/procurement/contract-opportunities/{contract_opportunity_id}/stage`. Records are source-linked, operator-entered and owner-scoped. No tender portal connector, bid submission, supplier invitation or contract execution is included. See [Global Procurement Network](../../docs/GLOBAL_PROCUREMENT_NETWORK.md).
+
+Claude's explicit `POST /v1/assistant/independent-review` workflow catalogue now includes `procurement_intelligence`. It can challenge operator-supplied tender records, deadline/source freshness, eligibility and specification assumptions; it remains advisory and cannot submit a bid or award a contract.
+
+
+## Global multilingual knowledge repositories and universal accessibility — Milestone 9
+
+Apply migrations 001–019 in numerical order after review. The global knowledge layer provides country and language catalogs, domain repository catalogs, owner-scoped source candidates and human review:
+- GET/POST /v1/global-knowledge/countries
+- GET/POST /v1/global-knowledge/languages
+- GET/POST /v1/global-knowledge/repositories
+- GET/POST /v1/global-knowledge/sources
+- POST /v1/global-knowledge/sources/{source_id}/review
+- GET /v1/global-knowledge/accessibility-contract
+
+The framework is designed for all-country and multilingual expansion. It does not arrive pre-populated with every country's data or every language. Catalog entries are coverage metadata, not proof of populated repositories. Source candidates require documented rights and human review; accepted candidates still require the existing approved-host ingestion workflow. Voice, speech synthesis, speech recognition, translation execution and picture-based UI are specified as product contracts but are not connected by this milestone. See [Global Knowledge Repositories and Universal Accessibility](../../docs/GLOBAL_KNOWLEDGE_REPOSITORIES_AND_ACCESSIBILITY.md).
+
+
+## Multi-model intelligence architecture (Milestone 10)
+
+The authenticated `/v1/intelligence/providers` endpoint lists supported and planned providers and reports only configured model IDs. `POST /v1/intelligence/routing/preview` validates task, language, privacy and optional collaboration policy without calling a model. See `docs/MULTI_MODEL_INTELLIGENCE_ARCHITECTURE.md`. Gemini, Qwen, Mistral, Cohere, Llama and Phi are catalogue-only planned providers; no new vendor credentials or paid calls are required. The preview is not yet wired into assistant generation.

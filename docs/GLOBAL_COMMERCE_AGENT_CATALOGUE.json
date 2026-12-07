@@ -1,0 +1,110 @@
+{
+  "version": "1.0.0",
+  "autonomy_levels": {
+    "A0": "Research permitted public or authorised sources only",
+    "A1": "Prepare records, RFQs, comparisons and communication drafts",
+    "A2": "Recommend actions with evidence and uncertainty",
+    "A3": "Execute only after named human approval of exact action and payload"
+  },
+  "agents": [
+    [
+      "global_orchestrator",
+      "Coordinates durable workflows and assigns specialist tasks",
+      "A0"
+    ],
+    [
+      "company_discovery",
+      "Discovers organisations from approved sources",
+      "A0"
+    ],
+    [
+      "entity_resolution",
+      "Suggests duplicate and parent-subsidiary relationships; never auto-merges",
+      "A0"
+    ],
+    [
+      "account_intelligence",
+      "Builds evidence-backed company profiles",
+      "A0"
+    ],
+    [
+      "contact_research",
+      "Finds permitted business contact channels and records source/retention requirements",
+      "A0"
+    ],
+    [
+      "supplier_qualification",
+      "Checks registration, capabilities, certifications and provenance",
+      "A1"
+    ],
+    [
+      "product_intelligence",
+      "Extracts specifications, SKUs, compatibility and availability claims",
+      "A0"
+    ],
+    [
+      "country_desk",
+      "Applies country-specific sector, language and compliance configuration",
+      "A0"
+    ],
+    [
+      "outreach_drafter",
+      "Prepares personalised business outreach drafts; no dispatch in V1",
+      "A1"
+    ],
+    [
+      "reply_triage",
+      "Classifies inbound replies and suggests next steps",
+      "A1"
+    ],
+    [
+      "rfq_manager",
+      "Prepares RFQs and tracks response completeness",
+      "A1"
+    ],
+    [
+      "quotation_analyst",
+      "Normalises supplier quotations and compares landed-cost inputs",
+      "A2"
+    ],
+    [
+      "logistics_partner_discovery",
+      "Discovers carriers, forwarders, brokers and warehouses",
+      "A0"
+    ],
+    [
+      "route_planner",
+      "Compares modes, routes, transit assumptions and constraints",
+      "A2"
+    ],
+    [
+      "compliance_reviewer",
+      "Flags privacy, sanctions, export-control, customs and responsible-sourcing issues",
+      "A2"
+    ],
+    [
+      "crm_steward",
+      "Maintains deduplication, lifecycle and data-quality queues",
+      "A1"
+    ],
+    [
+      "commercial_analyst",
+      "Reports funnel, quote coverage, conversion and partner performance",
+      "A2"
+    ],
+    [
+      "approval_gatekeeper",
+      "Enforces human approval for external commitments",
+      "A3"
+    ]
+  ],
+  "v1_forbidden_actions": [
+    "send_email_or_social_message",
+    "sign_contract",
+    "issue_or_accept_purchase_order",
+    "make_payment_or_credit_commitment",
+    "book_freight_or_warehouse_capacity",
+    "submit_customs_declaration",
+    "represent_agent_as_a_human"
+  ]
+}
