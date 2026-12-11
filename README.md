@@ -142,3 +142,8 @@ ORIOM7 now has an extensible 60-domain universal technology taxonomy, cross-cutt
 Academic source records include OpenAlex, Semantic Scholar, CORE, BASE, arXiv, PubMed, Crossref, DataCite, Zenodo, OSF, OpenAIRE, HAL, Figshare, Unpaywall, OpenDOAR, ORCID, ROR, journal publishers and specialist engineering societies. Each connector requires individual API, licensing, rate-limit and commercial-use review before activation.
 
 ORIOM7 is the discovery and intelligence platform. DRAGO X TECHNOLOGY is the separate engineering, R&D and commercialisation business that may consume authorised ORIOM7 research outputs through documented interfaces and project-specific permissions.
+
+
+## Universal technology catalogue API
+
+The API now has a metadata-first PostgreSQL catalogue foundation. Migration 019 seeds 60 technology domains and 36 academic/research provider records. Authenticated read endpoints expose domains, providers and resource search; an operator-token-protected import endpoint validates metadata, source URLs, rights states and taxonomy assignments. No source connector is automatically activated and full-text content is not imported. See [Universal Catalogue API](docs/ORIOM7_UNIVERSAL_CATALOGUE_API_V1.md).
