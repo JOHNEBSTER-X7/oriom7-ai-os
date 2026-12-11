@@ -1,0 +1,442 @@
+{
+  "taxonomy": "ORIOM7 Universal Technology Taxonomy",
+  "version": "1.0.0",
+  "status": "architecture_baseline",
+  "domains": [
+    {
+      "id": "ORI-TEC-001",
+      "name": "Software engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-002",
+      "name": "Programming languages",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-003",
+      "name": "Systems engineering and computer science",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-004",
+      "name": "Artificial intelligence",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-005",
+      "name": "Agentic and autonomous AI",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-006",
+      "name": "Data science and data engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-007",
+      "name": "Quantum computing",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-008",
+      "name": "High-performance computing",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-009",
+      "name": "Cloud, edge and distributed computing",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-010",
+      "name": "Cybersecurity",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-011",
+      "name": "Cryptography and privacy engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-012",
+      "name": "Blockchain and distributed ledgers",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-013",
+      "name": "Semiconductor engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-014",
+      "name": "Microelectronics and electronic design",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-015",
+      "name": "FPGA, ASIC and custom silicon",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-016",
+      "name": "Computer architecture",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-017",
+      "name": "Neuromorphic computing",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-018",
+      "name": "Photonics and optical computing",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-019",
+      "name": "Nanotechnology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-020",
+      "name": "Advanced materials",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-021",
+      "name": "Robotics",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-022",
+      "name": "Mechatronics and automation",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-023",
+      "name": "Embedded and real-time systems",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-024",
+      "name": "Internet of Things and sensing",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-025",
+      "name": "Telecommunications and networking",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-026",
+      "name": "Aerospace engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-027",
+      "name": "Space technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-028",
+      "name": "Defence and security technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-029",
+      "name": "Autonomous systems and control",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-030",
+      "name": "Quantum technologies",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-031",
+      "name": "Biomedical engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-032",
+      "name": "Biotechnology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-033",
+      "name": "Computational biology and bioinformatics",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-034",
+      "name": "Pharmaceutical and drug technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-035",
+      "name": "Medical and digital health technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-036",
+      "name": "Neuroscience and neural interfaces",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-037",
+      "name": "Computational chemistry",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-038",
+      "name": "Computational physics",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-039",
+      "name": "Scientific and mathematical computing",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-040",
+      "name": "Energy engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-041",
+      "name": "Renewable energy",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-042",
+      "name": "Nuclear engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-043",
+      "name": "Environmental and climate technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-044",
+      "name": "Agricultural technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-045",
+      "name": "Food technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-046",
+      "name": "Water technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-047",
+      "name": "Mining and geological technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-048",
+      "name": "Oil, gas and process technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-049",
+      "name": "Manufacturing and industrial technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-050",
+      "name": "Construction technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-051",
+      "name": "Civil and infrastructure engineering",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-052",
+      "name": "Geospatial and Earth observation",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-053",
+      "name": "Transportation and mobility",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-054",
+      "name": "Logistics and supply-chain technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-055",
+      "name": "Financial technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-056",
+      "name": "Quantitative and computational finance",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-057",
+      "name": "Real-estate and built-environment technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-058",
+      "name": "Retail and commerce technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-059",
+      "name": "Media, gaming and creative technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    },
+    {
+      "id": "ORI-TEC-060",
+      "name": "Human-computer interaction and immersive technology",
+      "enabled": false,
+      "record_status": "taxonomy_defined_not_yet_indexed"
+    }
+  ],
+  "cross_cutting_collections": [
+    "digital_twins",
+    "simulation",
+    "computer_vision",
+    "speech_audio",
+    "natural_language_processing",
+    "knowledge_graphs",
+    "sensors_metrology",
+    "safety_critical_systems",
+    "formal_verification",
+    "software_testing",
+    "electronic_design_automation",
+    "battery_technology",
+    "hydrogen",
+    "carbon_capture",
+    "synthetic_biology",
+    "marine_ocean_engineering",
+    "underwater_robotics",
+    "assistive_technology",
+    "smart_cities",
+    "intelligent_infrastructure",
+    "operations_research",
+    "human_augmentation",
+    "privacy_engineering",
+    "sustainable_computing",
+    "technology_transfer"
+  ],
+  "resource_types": [
+    "programming_language",
+    "language_specification",
+    "compiler",
+    "framework",
+    "library",
+    "source_repository",
+    "software_product",
+    "api",
+    "sdk",
+    "research_paper",
+    "journal",
+    "book",
+    "thesis",
+    "dataset",
+    "model",
+    "benchmark",
+    "patent",
+    "standard",
+    "technical_documentation",
+    "course",
+    "tutorial",
+    "simulator",
+    "ide",
+    "hardware_component",
+    "processor",
+    "development_board",
+    "sensor",
+    "instrument",
+    "supplier",
+    "company",
+    "university",
+    "laboratory",
+    "researcher",
+    "research_project",
+    "grant",
+    "conference",
+    "community",
+    "technology_transfer_opportunity"
+  ],
+  "classification_rules": {
+    "stable_ids": true,
+    "multi_domain": true,
+    "source_provenance_required": true,
+    "rights_metadata_required": true,
+    "human_review_for_ambiguous_records": true,
+    "versioned": true
+  }
+}
