@@ -283,6 +283,266 @@ async def discover_crossref(
             "rights_note": "Bibliographic metadata only. Full-text and abstract reuse rights are not implied."}
 
 
+
+async def _provider_get_json(
+    pool, provider_id: str, advisory_lock_id: int, min_interval: float,
+    url: str, params: dict[str, Any], headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Rate-limit one provider across all API instances sharing the same PostgreSQL DB."""
+    async with pool.acquire() as connection:
+        locked = False
+        try:
+            await connection.fetchval("SELECT pg_advisory_lock($1)", advisory_lock_id)
+            locked = True
+            row = await connection.fetchrow(
+                "SELECT last_request_at FROM external_api_rate_limits WHERE provider_id=$1",
+                provider_id,
+            )
+            if row and row["last_request_at"]:
+                elapsed = (datetime.now(timezone.utc) - row["last_request_at"]).total_seconds()
+                if elapsed < min_interval:
+                    await asyncio.sleep(min_interval - elapsed)
+            await connection.execute(
+                """INSERT INTO external_api_rate_limits(provider_id,last_request_at)
+                   VALUES($1,NOW())
+                   ON CONFLICT(provider_id) DO UPDATE SET last_request_at=NOW()""",
+                provider_id,
+            )
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(20.0, connect=8.0),
+                follow_redirects=False,
+                headers=headers or {"User-Agent": "ORIOM7 academic discovery/1.0"},
+            ) as client:
+                response = await client.get(url, params=params)
+                if len(response.content) > 3_000_000:
+                    raise HTTPException(status_code=502, detail={"code": f"{provider_id}_response_too_large"})
+                if response.status_code == 429:
+                    retry_after = response.headers.get("Retry-After", "unknown")
+                    raise HTTPException(
+                        status_code=429,
+                        detail={"code": f"{provider_id}_rate_limited", "retry_after": retry_after},
+                        headers={"Retry-After": retry_after} if retry_after.isdigit() else None,
+                    )
+                response.raise_for_status()
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise HTTPException(status_code=502, detail={"code": f"{provider_id}_invalid_response"})
+                return payload
+        except httpx.TimeoutException as exc:
+            raise HTTPException(status_code=504, detail={"code": f"{provider_id}_timeout"}) from exc
+        except httpx.HTTPStatusError as exc:
+            raise HTTPException(status_code=502, detail={"code": f"{provider_id}_provider_error", "status": exc.response.status_code}) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail={"code": f"{provider_id}_provider_error"}) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=502, detail={"code": f"{provider_id}_invalid_json"}) from exc
+        finally:
+            if locked:
+                await connection.fetchval("SELECT pg_advisory_unlock($1)", advisory_lock_id)
+
+
+def normalise_openalex_work(item: dict[str, Any]) -> dict[str, Any] | None:
+    work_id = item.get("id")
+    title = item.get("title")
+    if not work_id or not title:
+        return None
+    doi = item.get("doi")
+    doi_value = doi.removeprefix("https://doi.org/") if isinstance(doi, str) else None
+    authors = []
+    for authorship in item.get("authorships") or []:
+        author = authorship.get("author") or {}
+        if author.get("display_name"):
+            authors.append(author["display_name"][:300])
+    primary = item.get("primary_location") or {}
+    source = primary.get("source") or {}
+    publication_date = item.get("publication_date")
+    return {
+        "resource_type": "research_paper",
+        "title": str(title)[:1000],
+        "summary": None,
+        "canonical_url": work_id.replace("http://", "https://", 1),
+        "provider_id": "openalex",
+        "provider_record_id": work_id.rsplit("/", 1)[-1],
+        "published_at": f"{publication_date}T00:00:00+00:00" if publication_date else None,
+        "access_status": "metadata_only",
+        "licence_or_rights_basis": "OpenAlex bibliographic metadata. Article and abstract reuse rights must be assessed separately.",
+        "attribution": "OpenAlex",
+        "source_payload": {
+            "doi": doi_value,
+            "authors": authors,
+            "type": item.get("type"),
+            "cited_by_count": item.get("cited_by_count"),
+            "primary_source": source.get("display_name"),
+            "is_oa": (item.get("open_access") or {}).get("is_oa"),
+            "oa_status": (item.get("open_access") or {}).get("oa_status"),
+        },
+    }
+
+
+def normalise_semantic_scholar_paper(item: dict[str, Any]) -> dict[str, Any] | None:
+    paper_id = item.get("paperId")
+    title = item.get("title")
+    if not paper_id or not title:
+        return None
+    external = item.get("externalIds") or {}
+    authors = [
+        author.get("name", "")[:300]
+        for author in (item.get("authors") or [])
+        if author.get("name")
+    ]
+    publication_date = item.get("publicationDate")
+    return {
+        "resource_type": "research_paper",
+        "title": str(title)[:1000],
+        "summary": None,
+        "canonical_url": item.get("url") or f"https://www.semanticscholar.org/paper/{paper_id}",
+        "provider_id": "semantic_scholar",
+        "provider_record_id": paper_id,
+        "published_at": f"{publication_date}T00:00:00+00:00" if publication_date else (
+            f"{item['year']}-01-01T00:00:00+00:00" if item.get("year") else None
+        ),
+        "access_status": "metadata_only",
+        "licence_or_rights_basis": "Semantic Scholar bibliographic metadata. Linked article and abstract rights are separate.",
+        "attribution": "Semantic Scholar",
+        "source_payload": {
+            "doi": external.get("DOI"),
+            "arxiv_id": external.get("ArXiv"),
+            "pubmed_id": external.get("PubMed"),
+            "authors": authors,
+            "venue": item.get("venue"),
+            "citation_count": item.get("citationCount"),
+            "reference_count": item.get("referenceCount"),
+        },
+    }
+
+
+def normalise_pubmed_summary(uid: str, item: dict[str, Any]) -> dict[str, Any] | None:
+    title = item.get("title")
+    if not title:
+        return None
+    authors = [
+        author.get("name", "")[:300]
+        for author in (item.get("authors") or [])
+        if author.get("name")
+    ]
+    doi = None
+    for article_id in item.get("articleids") or []:
+        if article_id.get("idtype") == "doi":
+            doi = article_id.get("value")
+            break
+    pubdate = item.get("pubdate")
+    return {
+        "resource_type": "research_paper",
+        "title": str(title).rstrip(".")[:1000],
+        "summary": None,
+        "canonical_url": f"https://pubmed.ncbi.nlm.nih.gov/{uid}/",
+        "provider_id": "pubmed",
+        "provider_record_id": str(uid),
+        "published_at": None,
+        "access_status": "metadata_only",
+        "licence_or_rights_basis": "PubMed citation metadata. Abstract and article reuse rights must be assessed separately.",
+        "attribution": "National Library of Medicine / PubMed",
+        "source_payload": {
+            "doi": doi,
+            "authors": authors,
+            "journal": item.get("fulljournalname") or item.get("source"),
+            "publication_date_display": pubdate,
+            "publication_types": item.get("pubtype", []),
+            "language": item.get("lang", []),
+        },
+    }
+
+
+@router.get("/discover/openalex")
+async def discover_openalex(
+    request: Request,
+    q: str = Query(min_length=2, max_length=200),
+    limit: int = Query(default=10, ge=1, le=25),
+    subject: str = Depends(authenticated_subject),
+):
+    api_key = os.getenv("ORIOM7_OPENALEX_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail={"code": "openalex_api_key_not_configured"})
+    pool = get_pool(request)
+    payload = await _provider_get_json(
+        pool, "openalex", 741902612, 0.25, "https://api.openalex.org/works",
+        {"search": q, "per_page": limit, "api_key": api_key,
+         "select": "id,doi,title,publication_date,type,authorships,cited_by_count,primary_location,open_access"},
+    )
+    results = [normalise_openalex_work(item) for item in payload.get("results", []) if isinstance(item, dict)]
+    results = [item for item in results if item]
+    return {"object": "academic_discovery_results", "provider": "openalex",
+            "count": len(results), "data": results,
+            "rights_note": "Bibliographic metadata only; open-access status does not itself establish a licence to redistribute article content."}
+
+
+@router.get("/discover/semantic-scholar")
+async def discover_semantic_scholar(
+    request: Request,
+    q: str = Query(min_length=2, max_length=200),
+    limit: int = Query(default=10, ge=1, le=20),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = get_pool(request)
+    api_key = os.getenv("ORIOM7_SEMANTIC_SCHOLAR_API_KEY")
+    headers = {"User-Agent": "ORIOM7 academic discovery/1.0"}
+    if api_key:
+        headers["x-api-key"] = api_key
+    payload = await _provider_get_json(
+        pool, "semantic_scholar", 741902613, 1.05,
+        "https://api.semanticscholar.org/graph/v1/paper/search",
+        {"query": q, "limit": limit,
+         "fields": "paperId,title,year,publicationDate,authors,externalIds,venue,citationCount,referenceCount,url"},
+        headers,
+    )
+    results = [normalise_semantic_scholar_paper(item) for item in payload.get("data", []) if isinstance(item, dict)]
+    results = [item for item in results if item]
+    return {"object": "academic_discovery_results", "provider": "semantic_scholar",
+            "count": len(results), "data": results,
+            "rights_note": "Bibliographic metadata only; linked article and abstract rights are separate."}
+
+
+@router.get("/discover/pubmed")
+async def discover_pubmed(
+    request: Request,
+    q: str = Query(min_length=2, max_length=200),
+    limit: int = Query(default=10, ge=1, le=25),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = get_pool(request)
+    api_key = os.getenv("ORIOM7_NCBI_API_KEY")
+    email = os.getenv("ORIOM7_NCBI_EMAIL")
+    common = {"db": "pubmed", "tool": "ORIOM7"}
+    if api_key:
+        common["api_key"] = api_key
+    if email:
+        common["email"] = email
+    search_payload = await _provider_get_json(
+        pool, "pubmed", 741902614, 0.36 if not api_key else 0.12,
+        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+        {**common, "term": q, "retmode": "json", "retmax": limit, "sort": "relevance"},
+    )
+    ids = search_payload.get("esearchresult", {}).get("idlist", [])
+    if not ids:
+        return {"object": "academic_discovery_results", "provider": "pubmed", "count": 0, "data": [],
+                "rights_note": "PubMed citation metadata only; abstract and article reuse rights are separate."}
+    summary_payload = await _provider_get_json(
+        pool, "pubmed", 741902614, 0.36 if not api_key else 0.12,
+        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi",
+        {**common, "id": ",".join(ids), "retmode": "json"},
+    )
+    result_data = summary_payload.get("result", {})
+    results = [
+        normalise_pubmed_summary(uid, result_data[uid])
+        for uid in result_data.get("uids", ids)
+        if uid in result_data and isinstance(result_data[uid], dict)
+    ]
+    results = [item for item in results if item]
+    return {"object": "academic_discovery_results", "provider": "pubmed",
+            "count": len(results), "data": results,
+            "rights_note": "PubMed citation metadata only; abstracts and article content are not copied."}
+
+
 @router.get("/domains")
 async def list_domains(
     request: Request,
