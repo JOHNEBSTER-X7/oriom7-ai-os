@@ -143,3 +143,8 @@ The optional `POST /v1/vision/analyze` endpoint accepts JPEG, PNG and WebP image
 ## Universal technology and academic catalogue
 
 Apply migration `019_universal_technology_catalogue.sql` after migrations 001–018. It seeds the 60-domain taxonomy and 36 academic/research provider catalogue records. `catalog.py` exposes authenticated read routes at `/v1/catalog/domains`, `/v1/catalog/providers`, `/v1/catalog/resources` and `/v1/catalog/resources/{resource_id}`. The operator-token-protected `POST /v1/catalog/resources/import` endpoint validates metadata, HTTPS canonical URLs, provider/domain IDs and rights states; full-text payloads are rejected. Provider entries remain proposed until individual connectors are implemented, tested and enabled. See [Universal Catalogue API](../../docs/ORIOM7_UNIVERSAL_CATALOGUE_API_V1.md).
+
+
+## Academic metadata discovery connectors
+
+The catalogue API includes provider-backed metadata discovery routes: `GET /v1/catalog/discover/arxiv` and `GET /v1/catalog/discover/crossref`. arXiv results are parsed from Atom metadata and protected by a PostgreSQL advisory-lock throttle enforcing a minimum 3.1-second interval across instances sharing the database. Crossref requests are capped at 25 results and can include `ORIOM7_CROSSREF_MAILTO` in the User-Agent. These endpoints return candidate metadata; they do not automatically persist results. Apply migration 020 after migration 019. See [Academic Metadata Discovery Connectors](../../docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V1.md).
