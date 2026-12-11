@@ -1,0 +1,317 @@
+{
+  "registry": "ORIOM7 Engineering Stack Pattern Catalogue",
+  "version": "1.0.0",
+  "status": "reference_patterns_not_prescriptive_boms",
+  "principles": [
+    "Problem-first selection",
+    "Provider-neutral adapters",
+    "Open standards where practical",
+    "Rights and licence review",
+    "Threat modelling",
+    "Testability and observability",
+    "Lifecycle and maintainability",
+    "Human engineering review"
+  ],
+  "profiles": [
+    {
+      "domain_id": "ORI-TEC-001",
+      "name": "Enterprise software",
+      "layers": [
+        "web_or_mobile_client",
+        "API_and_domain_services",
+        "relational_database",
+        "identity_and_access",
+        "observability",
+        "CI_CD"
+      ],
+      "candidate_technologies": [
+        "TypeScript",
+        "Java",
+        "C#",
+        "Python",
+        "PostgreSQL",
+        "Redis",
+        "Docker",
+        "Kubernetes"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-002",
+      "name": "Programming language/toolchain research",
+      "layers": [
+        "language_specification",
+        "compiler_or_interpreter",
+        "build_system",
+        "package_ecosystem",
+        "debugger",
+        "conformance_tests"
+      ],
+      "candidate_technologies": [
+        "LLVM/Clang",
+        "GCC",
+        "Rust",
+        "CMake",
+        "Ninja",
+        "GDB",
+        "LLDB"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-003",
+      "name": "Systems software",
+      "layers": [
+        "kernel_or_runtime",
+        "memory_and_concurrency",
+        "compiler",
+        "system_interfaces",
+        "profiling",
+        "formal_or_fuzz_testing"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "LLVM",
+        "Linux",
+        "QEMU",
+        "libFuzzer"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-004",
+      "name": "AI and ML",
+      "layers": [
+        "data_governance",
+        "training_or_fine_tuning",
+        "model_registry",
+        "inference",
+        "evaluation",
+        "monitoring"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "PyTorch",
+        "JAX",
+        "ONNX Runtime",
+        "vLLM",
+        "CUDA"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-007",
+      "name": "Quantum computing research",
+      "layers": [
+        "quantum_language",
+        "circuit_or_algorithm_sdk",
+        "simulator",
+        "backend_adapter",
+        "benchmark_and_error_analysis"
+      ],
+      "candidate_technologies": [
+        "Qiskit",
+        "Cirq",
+        "PennyLane",
+        "CUDA-Q"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-008",
+      "name": "High-performance computing",
+      "layers": [
+        "workload_scheduler",
+        "parallel_runtime",
+        "compiler",
+        "accelerator_runtime",
+        "distributed_storage",
+        "profiling"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Fortran",
+        "MPI",
+        "OpenMP",
+        "CUDA",
+        "Slurm"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-013",
+      "name": "Semiconductor design research",
+      "layers": [
+        "architecture_model",
+        "RTL_design",
+        "simulation",
+        "formal_verification",
+        "synthesis",
+        "physical_design"
+      ],
+      "candidate_technologies": [
+        "SystemVerilog",
+        "VHDL",
+        "Verilator",
+        "Yosys",
+        "OpenROAD",
+        "SPICE"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-021",
+      "name": "Robotics",
+      "layers": [
+        "robot_os_middleware",
+        "perception",
+        "localisation_and_mapping",
+        "planning_and_control",
+        "simulation",
+        "safety_monitoring"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "ROS 2",
+        "Gazebo",
+        "OpenCV",
+        "MoveIt"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-023",
+      "name": "Embedded and real-time",
+      "layers": [
+        "target_hardware",
+        "boot_and_firmware",
+        "RTOS_or_bare_metal",
+        "drivers",
+        "communications",
+        "hardware_in_loop_tests"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "Zephyr",
+        "FreeRTOS",
+        "PlatformIO"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-026",
+      "name": "Aerospace engineering research",
+      "layers": [
+        "requirements_and_models",
+        "simulation",
+        "embedded_or_avionics_software",
+        "hardware_in_loop",
+        "verification_and_traceability"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Ada",
+        "Python",
+        "MATLAB/Simulink",
+        "Modelica"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-027",
+      "name": "Space technology research",
+      "layers": [
+        "mission_and_system_models",
+        "flight_or_ground_software",
+        "communications",
+        "simulation",
+        "fault_management",
+        "verification"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Rust",
+        "Python",
+        "RTOS",
+        "CCSDS standards"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-035",
+      "name": "Medical technology software",
+      "layers": [
+        "clinical_workflow",
+        "interoperability",
+        "identity_and_audit",
+        "device_or_data_integration",
+        "validation",
+        "privacy_and_security"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Java",
+        "C++",
+        "FHIR",
+        "DICOM",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-040",
+      "name": "Energy systems",
+      "layers": [
+        "physical_system_model",
+        "forecasting_and_optimisation",
+        "control_and_telemetry",
+        "data_platform",
+        "cybersecurity",
+        "safety_assurance"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "C++",
+        "Julia",
+        "Modelica",
+        "OpenDSS",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-052",
+      "name": "Geospatial and Earth observation",
+      "layers": [
+        "imagery_and_sensor_ingest",
+        "geospatial_storage",
+        "raster_vector_processing",
+        "analytics_and_ml",
+        "visualisation",
+        "provenance"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "GDAL",
+        "PostGIS",
+        "QGIS",
+        "STAC",
+        "OpenSearch"
+      ]
+    },
+    {
+      "domain_id": "ORI-TEC-055",
+      "name": "Financial technology",
+      "layers": [
+        "transaction_services",
+        "ledger_and_reconciliation",
+        "risk_and_fraud",
+        "identity_and_compliance",
+        "audit_and_observability",
+        "resilience"
+      ],
+      "candidate_technologies": [
+        "Java",
+        "C++",
+        "Go",
+        "Rust",
+        "Python",
+        "PostgreSQL",
+        "Kafka"
+      ]
+    }
+  ],
+  "coverage_note": "These seed profiles illustrate stack-layer modelling. All 60 taxonomy domains require their own reviewed profiles before the catalogue can be called comprehensive. Candidate tools are examples, not universal recommendations."
+}
