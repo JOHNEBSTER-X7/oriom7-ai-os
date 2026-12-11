@@ -121,3 +121,24 @@ An authenticated `POST /v1/assistant/voice-turn` pipeline connects speech transc
 ## Visual Intelligence V1
 
 ORIOM7 now includes a provider-backed visual question-answering API foundation for JPEG, PNG and WebP images. Users can ask questions about photographs, charts, diagrams and scenes from the research workspace. The provider must be configured by the operator; images are not stored by ORIOM7's endpoint but are forwarded to that provider. This is an integration preview, not an ORIOM7-hosted vision model. See [Visual Intelligence V1](docs/VISUAL_INTELLIGENCE_V1.md).
+
+
+## Universal technology, academic and engineering intelligence
+
+ORIOM7 now has an extensible 60-domain universal technology taxonomy, cross-cutting research collections, a typed resource catalogue, and initial registries for academic sources, programming languages and engineering toolchains. These are catalogue and architecture baselines; they do not imply that every source is connected, every domain is indexed, or every tool is installed.
+
+- [Universal Technology Taxonomy v1](docs/UNIVERSAL_TECHNOLOGY_TAXONOMY_V1.md)
+- [Technology domain registry (JSON)](data/taxonomy/technology-domains.v1.json)
+- [Academic, journal and research source registry (JSON)](data/registries/academic-research-sources.v1.json)
+- [Academic, Researcher and Journal Intelligence](docs/ACADEMIC_RESEARCHER_AND_JOURNAL_INTELLIGENCE_V1.md)
+- [Programming language registry (JSON)](data/registries/programming-languages.v1.json)
+- [Engineering toolchain registry (JSON)](data/registries/engineering-toolchains.v1.json)
+- [Engineering stack pattern catalogue (JSON)](data/registries/engineering-stack-patterns.v1.json)
+- [Resource ingestion, provenance and rights](docs/RESOURCE_INGESTION_PROVENANCE_AND_RIGHTS_V1.md)
+- [Universal Engineering Stack Intelligence](docs/UNIVERSAL_ENGINEERING_STACK_INTELLIGENCE_V1.md)
+- [ORIOM7 and DRAGO X TECHNOLOGY ecosystem](docs/ORIOM7_AND_DRAGO_X_TECHNOLOGY_ECOSYSTEM_V1.md)
+- [Universal intelligence implementation roadmap](docs/ORIOM7_IMPLEMENTATION_ROADMAP_UNIVERSAL_INTELLIGENCE_V1.md)
+
+Academic source records include OpenAlex, Semantic Scholar, CORE, BASE, arXiv, PubMed, Crossref, DataCite, Zenodo, OSF, OpenAIRE, HAL, Figshare, Unpaywall, OpenDOAR, ORCID, ROR, journal publishers and specialist engineering societies. Each connector requires individual API, licensing, rate-limit and commercial-use review before activation.
+
+ORIOM7 is the discovery and intelligence platform. DRAGO X TECHNOLOGY is the separate engineering, R&D and commercialisation business that may consume authorised ORIOM7 research outputs through documented interfaces and project-specific permissions.
