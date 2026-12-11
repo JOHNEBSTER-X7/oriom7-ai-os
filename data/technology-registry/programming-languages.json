@@ -1,0 +1,374 @@
+{
+  "schema_version": "1.0.0",
+  "languages": [
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "c",
+      "name": "C",
+      "category": "systems",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "cpp",
+      "name": "C++",
+      "category": "systems",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "csharp",
+      "name": "C#",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "category": "systems",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "category": "systems",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "php",
+      "name": "PHP",
+      "category": "web",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "swift",
+      "name": "Swift",
+      "category": "mobile",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "category": "mobile",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "dart",
+      "name": "Dart",
+      "category": "mobile",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "scala",
+      "name": "Scala",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "julia",
+      "name": "Julia",
+      "category": "scientific",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "r",
+      "name": "R",
+      "category": "data-science",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "perl",
+      "name": "Perl",
+      "category": "general-purpose",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "lua",
+      "name": "Lua",
+      "category": "embedded-scripting",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "elixir",
+      "name": "Elixir",
+      "category": "distributed-systems",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "erlang",
+      "name": "Erlang",
+      "category": "distributed-systems",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "haskell",
+      "name": "Haskell",
+      "category": "functional",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "ocaml",
+      "name": "OCaml",
+      "category": "functional",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "fsharp",
+      "name": "F#",
+      "category": "functional",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "clojure",
+      "name": "Clojure",
+      "category": "functional",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "groovy",
+      "name": "Groovy",
+      "category": "jvm",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "objective-c",
+      "name": "Objective-C",
+      "category": "mobile",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "solidity",
+      "name": "Solidity",
+      "category": "blockchain",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "vyper",
+      "name": "Vyper",
+      "category": "blockchain",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "move",
+      "name": "Move",
+      "category": "blockchain",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "cairo",
+      "name": "Cairo",
+      "category": "blockchain",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "fortran",
+      "name": "Fortran",
+      "category": "scientific",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "cobol",
+      "name": "COBOL",
+      "category": "enterprise-legacy",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "ada",
+      "name": "Ada",
+      "category": "safety-critical",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "assembly",
+      "name": "Assembly",
+      "category": "systems",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "verilog",
+      "name": "Verilog",
+      "category": "hardware-description",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "systemverilog",
+      "name": "SystemVerilog",
+      "category": "hardware-description",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "vhdl",
+      "name": "VHDL",
+      "category": "hardware-description",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "matlab",
+      "name": "MATLAB",
+      "category": "scientific",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "sql",
+      "name": "SQL",
+      "category": "database",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "prolog",
+      "name": "Prolog",
+      "category": "logic",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "lisp",
+      "name": "Lisp",
+      "category": "functional",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "webassembly",
+      "name": "WebAssembly",
+      "category": "portable-runtime",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "glsl",
+      "name": "GLSL",
+      "category": "graphics",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "hlsl",
+      "name": "HLSL",
+      "category": "graphics",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    },
+    {
+      "id": "wgsl",
+      "name": "WGSL",
+      "category": "graphics",
+      "status": "active",
+      "official_documentation_url": null,
+      "source_status": "seed_unverified"
+    }
+  ],
+  "note": "Seed catalogue only. Validate canonical names, lifecycle, official documentation and licensing before production publication."
+}
