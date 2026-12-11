@@ -9,6 +9,7 @@ from assistant_generation import router as generation_router, catalog_router as 
 from model_orchestration import build_orchestrator_from_env
 from retrieval import (PostgresLexicalIndex, RetrievalService, build_external_search_providers_from_env, router as search_router)
 from ingestion import router as ingestion_router
+from catalog import router as catalog_router
 from semantic_index import PostgresVectorIndex, build_embedding_provider_from_env
 from knowledge_graph import router as knowledge_graph_router
 from research_agents import router as research_agents_router
@@ -89,6 +90,7 @@ app.include_router(generation_router)
 app.include_router(model_catalog_router)
 app.include_router(search_router)
 app.include_router(ingestion_router)
+app.include_router(catalog_router)
 app.include_router(knowledge_graph_router)
 app.include_router(research_agents_router)
 app.include_router(commercial_api_router)
