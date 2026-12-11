@@ -152,3 +152,8 @@ The API now has a metadata-first PostgreSQL catalogue foundation. Migration 019 
 ## Academic metadata discovery connectors
 
 ORIOM7 now contains initial metadata discovery adapters for arXiv and Crossref. They return normalised candidate records through authenticated API routes; they do not automatically store full text or persist search results. The arXiv adapter uses a database-coordinated request throttle to respect its published three-second interval. See [Academic Metadata Discovery Connectors](docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V1.md).
+
+
+## Expanded academic discovery
+
+ORIOM7 now includes metadata discovery adapters for OpenAlex, Semantic Scholar and PubMed, in addition to arXiv and Crossref. Provider API credentials remain backend-only; rate limits are coordinated through PostgreSQL. Discovery returns candidate metadata for operator review and does not automatically copy full-text papers. ORCID integration is gated pending a suitable commercial/member agreement. See [Academic Metadata Discovery Connectors v2](docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V2.md).
