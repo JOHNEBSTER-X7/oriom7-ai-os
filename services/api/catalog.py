@@ -225,10 +225,10 @@ async def import_resources(
                     item.access_status,item.licence_or_rights_basis,item.attribution,
                     __import__("json").dumps(item.source_payload)
                 )
+                await connection.execute(
+                    "DELETE FROM technology_resource_domains WHERE resource_id=$1::uuid",row["resource_id"]
+                )
                 if item.domain_ids:
-                    await connection.execute(
-                        "DELETE FROM technology_resource_domains WHERE resource_id=$1::uuid",row["resource_id"]
-                    )
                     for domain_id in item.domain_ids:
                         await connection.execute(
                             """INSERT INTO technology_resource_domains(resource_id,domain_id)
@@ -239,8 +239,7 @@ async def import_resources(
                         raise HTTPException(status_code=422, detail={"code":"invalid_identifier_scheme"})
                     await connection.execute(
                         """INSERT INTO technology_resource_identifiers(resource_id,scheme,identifier)
-                           VALUES($1::uuid,$2,$3) ON CONFLICT(scheme,identifier)
-                           DO UPDATE SET resource_id=EXCLUDED.resource_id""",
+                           VALUES($1::uuid,$2,$3) ON CONFLICT(scheme,identifier) DO NOTHING""",
                         row["resource_id"],scheme.lower(),identifier[:500]
                     )
                 imported.append({"resource_id":row["resource_id"],"title":row["title"],"provider_id":row["provider_id"]})
