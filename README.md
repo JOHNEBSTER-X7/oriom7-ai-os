@@ -147,3 +147,8 @@ ORIOM7 is the discovery and intelligence platform. DRAGO X TECHNOLOGY is the sep
 ## Universal technology catalogue API
 
 The API now has a metadata-first PostgreSQL catalogue foundation. Migration 019 seeds 60 technology domains and 36 academic/research provider records. Authenticated read endpoints expose domains, providers and resource search; an operator-token-protected import endpoint validates metadata, source URLs, rights states and taxonomy assignments. No source connector is automatically activated and full-text content is not imported. See [Universal Catalogue API](docs/ORIOM7_UNIVERSAL_CATALOGUE_API_V1.md).
+
+
+## Academic metadata discovery connectors
+
+ORIOM7 now contains initial metadata discovery adapters for arXiv and Crossref. They return normalised candidate records through authenticated API routes; they do not automatically store full text or persist search results. The arXiv adapter uses a database-coordinated request throttle to respect its published three-second interval. See [Academic Metadata Discovery Connectors](docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V1.md).
