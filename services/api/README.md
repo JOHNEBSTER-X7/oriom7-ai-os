@@ -148,3 +148,8 @@ Apply migration `019_universal_technology_catalogue.sql` after migrations 001–
 ## Academic metadata discovery connectors
 
 The catalogue API includes provider-backed metadata discovery routes: `GET /v1/catalog/discover/arxiv` and `GET /v1/catalog/discover/crossref`. arXiv results are parsed from Atom metadata and protected by a PostgreSQL advisory-lock throttle enforcing a minimum 3.1-second interval across instances sharing the database. Crossref requests are capped at 25 results and can include `ORIOM7_CROSSREF_MAILTO` in the User-Agent. These endpoints return candidate metadata; they do not automatically persist results. Apply migration 020 after migration 019. See [Academic Metadata Discovery Connectors](../../docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V1.md).
+
+
+## Academic discovery connectors v2
+
+The metadata catalogue now has additional authenticated discovery routes: `GET /v1/catalog/discover/openalex`, `/discover/semantic-scholar` and `/discover/pubmed`, alongside the earlier arXiv and Crossref routes. Configure `ORIOM7_OPENALEX_API_KEY`, optional `ORIOM7_SEMANTIC_SCHOLAR_API_KEY`, and optional `ORIOM7_NCBI_API_KEY` / `ORIOM7_NCBI_EMAIL` in backend secrets. All return candidate metadata only and do not auto-persist results or copy abstracts/full text. Provider requests use shared PostgreSQL advisory-lock throttling and surface 429 responses. ORCID is intentionally not called: its public API is restricted to non-commercial use; a commercial integration requires the appropriate member agreement and user-authorised OAuth. See [Academic Metadata Discovery Connectors v2](../../docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V2.md).
