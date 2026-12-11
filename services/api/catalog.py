@@ -6,7 +6,7 @@ from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from accessibility import authenticated_subject
@@ -186,7 +186,7 @@ async def get_resource(
 async def import_resources(
     payload: ResourceBatch,
     request: Request,
-    ingestion_token: str | None = __import__("fastapi").Header(default=None, alias="X-ORIOM7-INGESTION-TOKEN"),
+    ingestion_token: str | None = Header(default=None, alias="X-ORIOM7-INGESTION-TOKEN"),
 ):
     require_ingestion_token(request, ingestion_token)
     pool = get_pool(request)
