@@ -1,0 +1,142 @@
+{
+  "registry": "ORIOM7 Engineering Toolchain Registry",
+  "version": "1.0.0",
+  "status": "discovery_catalogue_not_installed_or_endorsed",
+  "categories": {
+    "compilers_and_toolchains": [
+      "LLVM/Clang",
+      "GCC",
+      "MSVC",
+      "Rust toolchain",
+      "Go toolchain",
+      "JDK",
+      " .NET SDK",
+      "Swift toolchain",
+      "NVCC"
+    ],
+    "build_and_dependency": [
+      "CMake",
+      "Ninja",
+      "Meson",
+      "Bazel",
+      "Make",
+      "Cargo",
+      "Conan",
+      "vcpkg",
+      "Gradle",
+      "Maven",
+      "npm",
+      "pnpm",
+      "Poetry",
+      "uv"
+    ],
+    "systems_and_debugging": [
+      "GDB",
+      "LLDB",
+      "Valgrind",
+      "AddressSanitizer",
+      "UndefinedBehaviorSanitizer",
+      "perf",
+      "eBPF tooling"
+    ],
+    "parallel_and_accelerated": [
+      "CUDA",
+      "HIP",
+      "OpenCL",
+      "SYCL",
+      "OpenMP",
+      "MPI",
+      "OpenACC"
+    ],
+    "application_frameworks": [
+      "Qt",
+      "Boost",
+      " .NET",
+      "Spring",
+      "React",
+      "Next.js",
+      "FastAPI",
+      "Django",
+      "ROS 2"
+    ],
+    "ai_and_ml": [
+      "PyTorch",
+      "TensorFlow",
+      "JAX",
+      "ONNX Runtime",
+      "Hugging Face Transformers",
+      "vLLM"
+    ],
+    "data_and_search": [
+      "PostgreSQL",
+      "Redis",
+      "OpenSearch",
+      "Apache Kafka",
+      "Apache Spark",
+      "DuckDB",
+      "pgvector"
+    ],
+    "cloud_and_platform": [
+      "Linux",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "Helm",
+      "Prometheus",
+      "OpenTelemetry"
+    ],
+    "hardware_design_and_verification": [
+      "Verilog",
+      "SystemVerilog",
+      "VHDL",
+      "Chisel",
+      "SystemC",
+      "Verilator",
+      "Yosys",
+      "OpenROAD",
+      "SPICE"
+    ],
+    "simulation_and_science": [
+      "OpenFOAM",
+      "Modelica",
+      "MATLAB/Simulink",
+      "gem5",
+      "Qiskit",
+      "CUDA-Q",
+      "Blender",
+      "Unreal Engine"
+    ],
+    "robotics_and_embedded": [
+      "ROS 2",
+      "Zephyr RTOS",
+      "FreeRTOS",
+      "PlatformIO",
+      "QEMU",
+      "Renode"
+    ],
+    "security_and_quality": [
+      "Semgrep",
+      "CodeQL",
+      "SonarQube",
+      "OSS-Fuzz",
+      "libFuzzer",
+      "AFL++",
+      "Snyk"
+    ]
+  },
+  "metadata_fields": [
+    "tool_id",
+    "name",
+    "category",
+    "official_url",
+    "source_repository",
+    "supported_languages",
+    "supported_platforms",
+    "licence",
+    "version",
+    "domain_ids",
+    "integration_status",
+    "last_verified_at"
+  ],
+  "policy": "No tool is installed, bundled, endorsed or production-approved merely by appearing in this registry. Validate vendor terms, licence compatibility, security posture, version support and suitability per workload."
+}
