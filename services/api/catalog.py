@@ -1,7 +1,7 @@
 """ORIOM7 metadata-first universal technology and academic catalogue API."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -35,7 +35,7 @@ class ResourceInput(BaseModel):
     provider_id: str = Field(min_length=2, max_length=80)
     provider_record_id: str | None = Field(default=None, max_length=500)
     language: str | None = Field(default=None, max_length=35)
-    published_at: date | None = None
+    published_at: datetime | None = None
     access_status: str = "unknown"
     licence_or_rights_basis: str | None = Field(default=None, max_length=2000)
     attribution: str | None = Field(default=None, max_length=2000)
