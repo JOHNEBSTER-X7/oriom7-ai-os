@@ -1,0 +1,304 @@
+{
+  "registry": "ORIOM7 Academic, Journal and Research Source Registry",
+  "version": "1.0.0",
+  "status": "source_catalogue_not_live_integrations",
+  "records": [
+    {
+      "id": "openalex",
+      "name": "OpenAlex",
+      "coverage": "scholarly works, authors, institutions, venues and concepts",
+      "access_method": "metadata_api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "semantic_scholar",
+      "name": "Semantic Scholar",
+      "coverage": "papers, authors, citations and recommendations",
+      "access_method": "api_subject_to_current_terms",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "core",
+      "name": "CORE",
+      "coverage": "open-access research discovery and repository content",
+      "access_method": "api_subject_to_access_terms",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "base",
+      "name": "BASE",
+      "coverage": "academic web and repository discovery",
+      "access_method": "access_method_to_verify",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "arxiv",
+      "name": "arXiv",
+      "coverage": "preprints in physics, mathematics, computer science and related fields",
+      "access_method": "api_oai_pmh",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "pubmed",
+      "name": "PubMed",
+      "coverage": "biomedical and life-sciences citations and abstracts",
+      "access_method": "ncbi_api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "crossref",
+      "name": "Crossref",
+      "coverage": "DOI and scholarly publication metadata",
+      "access_method": "public_api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "datacite",
+      "name": "DataCite",
+      "coverage": "research data and DOI metadata",
+      "access_method": "public_api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "zenodo",
+      "name": "Zenodo",
+      "coverage": "research papers, datasets, software and other research outputs",
+      "access_method": "api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "osf",
+      "name": "Open Science Framework",
+      "coverage": "research projects, registrations and outputs",
+      "access_method": "api_subject_to_access_terms",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "openaire",
+      "name": "OpenAIRE",
+      "coverage": "European research outputs, projects and organisations",
+      "access_method": "api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "hal",
+      "name": "HAL Open Science",
+      "coverage": "institutional and author-deposited research outputs",
+      "access_method": "api_oai_pmh",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "figshare",
+      "name": "Figshare",
+      "coverage": "research data and publications",
+      "access_method": "api_subject_to_access_terms",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "unpaywall",
+      "name": "Unpaywall",
+      "coverage": "legal open-access location discovery",
+      "access_method": "api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "opendoar",
+      "name": "OpenDOAR",
+      "coverage": "directory of open-access repositories",
+      "access_method": "directory",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "research_square",
+      "name": "Research Square",
+      "coverage": "preprints and research services",
+      "access_method": "access_method_to_verify",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "mit_ocw",
+      "name": "MIT OpenCourseWare",
+      "coverage": "open course materials",
+      "access_method": "web_catalogue",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "openstax",
+      "name": "OpenStax",
+      "coverage": "open educational textbooks",
+      "access_method": "web_catalogue",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "orcid",
+      "name": "ORCID",
+      "coverage": "researcher identity and public researcher records",
+      "access_method": "public_api_oauth",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "ror",
+      "name": "Research Organization Registry",
+      "coverage": "persistent identifiers for research organisations",
+      "access_method": "public_api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "google_scholar",
+      "name": "Google Scholar",
+      "coverage": "scholarly discovery and citation search",
+      "access_method": "no_general_public_api_manual_or_permitted_access",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "dimensions",
+      "name": "Dimensions",
+      "coverage": "research, grants, patents and citation intelligence",
+      "access_method": "licensed_api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "ieee_xplore",
+      "name": "IEEE Xplore",
+      "coverage": "engineering, computing and electronics publications",
+      "access_method": "licensed_api_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "acm_dl",
+      "name": "ACM Digital Library",
+      "coverage": "computer science publications",
+      "access_method": "licensed_access",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "nature",
+      "name": "Nature Portfolio",
+      "coverage": "multidisciplinary scientific journals",
+      "access_method": "licensed_access_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "science_aaas",
+      "name": "Science / AAAS",
+      "coverage": "scientific research journals",
+      "access_method": "licensed_access_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "springer_nature",
+      "name": "Springer Nature",
+      "coverage": "scientific and technical publishing",
+      "access_method": "licensed_api_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "elsevier",
+      "name": "Elsevier",
+      "coverage": "scientific, technical and medical publishing",
+      "access_method": "licensed_api_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "wiley",
+      "name": "Wiley",
+      "coverage": "scientific and professional publishing",
+      "access_method": "licensed_api_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "acs",
+      "name": "American Chemical Society",
+      "coverage": "chemistry and related disciplines",
+      "access_method": "licensed_access_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "rsc",
+      "name": "Royal Society of Chemistry",
+      "coverage": "chemical sciences",
+      "access_method": "licensed_access_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "asme",
+      "name": "ASME",
+      "coverage": "mechanical engineering publications and standards",
+      "access_method": "licensed_access_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "sae",
+      "name": "SAE International",
+      "coverage": "aerospace, automotive and mobility engineering",
+      "access_method": "licensed_access_or_metadata",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "unesco",
+      "name": "UNESCO",
+      "coverage": "education, science and global knowledge resources",
+      "access_method": "open_data_and_web",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "world_bank_data",
+      "name": "World Bank Open Data",
+      "coverage": "development and economic datasets",
+      "access_method": "public_api",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "oecd_data",
+      "name": "OECD Data Explorer",
+      "coverage": "economic, social and policy datasets",
+      "access_method": "public_api_or_download",
+      "enabled": false,
+      "verification_status": "integration_and_terms_review_required"
+    }
+  ],
+  "source_policy": {
+    "metadata_first": true,
+    "full_text_only_when_openly_licensed_or_contractually_authorised": true,
+    "respect_rate_limits_and_robots_policies": true,
+    "preserve_doi_and_canonical_urls": true,
+    "record_license_and_access_status_per_item": true,
+    "no_paywall_bypass": true,
+    "no_claim_of_live_connector_until_tested": true
+  }
+}

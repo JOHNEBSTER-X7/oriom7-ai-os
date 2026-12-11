@@ -1,0 +1,1390 @@
+{
+  "registry": "ORIOM7 Universal Engineering Stack Profiles",
+  "version": "1.1.0",
+  "status": "60_domain_profile_seeds_not_certified_reference_architectures",
+  "selection_principles": [
+    "problem_first",
+    "evidence_backed",
+    "rights_and_licence_review",
+    "version_and_compatibility_checks",
+    "threat_and_hazard_analysis",
+    "testability_and_observability",
+    "maintainability_and_lifecycle",
+    "specialist_human_review"
+  ],
+  "profiles": [
+    {
+      "domain_id": "ORI-TEC-001",
+      "name": "Software engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "TypeScript",
+        "Python",
+        "Java",
+        "C#",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-002",
+      "name": "Programming languages",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "Go",
+        "LLVM",
+        "Linux",
+        "QEMU"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-003",
+      "name": "Systems engineering and computer science",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "Go",
+        "LLVM",
+        "Linux",
+        "QEMU"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-004",
+      "name": "Artificial intelligence",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "PyTorch",
+        "JAX",
+        "ONNX Runtime",
+        "CUDA"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-005",
+      "name": "Agentic and autonomous AI",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "PyTorch",
+        "JAX",
+        "ONNX Runtime",
+        "CUDA"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-006",
+      "name": "Data science and data engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "R",
+        "Fortran",
+        "MATLAB",
+        "Jupyter"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-007",
+      "name": "Quantum computing",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "R",
+        "Fortran",
+        "MATLAB",
+        "Jupyter"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-008",
+      "name": "High-performance computing",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "Go",
+        "LLVM",
+        "Linux",
+        "QEMU"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-009",
+      "name": "Cloud, edge and distributed computing",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "TypeScript",
+        "Python",
+        "Java",
+        "C#",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-010",
+      "name": "Cybersecurity",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "Go",
+        "LLVM",
+        "Linux",
+        "QEMU"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-011",
+      "name": "Cryptography and privacy engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "Go",
+        "LLVM",
+        "Linux",
+        "QEMU"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-012",
+      "name": "Blockchain and distributed ledgers",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "Rust",
+        "Go",
+        "LLVM",
+        "Linux",
+        "QEMU"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-013",
+      "name": "Semiconductor engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "SystemVerilog",
+        "VHDL",
+        "SPICE",
+        "FPGA toolchains"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-014",
+      "name": "Microelectronics and electronic design",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "SystemVerilog",
+        "VHDL",
+        "SPICE",
+        "FPGA toolchains"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-015",
+      "name": "FPGA, ASIC and custom silicon",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "SystemVerilog",
+        "VHDL",
+        "SPICE",
+        "FPGA toolchains"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-016",
+      "name": "Computer architecture",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "SystemVerilog",
+        "VHDL",
+        "SPICE",
+        "FPGA toolchains"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-017",
+      "name": "Neuromorphic computing",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "SystemVerilog",
+        "VHDL",
+        "SPICE",
+        "FPGA toolchains"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-018",
+      "name": "Photonics and optical computing",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "SystemVerilog",
+        "VHDL",
+        "SPICE",
+        "FPGA toolchains"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-019",
+      "name": "Nanotechnology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "atomistic simulation",
+        "finite-element tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-020",
+      "name": "Advanced materials",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "atomistic simulation",
+        "finite-element tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-021",
+      "name": "Robotics",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "ROS 2",
+        "OpenCV",
+        "simulation"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-022",
+      "name": "Mechatronics and automation",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-023",
+      "name": "Embedded and real-time systems",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C",
+        "C++",
+        "SystemVerilog",
+        "VHDL",
+        "SPICE",
+        "FPGA toolchains"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-024",
+      "name": "Internet of Things and sensing",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Rust",
+        "Go",
+        "network emulators",
+        "protocol analysers"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-025",
+      "name": "Telecommunications and networking",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Rust",
+        "Go",
+        "network emulators",
+        "protocol analysers"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-026",
+      "name": "Aerospace engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Rust",
+        "Python",
+        "RTOS",
+        "CCSDS standards"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-027",
+      "name": "Space technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Rust",
+        "Python",
+        "RTOS",
+        "CCSDS standards"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-028",
+      "name": "Defence and security technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Rust",
+        "Go",
+        "network emulators",
+        "protocol analysers"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-029",
+      "name": "Autonomous systems and control",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "ROS 2",
+        "OpenCV",
+        "simulation"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-030",
+      "name": "Quantum technologies",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "R",
+        "Fortran",
+        "MATLAB",
+        "Jupyter"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-031",
+      "name": "Biomedical engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Java",
+        "C++",
+        "FHIR",
+        "DICOM",
+        "PostgreSQL"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-032",
+      "name": "Biotechnology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "R",
+        "Nextflow",
+        "Snakemake",
+        "bioinformatics tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-033",
+      "name": "Computational biology and bioinformatics",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "R",
+        "Nextflow",
+        "Snakemake",
+        "bioinformatics tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-034",
+      "name": "Pharmaceutical and drug technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "R",
+        "Nextflow",
+        "Snakemake",
+        "bioinformatics tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-035",
+      "name": "Medical and digital health technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Java",
+        "C++",
+        "FHIR",
+        "DICOM",
+        "PostgreSQL"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-036",
+      "name": "Neuroscience and neural interfaces",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Java",
+        "C++",
+        "FHIR",
+        "DICOM",
+        "PostgreSQL"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-037",
+      "name": "Computational chemistry",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "R",
+        "Fortran",
+        "MATLAB",
+        "Jupyter"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-038",
+      "name": "Computational physics",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "R",
+        "Fortran",
+        "MATLAB",
+        "Jupyter"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-039",
+      "name": "Scientific and mathematical computing",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "Julia",
+        "R",
+        "Fortran",
+        "MATLAB",
+        "Jupyter"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-040",
+      "name": "Energy engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "C++",
+        "Julia",
+        "Modelica",
+        "optimisation tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-041",
+      "name": "Renewable energy",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "C++",
+        "Julia",
+        "Modelica",
+        "optimisation tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-042",
+      "name": "Nuclear engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "C++",
+        "Julia",
+        "Modelica",
+        "optimisation tools"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-043",
+      "name": "Environmental and climate technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "PostGIS",
+        "GDAL",
+        "QGIS",
+        "STAC"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-044",
+      "name": "Agricultural technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-045",
+      "name": "Food technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-046",
+      "name": "Water technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-047",
+      "name": "Mining and geological technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "PostGIS",
+        "GDAL",
+        "QGIS",
+        "STAC"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-048",
+      "name": "Oil, gas and process technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-049",
+      "name": "Manufacturing and industrial technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-050",
+      "name": "Construction technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-051",
+      "name": "Civil and infrastructure engineering",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Python",
+        "PLC/SCADA",
+        "OPC UA",
+        "digital twins"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-052",
+      "name": "Geospatial and Earth observation",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Python",
+        "PostGIS",
+        "GDAL",
+        "QGIS",
+        "STAC"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-053",
+      "name": "Transportation and mobility",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "Rust",
+        "Go",
+        "network emulators",
+        "protocol analysers"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-054",
+      "name": "Logistics and supply-chain technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "TypeScript",
+        "Python",
+        "Java",
+        "C#",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-055",
+      "name": "Financial technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Java",
+        "C++",
+        "Go",
+        "Rust",
+        "Python",
+        "PostgreSQL",
+        "Kafka"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-056",
+      "name": "Quantitative and computational finance",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "Java",
+        "C++",
+        "Go",
+        "Rust",
+        "Python",
+        "PostgreSQL",
+        "Kafka"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-057",
+      "name": "Real-estate and built-environment technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "TypeScript",
+        "Python",
+        "Java",
+        "C#",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-058",
+      "name": "Retail and commerce technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "TypeScript",
+        "Python",
+        "Java",
+        "C#",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-059",
+      "name": "Media, gaming and creative technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "C++",
+        "C#",
+        "Python",
+        "Unreal Engine",
+        "Blender"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    },
+    {
+      "domain_id": "ORI-TEC-060",
+      "name": "Human-computer interaction and immersive technology",
+      "status": "profile_seed_requires_domain_expert_validation",
+      "layers": [
+        "requirements_and_domain_model",
+        "core_software_hardware_or_scientific_methods",
+        "data_and_interoperability",
+        "simulation_or_evaluation",
+        "security_safety_and_assurance",
+        "deployment_operations_and_lifecycle"
+      ],
+      "candidate_technologies": [
+        "TypeScript",
+        "Python",
+        "Java",
+        "C#",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "evidence_required": true,
+      "specialist_review_required": true
+    }
+  ],
+  "shared_output_contract": [
+    "problem_summary",
+    "assumptions_and_constraints",
+    "domain_ids",
+    "architecture_layers",
+    "recommended_components",
+    "alternatives",
+    "compatibility_notes",
+    "evidence_sources",
+    "rights_and_licensing_notes",
+    "security_and_safety_considerations",
+    "validation_plan",
+    "complexity_assessment",
+    "unknowns",
+    "taxonomy_version"
+  ],
+  "disclaimer": "Candidate technologies are discovery examples, not a prescribed bill of materials, certification, procurement recommendation or proof of operational readiness. Domain experts must validate each profile against the actual use case."
+}

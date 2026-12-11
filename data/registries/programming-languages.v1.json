@@ -1,0 +1,85 @@
+{
+  "registry": "ORIOM7 Programming Language Registry",
+  "version": "1.0.0",
+  "status": "catalogue_baseline_not_toolchain_installation",
+  "groups": {
+    "systems_and_performance": [
+      "C",
+      "C++",
+      "Rust",
+      "Zig",
+      "D",
+      "Ada",
+      "Fortran",
+      "Assembly"
+    ],
+    "general_and_enterprise": [
+      "Python",
+      "Java",
+      "C#",
+      "Go",
+      "Kotlin",
+      "Scala",
+      "Ruby",
+      "PHP",
+      "Perl"
+    ],
+    "web_and_application": [
+      "JavaScript",
+      "TypeScript",
+      "HTML",
+      "CSS",
+      "Dart",
+      "Swift"
+    ],
+    "data_and_scientific": [
+      "R",
+      "Julia",
+      "MATLAB",
+      "Wolfram Language",
+      "SQL"
+    ],
+    "functional_and_formal": [
+      "Haskell",
+      "OCaml",
+      "F#",
+      "Erlang",
+      "Elixir",
+      "Clojure",
+      "Lisp",
+      "Prolog"
+    ],
+    "hardware_description": [
+      "Verilog",
+      "SystemVerilog",
+      "VHDL",
+      "Chisel",
+      "Bluespec"
+    ],
+    "domain_specific_and_specialised": [
+      "Solidity",
+      "Move",
+      "GLSL",
+      "HLSL",
+      "CUDA C++",
+      "OpenCL C",
+      "OpenQASM"
+    ]
+  },
+  "metadata_fields": [
+    "language_id",
+    "name",
+    "paradigms",
+    "specification_url",
+    "official_documentation_url",
+    "compiler_or_runtime",
+    "package_ecosystem",
+    "target_platforms",
+    "domain_ids",
+    "version",
+    "licence",
+    "support_status",
+    "last_verified_at"
+  ],
+  "policy": "Treat language membership as a discovery record. Verify current specifications, implementations, versions, licences and support status before recommending for production."
+}
