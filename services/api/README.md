@@ -138,3 +138,8 @@ Apply migrations 001–011 in numerical order. Migration 011 preserves existing 
 ## Visual Intelligence V1
 
 The optional `POST /v1/vision/analyze` endpoint accepts JPEG, PNG and WebP images up to 10 MB plus a question up to 2,000 characters. It requires a developer API key and an operator-configured HTTPS provider. Configure `ORIOM7_VISION_ENDPOINT`, optional `ORIOM7_VISION_API_KEY`, and optional `ORIOM7_VISION_MODEL`. The provider receives a JSON request containing the model, question and base64-encoded image, and must return a non-empty `description` plus optional bounded `answer`, `objects` and `text_found` fields. Images are not persisted by ORIOM7, but are forwarded to the configured provider. Review provider privacy, retention and data residency before enabling it. See [Visual Intelligence V1](../../docs/VISUAL_INTELLIGENCE_V1.md).
+
+
+## Universal technology and academic catalogue
+
+Apply migration `019_universal_technology_catalogue.sql` after migrations 001–018. It seeds the 60-domain taxonomy and 36 academic/research provider catalogue records. `catalog.py` exposes authenticated read routes at `/v1/catalog/domains`, `/v1/catalog/providers`, `/v1/catalog/resources` and `/v1/catalog/resources/{resource_id}`. The operator-token-protected `POST /v1/catalog/resources/import` endpoint validates metadata, HTTPS canonical URLs, provider/domain IDs and rights states; full-text payloads are rejected. Provider entries remain proposed until individual connectors are implemented, tested and enabled. See [Universal Catalogue API](../../docs/ORIOM7_UNIVERSAL_CATALOGUE_API_V1.md).
