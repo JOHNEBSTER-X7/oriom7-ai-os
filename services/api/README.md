@@ -217,3 +217,9 @@ Apply the LAB OS schema migrations in order: `011_lab_os.sql`, `012_lab_digital_
 Apply `migrations/016_lab_financial_management.sql` after migration 015. The authenticated `/v1/labs/finance` endpoints maintain cost centres, project budgets, funding-grant registers, append-only expense/credit entries, equipment straight-line depreciation assumptions and currency-separated analytics. Transactions can be linked to projects, experiments, budgets, grants, cost centres, equipment and inventory items. Invoice references are unique per owner/supplier where supplied.
 
 Currency totals are never combined across currencies and no exchange rate is inferred. Budget/grant utilisation is a management estimate based on recorded transactions; the API does not verify funder eligibility, grant terms, invoices, payments or tax treatment. Depreciation is a straight-line planning estimate, not statutory or tax accounting. This module is not a general ledger, accounts payable system, audited accounting package or financial advice.
+
+
+
+## Global AI Intelligence Registry
+
+The first global AI catalogue API and curated seed dataset are included in this branch. Apply migration `017_global_ai_intelligence_registry.sql` after migration 016, configure `ORIOM7_GLOBAL_AI_INGESTION_TOKEN`, then use the protected `POST /v1/global-ai/seed` endpoint. Read endpoints: `GET /v1/global-ai/stats`, `GET /v1/global-ai/entities` and `GET /v1/global-ai/entities/{slug}`. The current seed batch is an initial source-backed starter catalogue, not the completed 500+ target. Unknown licences and commercial rights are deliberately marked for review. See [Global AI Intelligence Registry](../../docs/GLOBAL_AI_INTELLIGENCE_REGISTRY.md).
