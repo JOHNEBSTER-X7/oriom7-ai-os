@@ -16,6 +16,7 @@ from labs import router as labs_router
 from inventory import router as inventory_router
 from quality import router as quality_router
 from finance import router as finance_router
+from global_ai_registry import router as global_ai_registry_router
 
 
 @asynccontextmanager
@@ -53,7 +54,7 @@ async def lifespan(application: FastAPI):
             await pool.close()
 
 
-app = FastAPI(title="ORIOM7 API", version="1.1.0", lifespan=lifespan)
+app = FastAPI(title="ORIOM7 API", version="1.2.0", lifespan=lifespan)
 app.include_router(accessibility_router)
 app.include_router(assistant_accessibility_router)
 app.include_router(generation_router)
@@ -66,10 +67,10 @@ app.include_router(labs_router)
 app.include_router(inventory_router)
 app.include_router(quality_router)
 app.include_router(finance_router)
+app.include_router(global_ai_registry_router)
 
 
 @app.get("/v1/status", tags=["system"])
 async def status() -> dict[str, str]:
     """Return a minimal liveness response without exposing infrastructure details."""
     return {"status": "ok"}
-
