@@ -363,3 +363,18 @@ button.lab-list-item { cursor: pointer; }
 
 .equipment-register-form { display: grid; gap: 9px; max-width: 560px; margin: 18px 0 24px; }
 .equipment-register-form label { font-weight: 650; }
+
+
+/* Global AI Intelligence Registry */
+.registry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem;margin-top:1rem}
+.registry-card{border:1px solid var(--border,#d8dce3);border-radius:14px;padding:1rem;background:var(--card,#fff);display:flex;flex-direction:column;gap:.55rem;min-width:0}
+.registry-card h3{font-size:1.15rem;margin:.1rem 0}
+.registry-card p{margin:.1rem 0;line-height:1.5}
+.registry-card-meta{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.78rem;color:var(--muted,#667085);text-transform:uppercase;letter-spacing:.03em}
+.registry-tags,.registry-links{display:flex;gap:.45rem;flex-wrap:wrap}
+.registry-tags span{font-size:.75rem;border-radius:999px;padding:.2rem .55rem;background:var(--surface,#f2f4f7)}
+.registry-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:.25rem 0}
+.registry-details div{min-width:0}.registry-details dt{font-size:.72rem;color:var(--muted,#667085)}.registry-details dd{font-size:.8rem;margin:.15rem 0;overflow-wrap:anywhere}
+.registry-links{margin-top:auto;padding-top:.5rem}.registry-links a{font-size:.82rem}
+.research-form-footer select{display:block;min-width:150px;padding:.55rem;border:1px solid var(--border,#d8dce3);border-radius:8px;background:var(--card,#fff)}
+@media(max-width:600px){.registry-details{grid-template-columns:1fr 1fr}}
