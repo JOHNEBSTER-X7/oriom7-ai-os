@@ -172,7 +172,7 @@ async def upsert_entity(
 ):
     _ingestion_auth(x_oriom7_registry_token)
     pool = await _pool(request)
-    data = payload.model_dump(mode="json")
+    data = payload.model_dump(mode="python")
     async with pool.acquire() as con:
         row = await con.fetchrow(
             """INSERT INTO global_ai_registry_entities
