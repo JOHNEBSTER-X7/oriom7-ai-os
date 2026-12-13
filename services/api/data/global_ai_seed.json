@@ -1,0 +1,2894 @@
+[
+  {
+    "slug": "openai-gpt",
+    "entity_type": "model",
+    "name": "GPT family",
+    "developer": "OpenAI",
+    "region": "United States",
+    "country": "United States",
+    "description": "General-purpose frontier models for reasoning, multimodal interaction and tool use.",
+    "official_url": "https://openai.com/",
+    "github_url": "https://github.com/openai",
+    "api_docs_url": "https://platform.openai.com/docs",
+    "research_url": "https://openai.com/research/",
+    "partnership_url": "https://openai.com/contact-sales/",
+    "categories": [
+      "general-purpose"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://openai.com/",
+        "source_type": "official_website",
+        "publisher": "OpenAI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "anthropic-claude",
+    "entity_type": "model",
+    "name": "Claude family",
+    "developer": "Anthropic",
+    "region": "United States",
+    "country": "United States",
+    "description": "Language and multimodal model family with coding and agent-oriented capabilities.",
+    "official_url": "https://www.anthropic.com/",
+    "github_url": "https://github.com/anthropics",
+    "api_docs_url": "https://docs.anthropic.com/",
+    "research_url": "https://www.anthropic.com/research",
+    "partnership_url": "https://www.anthropic.com/contact-sales",
+    "categories": [
+      "reasoning",
+      "coding",
+      "agents"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.anthropic.com/",
+        "source_type": "official_website",
+        "publisher": "Anthropic",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "google-gemini",
+    "entity_type": "model",
+    "name": "Gemini family",
+    "developer": "Google DeepMind",
+    "region": "United States",
+    "country": "United States",
+    "description": "Multimodal model family used across assistant, developer and research products.",
+    "official_url": "https://deepmind.google/technologies/gemini/",
+    "github_url": "https://github.com/google-gemini",
+    "api_docs_url": "https://ai.google.dev/gemini-api/docs",
+    "research_url": "https://deepmind.google/research/",
+    "partnership_url": "https://cloud.google.com/contact",
+    "categories": [
+      "multimodal",
+      "research",
+      "reasoning"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://deepmind.google/technologies/gemini/",
+        "source_type": "official_website",
+        "publisher": "Google DeepMind",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "meta-llama",
+    "entity_type": "model",
+    "name": "Llama family",
+    "developer": "Meta",
+    "region": "United States",
+    "country": "United States",
+    "description": "Open-weight language model family with a broad developer ecosystem.",
+    "official_url": "https://www.llama.com/",
+    "github_url": "https://github.com/meta-llama",
+    "api_docs_url": "https://llama.developer.meta.com/",
+    "research_url": "https://ai.meta.com/research/",
+    "partnership_url": "https://about.meta.com/",
+    "categories": [
+      "open-weights",
+      "general-purpose"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_weights",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.llama.com/",
+        "source_type": "official_website",
+        "publisher": "Meta",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "xai-grok",
+    "entity_type": "model",
+    "name": "Grok family",
+    "developer": "xAI",
+    "region": "United States",
+    "country": "United States",
+    "description": "General-purpose models and API products developed by xAI.",
+    "official_url": "https://x.ai/",
+    "github_url": "https://github.com/xai-org",
+    "api_docs_url": "https://docs.x.ai/",
+    "research_url": "https://x.ai/",
+    "partnership_url": "https://x.ai/",
+    "categories": [
+      "reasoning",
+      "general-purpose"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://x.ai/",
+        "source_type": "official_website",
+        "publisher": "xAI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "microsoft-phi",
+    "entity_type": "model",
+    "name": "Phi family",
+    "developer": "Microsoft",
+    "region": "United States",
+    "country": "United States",
+    "description": "Small language model family for efficient deployment and research.",
+    "official_url": "https://azure.microsoft.com/en-us/products/phi",
+    "github_url": "https://github.com/microsoft/",
+    "api_docs_url": "https://learn.microsoft.com/azure/ai-foundry/",
+    "research_url": "https://www.microsoft.com/en-us/research/",
+    "partnership_url": "https://www.microsoft.com/en-us/contactus",
+    "categories": [
+      "small-models",
+      "edge"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://azure.microsoft.com/en-us/products/phi",
+        "source_type": "official_website",
+        "publisher": "Microsoft",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "nvidia-nemotron",
+    "entity_type": "model",
+    "name": "Nemotron family",
+    "developer": "NVIDIA",
+    "region": "United States",
+    "country": "United States",
+    "description": "Open model family and tooling for enterprise AI and agentic applications.",
+    "official_url": "https://developer.nvidia.com/nemotron",
+    "github_url": "https://github.com/NVIDIA",
+    "api_docs_url": "https://docs.nvidia.com/",
+    "research_url": "https://research.nvidia.com/",
+    "partnership_url": "https://www.nvidia.com/en-us/about-nvidia/contact/",
+    "categories": [
+      "open-models",
+      "agents"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://developer.nvidia.com/nemotron",
+        "source_type": "official_website",
+        "publisher": "NVIDIA",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "cohere-command",
+    "entity_type": "model",
+    "name": "Command family",
+    "developer": "Cohere",
+    "region": "United States",
+    "country": "Canada",
+    "description": "Enterprise-oriented language models for retrieval, generation and tool use.",
+    "official_url": "https://cohere.com/",
+    "github_url": "https://github.com/cohere-ai",
+    "api_docs_url": "https://docs.cohere.com/",
+    "research_url": "https://cohere.com/research",
+    "partnership_url": "https://cohere.com/contact",
+    "categories": [
+      "enterprise",
+      "rag"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://cohere.com/",
+        "source_type": "official_website",
+        "publisher": "Cohere",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "ai21-jamba",
+    "entity_type": "model",
+    "name": "Jamba family",
+    "developer": "AI21 Labs",
+    "region": "United States",
+    "country": "Israel",
+    "description": "Language model family combining transformer and state-space architecture research.",
+    "official_url": "https://www.ai21.com/",
+    "github_url": "https://github.com/AI21Labs",
+    "api_docs_url": "https://docs.ai21.com/",
+    "research_url": "https://www.ai21.com/blog",
+    "partnership_url": "https://www.ai21.com/contact-us",
+    "categories": [
+      "enterprise",
+      "llm"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.ai21.com/",
+        "source_type": "official_website",
+        "publisher": "AI21 Labs",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "allenai-olmo",
+    "entity_type": "model",
+    "name": "OLMo family",
+    "developer": "Allen Institute for AI",
+    "region": "United States",
+    "country": "United States",
+    "description": "Open language models and research artifacts designed for transparent research.",
+    "official_url": "https://allenai.org/olmo",
+    "github_url": "https://github.com/allenai/OLMo",
+    "api_docs_url": "https://allenai.org/olmo",
+    "research_url": "https://allenai.org/research",
+    "partnership_url": "https://allenai.org/contact",
+    "categories": [
+      "open-research"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_weights",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://allenai.org/olmo",
+        "source_type": "official_website",
+        "publisher": "Allen Institute for AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "deepseek-models",
+    "entity_type": "model",
+    "name": "DeepSeek model family",
+    "developer": "DeepSeek",
+    "region": "China",
+    "country": "China",
+    "description": "Reasoning, coding and general-purpose model family with published open-weight releases.",
+    "official_url": "https://www.deepseek.com/",
+    "github_url": "https://github.com/deepseek-ai",
+    "api_docs_url": "https://api-docs.deepseek.com/",
+    "research_url": "https://www.deepseek.com/",
+    "partnership_url": "https://www.deepseek.com/",
+    "categories": [
+      "reasoning",
+      "coding",
+      "open-weights"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.deepseek.com/",
+        "source_type": "official_website",
+        "publisher": "DeepSeek",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "alibaba-qwen",
+    "entity_type": "model",
+    "name": "Qwen family",
+    "developer": "Alibaba Cloud",
+    "region": "China",
+    "country": "China",
+    "description": "Broad family of language, vision, audio and coding models from Alibaba.",
+    "official_url": "https://qwen.ai/",
+    "github_url": "https://github.com/QwenLM",
+    "api_docs_url": "https://www.alibabacloud.com/help/en/model-studio/",
+    "research_url": "https://qwen.ai/research",
+    "partnership_url": "https://www.alibabacloud.com/contact-sales",
+    "categories": [
+      "open-weights",
+      "multimodal",
+      "coding"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://qwen.ai/",
+        "source_type": "official_website",
+        "publisher": "Alibaba Cloud",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "moonshot-kimi",
+    "entity_type": "model",
+    "name": "Kimi family",
+    "developer": "Moonshot AI",
+    "region": "China",
+    "country": "China",
+    "description": "Long-context and agent-oriented model family with API and model releases.",
+    "official_url": "https://www.moonshot.ai/",
+    "github_url": "https://github.com/MoonshotAI",
+    "api_docs_url": "https://platform.moonshot.cn/docs",
+    "research_url": "https://www.moonshot.ai/",
+    "partnership_url": "https://www.moonshot.ai/",
+    "categories": [
+      "long-context",
+      "agents"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.moonshot.ai/",
+        "source_type": "official_website",
+        "publisher": "Moonshot AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "zai-glm",
+    "entity_type": "model",
+    "name": "GLM family",
+    "developer": "Z.ai (Zhipu AI)",
+    "region": "China",
+    "country": "China",
+    "description": "General and coding model family with open-weight and hosted offerings.",
+    "official_url": "https://z.ai/",
+    "github_url": "https://github.com/THUDM",
+    "api_docs_url": "https://open.bigmodel.cn/dev/api",
+    "research_url": "https://z.ai/",
+    "partnership_url": "https://z.ai/",
+    "categories": [
+      "reasoning",
+      "coding",
+      "agents"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://z.ai/",
+        "source_type": "official_website",
+        "publisher": "Z.ai (Zhipu AI)",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "bytedance-seed",
+    "entity_type": "model",
+    "name": "Seed / Doubao family",
+    "developer": "ByteDance",
+    "region": "China",
+    "country": "China",
+    "description": "Foundation model family spanning language, multimodal, speech and video generation.",
+    "official_url": "https://seed.bytedance.com/",
+    "github_url": "https://github.com/ByteDance",
+    "api_docs_url": "https://www.volcengine.com/product/doubao",
+    "research_url": "https://seed.bytedance.com/",
+    "partnership_url": "https://www.volcengine.com/",
+    "categories": [
+      "multimodal",
+      "video",
+      "voice"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://seed.bytedance.com/",
+        "source_type": "official_website",
+        "publisher": "ByteDance",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "minimax-models",
+    "entity_type": "model",
+    "name": "MiniMax model family",
+    "developer": "MiniMax",
+    "region": "China",
+    "country": "China",
+    "description": "Language, multimodal, voice and agent-oriented model portfolio.",
+    "official_url": "https://www.minimaxi.com/",
+    "github_url": "https://github.com/MiniMax-AI",
+    "api_docs_url": "https://platform.minimaxi.com/document/",
+    "research_url": "https://www.minimaxi.com/",
+    "partnership_url": "https://www.minimaxi.com/",
+    "categories": [
+      "multimodal",
+      "voice",
+      "agents"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.minimaxi.com/",
+        "source_type": "official_website",
+        "publisher": "MiniMax",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "tencent-hunyuan",
+    "entity_type": "model",
+    "name": "Hunyuan family",
+    "developer": "Tencent",
+    "region": "China",
+    "country": "China",
+    "description": "Foundation model ecosystem covering language, image, video and 3D generation.",
+    "official_url": "https://hunyuan.tencent.com/",
+    "github_url": "https://github.com/Tencent",
+    "api_docs_url": "https://cloud.tencent.com/document/product/1729",
+    "research_url": "https://hunyuan.tencent.com/",
+    "partnership_url": "https://cloud.tencent.com/",
+    "categories": [
+      "multimodal",
+      "video",
+      "3d"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://hunyuan.tencent.com/",
+        "source_type": "official_website",
+        "publisher": "Tencent",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "baidu-ernie",
+    "entity_type": "model",
+    "name": "ERNIE family",
+    "developer": "Baidu",
+    "region": "China",
+    "country": "China",
+    "description": "Language and multimodal models integrated with Baidu AI Cloud and search products.",
+    "official_url": "https://yiyan.baidu.com/",
+    "github_url": "https://github.com/PaddlePaddle",
+    "api_docs_url": "https://cloud.baidu.com/doc/WENXINWORKSHOP/",
+    "research_url": "https://ai.baidu.com/",
+    "partnership_url": "https://cloud.baidu.com/",
+    "categories": [
+      "enterprise",
+      "search"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://yiyan.baidu.com/",
+        "source_type": "official_website",
+        "publisher": "Baidu",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "huawei-pangu",
+    "entity_type": "model",
+    "name": "Pangu family",
+    "developer": "Huawei",
+    "region": "China",
+    "country": "China",
+    "description": "Industry-oriented foundation models for scientific and enterprise applications.",
+    "official_url": "https://www.huaweicloud.com/intl/en-us/product/pangu.html",
+    "github_url": "https://github.com/Ascend",
+    "api_docs_url": "https://support.huaweicloud.com/intl/en-us/",
+    "research_url": "https://www.huawei.com/en/technology-insights",
+    "partnership_url": "https://www.huawei.com/en/contact-us",
+    "categories": [
+      "industrial",
+      "scientific"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.huaweicloud.com/intl/en-us/product/pangu.html",
+        "source_type": "official_website",
+        "publisher": "Huawei",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "iflytek-spark",
+    "entity_type": "model",
+    "name": "Spark / Xinghuo family",
+    "developer": "iFlytek",
+    "region": "China",
+    "country": "China",
+    "description": "Language and speech-oriented model ecosystem for education and enterprise applications.",
+    "official_url": "https://www.iflytek.com/",
+    "github_url": "https://github.com/iflytek",
+    "api_docs_url": "https://www.xfyun.cn/doc/",
+    "research_url": "https://www.iflytek.com/",
+    "partnership_url": "https://www.iflytek.com/",
+    "categories": [
+      "speech",
+      "education"
+    ],
+    "modalities": [
+      "text",
+      "audio"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.iflytek.com/",
+        "source_type": "official_website",
+        "publisher": "iFlytek",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "internlm",
+    "entity_type": "model",
+    "name": "InternLM family",
+    "developer": "Shanghai AI Laboratory",
+    "region": "China",
+    "country": "China",
+    "description": "Open research model family for language, vision and multimodal tasks.",
+    "official_url": "https://internlm.org/",
+    "github_url": "https://github.com/InternLM",
+    "api_docs_url": "https://internlm.readthedocs.io/",
+    "research_url": "https://www.shlab.org.cn/",
+    "partnership_url": "https://www.shlab.org.cn/",
+    "categories": [
+      "open-research",
+      "multimodal"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_weights",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://internlm.org/",
+        "source_type": "official_website",
+        "publisher": "Shanghai AI Laboratory",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "baichuan",
+    "entity_type": "model",
+    "name": "Baichuan family",
+    "developer": "Baichuan AI",
+    "region": "China",
+    "country": "China",
+    "description": "Chinese-language model family and domain-focused AI development.",
+    "official_url": "https://www.baichuan-ai.com/",
+    "github_url": "https://github.com/baichuan-inc",
+    "api_docs_url": "https://platform.baichuan-ai.com/docs",
+    "research_url": "https://www.baichuan-ai.com/",
+    "partnership_url": "https://www.baichuan-ai.com/",
+    "categories": [
+      "language",
+      "enterprise"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.baichuan-ai.com/",
+        "source_type": "official_website",
+        "publisher": "Baichuan AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "01ai-yi",
+    "entity_type": "model",
+    "name": "Yi family",
+    "developer": "01.AI",
+    "region": "China",
+    "country": "China",
+    "description": "Open-weight language model family for general and multilingual applications.",
+    "official_url": "https://www.lingyiwanwu.com/",
+    "github_url": "https://github.com/01-ai",
+    "api_docs_url": "https://platform.lingyiwanwu.com/",
+    "research_url": "https://www.lingyiwanwu.com/",
+    "partnership_url": "https://www.lingyiwanwu.com/",
+    "categories": [
+      "open-weights",
+      "multilingual"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.lingyiwanwu.com/",
+        "source_type": "official_website",
+        "publisher": "01.AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "lg-exaone",
+    "entity_type": "model",
+    "name": "EXAONE family",
+    "developer": "LG AI Research",
+    "region": "South Korea",
+    "country": "South Korea",
+    "description": "Korean and English language models with scientific and enterprise applications.",
+    "official_url": "https://www.lgresearch.ai/",
+    "github_url": "https://github.com/LG-AI-EXAONE",
+    "api_docs_url": "https://www.lgresearch.ai/",
+    "research_url": "https://www.lgresearch.ai/",
+    "partnership_url": "https://www.lgresearch.ai/",
+    "categories": [
+      "korean",
+      "scientific"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.lgresearch.ai/",
+        "source_type": "official_website",
+        "publisher": "LG AI Research",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "naver-hyperclova",
+    "entity_type": "model",
+    "name": "HyperCLOVA X family",
+    "developer": "NAVER Cloud",
+    "region": "South Korea",
+    "country": "South Korea",
+    "description": "Korean-first foundation models and cloud AI services.",
+    "official_url": "https://www.ncloud.com/",
+    "github_url": "https://github.com/naver",
+    "api_docs_url": "https://guide.ncloud-docs.com/",
+    "research_url": "https://www.navercorp.com/",
+    "partnership_url": "https://www.ncloud.com/",
+    "categories": [
+      "korean",
+      "enterprise"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.ncloud.com/",
+        "source_type": "official_website",
+        "publisher": "NAVER Cloud",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "sktelecom-ax",
+    "entity_type": "model",
+    "name": "A.X family",
+    "developer": "SK Telecom",
+    "region": "South Korea",
+    "country": "South Korea",
+    "description": "Korean foundation model and AI services developed by SK Telecom.",
+    "official_url": "https://www.sktelecom.com/",
+    "github_url": "https://github.com/SKT-AI",
+    "api_docs_url": "https://www.sktelecom.com/",
+    "research_url": "https://www.sktelecom.com/",
+    "partnership_url": "https://www.sktelecom.com/",
+    "categories": [
+      "korean",
+      "enterprise"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.sktelecom.com/",
+        "source_type": "official_website",
+        "publisher": "SK Telecom",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "upstage-solar",
+    "entity_type": "model",
+    "name": "Solar family",
+    "developer": "Upstage",
+    "region": "South Korea",
+    "country": "South Korea",
+    "description": "Language and document AI models for enterprise use.",
+    "official_url": "https://www.upstage.ai/",
+    "github_url": "https://github.com/UpstageAI",
+    "api_docs_url": "https://console.upstage.ai/docs",
+    "research_url": "https://www.upstage.ai/",
+    "partnership_url": "https://www.upstage.ai/",
+    "categories": [
+      "document-ai",
+      "enterprise"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.upstage.ai/",
+        "source_type": "official_website",
+        "publisher": "Upstage",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "preferred-plamo",
+    "entity_type": "model",
+    "name": "PLaMo family",
+    "developer": "Preferred Networks",
+    "region": "Japan",
+    "country": "Japan",
+    "description": "Japanese language model family from a Japanese AI and computing company.",
+    "official_url": "https://www.preferred.jp/en/",
+    "github_url": "https://github.com/pfnet",
+    "api_docs_url": "https://www.preferred.jp/en/",
+    "research_url": "https://www.preferred.jp/en/",
+    "partnership_url": "https://www.preferred.jp/en/contact/",
+    "categories": [
+      "japanese",
+      "language"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.preferred.jp/en/",
+        "source_type": "official_website",
+        "publisher": "Preferred Networks",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "ntt-tsuzumi",
+    "entity_type": "model",
+    "name": "tsuzumi family",
+    "developer": "NTT",
+    "region": "Japan",
+    "country": "Japan",
+    "description": "Compact Japanese-language large language model family for enterprise use.",
+    "official_url": "https://www.rd.ntt/e/",
+    "github_url": "https://github.com/ntt",
+    "api_docs_url": "https://www.rd.ntt/e/",
+    "research_url": "https://www.rd.ntt/e/",
+    "partnership_url": "https://group.ntt/en/contact/",
+    "categories": [
+      "japanese",
+      "enterprise"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.rd.ntt/e/",
+        "source_type": "official_website",
+        "publisher": "NTT",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "sakana-ai",
+    "entity_type": "research_organisation",
+    "name": "Sakana AI",
+    "developer": "Sakana AI",
+    "region": "Japan",
+    "country": "Japan",
+    "description": "AI research company exploring nature-inspired model architectures and automated scientific discovery.",
+    "official_url": "https://sakana.ai/",
+    "github_url": "https://github.com/SakanaAI",
+    "api_docs_url": "https://sakana.ai/",
+    "research_url": "https://sakana.ai/",
+    "partnership_url": "https://sakana.ai/contact/",
+    "categories": [
+      "research",
+      "scientific-ai"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "unknown",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://sakana.ai/",
+        "source_type": "official_website",
+        "publisher": "Sakana AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "mistral-ai",
+    "entity_type": "provider",
+    "name": "Mistral AI",
+    "developer": "Mistral AI",
+    "region": "Europe",
+    "country": "France",
+    "description": "European AI developer offering frontier models, open-weight models and agent APIs.",
+    "official_url": "https://mistral.ai/",
+    "github_url": "https://github.com/mistralai",
+    "api_docs_url": "https://docs.mistral.ai/",
+    "research_url": "https://mistral.ai/research/",
+    "partnership_url": "https://mistral.ai/contact/",
+    "categories": [
+      "models",
+      "agents",
+      "api"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://mistral.ai/",
+        "source_type": "official_website",
+        "publisher": "Mistral AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "kyutai",
+    "entity_type": "research_organisation",
+    "name": "Kyutai",
+    "developer": "Kyutai",
+    "region": "Europe",
+    "country": "France",
+    "description": "Non-profit AI research laboratory focused on open research and real-time multimodal systems.",
+    "official_url": "https://kyutai.org/",
+    "github_url": "https://github.com/kyutai-labs",
+    "api_docs_url": "https://kyutai.org/",
+    "research_url": "https://kyutai.org/",
+    "partnership_url": "https://kyutai.org/",
+    "categories": [
+      "open-research",
+      "audio"
+    ],
+    "modalities": [
+      "text",
+      "audio"
+    ],
+    "weights_access": "open_weights",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://kyutai.org/",
+        "source_type": "official_website",
+        "publisher": "Kyutai",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "aleph-alpha",
+    "entity_type": "provider",
+    "name": "Aleph Alpha",
+    "developer": "Aleph Alpha",
+    "region": "Europe",
+    "country": "Germany",
+    "description": "European enterprise AI company focused on sovereign and business AI systems.",
+    "official_url": "https://aleph-alpha.com/",
+    "github_url": "https://github.com/Aleph-Alpha",
+    "api_docs_url": "https://docs.aleph-alpha.com/",
+    "research_url": "https://aleph-alpha.com/",
+    "partnership_url": "https://aleph-alpha.com/contact/",
+    "categories": [
+      "enterprise",
+      "sovereign-ai"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://aleph-alpha.com/",
+        "source_type": "official_website",
+        "publisher": "Aleph Alpha",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "black-forest-labs",
+    "entity_type": "provider",
+    "name": "Black Forest Labs",
+    "developer": "Black Forest Labs",
+    "region": "Europe",
+    "country": "Germany",
+    "description": "Developer of FLUX image-generation model family and related research.",
+    "official_url": "https://blackforestlabs.ai/",
+    "github_url": "https://github.com/black-forest-labs",
+    "api_docs_url": "https://docs.bfl.ai/",
+    "research_url": "https://blackforestlabs.ai/",
+    "partnership_url": "https://blackforestlabs.ai/",
+    "categories": [
+      "image-generation"
+    ],
+    "modalities": [
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://blackforestlabs.ai/",
+        "source_type": "official_website",
+        "publisher": "Black Forest Labs",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "deepl",
+    "entity_type": "provider",
+    "name": "DeepL",
+    "developer": "DeepL",
+    "region": "Europe",
+    "country": "Germany",
+    "description": "Language AI platform for translation and multilingual communication.",
+    "official_url": "https://www.deepl.com/",
+    "github_url": "https://github.com/DeepLcom",
+    "api_docs_url": "https://developers.deepl.com/",
+    "research_url": "https://www.deepl.com/",
+    "partnership_url": "https://www.deepl.com/contact",
+    "categories": [
+      "translation",
+      "language"
+    ],
+    "modalities": [
+      "text",
+      "audio"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.deepl.com/",
+        "source_type": "official_website",
+        "publisher": "DeepL",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "wayve",
+    "entity_type": "provider",
+    "name": "Wayve",
+    "developer": "Wayve",
+    "region": "Europe",
+    "country": "United Kingdom",
+    "description": "AI company developing embodied AI and autonomous driving technology.",
+    "official_url": "https://wayve.ai/",
+    "github_url": "https://github.com/wayveai",
+    "api_docs_url": "https://wayve.ai/",
+    "research_url": "https://wayve.ai/",
+    "partnership_url": "https://wayve.ai/contact/",
+    "categories": [
+      "robotics",
+      "autonomous-driving"
+    ],
+    "modalities": [
+      "image",
+      "video"
+    ],
+    "weights_access": "unknown",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://wayve.ai/",
+        "source_type": "official_website",
+        "publisher": "Wayve",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "huggingface",
+    "entity_type": "platform",
+    "name": "Hugging Face",
+    "developer": "Hugging Face",
+    "region": "United States",
+    "country": "United States",
+    "description": "Model, dataset and application hosting platform supporting open machine learning research.",
+    "official_url": "https://huggingface.co/",
+    "github_url": "https://github.com/huggingface",
+    "api_docs_url": "https://huggingface.co/docs",
+    "research_url": "https://huggingface.co/papers",
+    "partnership_url": "https://huggingface.co/contact",
+    "categories": [
+      "models",
+      "datasets",
+      "spaces"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://huggingface.co/",
+        "source_type": "official_website",
+        "publisher": "Hugging Face",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "modelscope",
+    "entity_type": "platform",
+    "name": "ModelScope",
+    "developer": "Alibaba",
+    "region": "China",
+    "country": "China",
+    "description": "Chinese model, dataset and developer ecosystem for machine learning research and deployment.",
+    "official_url": "https://www.modelscope.cn/",
+    "github_url": "https://github.com/modelscope",
+    "api_docs_url": "https://www.modelscope.cn/docs",
+    "research_url": "https://www.modelscope.cn/",
+    "partnership_url": "https://www.modelscope.cn/",
+    "categories": [
+      "models",
+      "datasets"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.modelscope.cn/",
+        "source_type": "official_website",
+        "publisher": "Alibaba",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "dify",
+    "entity_type": "framework",
+    "name": "Dify",
+    "developer": "LangGenius",
+    "region": "International",
+    "country": "International",
+    "description": "Open-source platform for building LLM applications, agent workflows and retrieval pipelines.",
+    "official_url": "https://dify.ai/",
+    "github_url": "https://github.com/langgenius/dify",
+    "api_docs_url": "https://docs.dify.ai/",
+    "research_url": "https://dify.ai/blog",
+    "partnership_url": "https://dify.ai/contact",
+    "categories": [
+      "agents",
+      "workflow",
+      "rag"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://dify.ai/",
+        "source_type": "official_website",
+        "publisher": "LangGenius",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "metagpt",
+    "entity_type": "framework",
+    "name": "MetaGPT",
+    "developer": "DeepWisdom",
+    "region": "China",
+    "country": "China",
+    "description": "Multi-agent framework for collaborative software engineering and role-based agent teams.",
+    "official_url": "https://deepwisdom.ai/",
+    "github_url": "https://github.com/FoundationAgents/MetaGPT",
+    "api_docs_url": "https://docs.deepwisdom.ai/",
+    "research_url": "https://github.com/FoundationAgents/MetaGPT",
+    "partnership_url": "https://deepwisdom.ai/",
+    "categories": [
+      "multi-agent",
+      "coding"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://deepwisdom.ai/",
+        "source_type": "official_website",
+        "publisher": "DeepWisdom",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "agentscope",
+    "entity_type": "framework",
+    "name": "AgentScope",
+    "developer": "Alibaba",
+    "region": "China",
+    "country": "China",
+    "description": "Framework for building, orchestrating and evaluating multi-agent applications.",
+    "official_url": "https://agentscope.io/",
+    "github_url": "https://github.com/agentscope-ai/agentscope",
+    "api_docs_url": "https://doc.agentscope.io/",
+    "research_url": "https://github.com/agentscope-ai/agentscope",
+    "partnership_url": "https://www.alibabacloud.com/contact-sales",
+    "categories": [
+      "multi-agent",
+      "orchestration"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://agentscope.io/",
+        "source_type": "official_website",
+        "publisher": "Alibaba",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "qwen-agent",
+    "entity_type": "framework",
+    "name": "Qwen-Agent",
+    "developer": "Alibaba",
+    "region": "China",
+    "country": "China",
+    "description": "Agent framework with tool calling, code interpreter and retrieval capabilities for Qwen models.",
+    "official_url": "https://qwenlm.github.io/Qwen-Agent/",
+    "github_url": "https://github.com/QwenLM/Qwen-Agent",
+    "api_docs_url": "https://qwenlm.github.io/Qwen-Agent/",
+    "research_url": "https://github.com/QwenLM/Qwen-Agent",
+    "partnership_url": "https://www.alibabacloud.com/contact-sales",
+    "categories": [
+      "agents",
+      "tool-use"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://qwenlm.github.io/Qwen-Agent/",
+        "source_type": "official_website",
+        "publisher": "Alibaba",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "camel-ai",
+    "entity_type": "framework",
+    "name": "CAMEL-AI",
+    "developer": "CAMEL-AI",
+    "region": "International",
+    "country": "International",
+    "description": "Open-source research framework for communicative agents and multi-agent systems.",
+    "official_url": "https://www.camel-ai.org/",
+    "github_url": "https://github.com/camel-ai/camel",
+    "api_docs_url": "https://docs.camel-ai.org/",
+    "research_url": "https://www.camel-ai.org/",
+    "partnership_url": "https://www.camel-ai.org/",
+    "categories": [
+      "multi-agent",
+      "research"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.camel-ai.org/",
+        "source_type": "official_website",
+        "publisher": "CAMEL-AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "langgraph",
+    "entity_type": "framework",
+    "name": "LangGraph",
+    "developer": "LangChain",
+    "region": "United States",
+    "country": "United States",
+    "description": "Framework for stateful, controllable agent workflows and multi-step orchestration.",
+    "official_url": "https://www.langchain.com/langgraph",
+    "github_url": "https://github.com/langchain-ai/langgraph",
+    "api_docs_url": "https://docs.langchain.com/oss/python/langgraph/overview",
+    "research_url": "https://www.langchain.com/",
+    "partnership_url": "https://www.langchain.com/contact-sales",
+    "categories": [
+      "agents",
+      "orchestration"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.langchain.com/langgraph",
+        "source_type": "official_website",
+        "publisher": "LangChain",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "crewai",
+    "entity_type": "framework",
+    "name": "CrewAI",
+    "developer": "CrewAI",
+    "region": "United States",
+    "country": "United States",
+    "description": "Framework for orchestrating teams of specialised AI agents and tasks.",
+    "official_url": "https://www.crewai.com/",
+    "github_url": "https://github.com/crewAIInc/crewAI",
+    "api_docs_url": "https://docs.crewai.com/",
+    "research_url": "https://www.crewai.com/",
+    "partnership_url": "https://www.crewai.com/contact",
+    "categories": [
+      "multi-agent",
+      "workflow"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.crewai.com/",
+        "source_type": "official_website",
+        "publisher": "CrewAI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "autogen",
+    "entity_type": "framework",
+    "name": "AutoGen",
+    "developer": "Microsoft",
+    "region": "United States",
+    "country": "United States",
+    "description": "Programming framework for building multi-agent AI applications and conversations.",
+    "official_url": "https://microsoft.github.io/autogen/",
+    "github_url": "https://github.com/microsoft/autogen",
+    "api_docs_url": "https://microsoft.github.io/autogen/stable/",
+    "research_url": "https://www.microsoft.com/en-us/research/",
+    "partnership_url": "https://www.microsoft.com/en-us/contactus",
+    "categories": [
+      "multi-agent",
+      "orchestration"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://microsoft.github.io/autogen/",
+        "source_type": "official_website",
+        "publisher": "Microsoft",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "openhands",
+    "entity_type": "agent",
+    "name": "OpenHands",
+    "developer": "All Hands AI",
+    "region": "United States",
+    "country": "United States",
+    "description": "Open platform for autonomous software engineering agents and developer workflows.",
+    "official_url": "https://openhands.dev/",
+    "github_url": "https://github.com/All-Hands-AI/OpenHands",
+    "api_docs_url": "https://docs.openhands.dev/",
+    "research_url": "https://openhands.dev/blog",
+    "partnership_url": "https://openhands.dev/",
+    "categories": [
+      "coding",
+      "software-engineering"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://openhands.dev/",
+        "source_type": "official_website",
+        "publisher": "All Hands AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "smolagents",
+    "entity_type": "framework",
+    "name": "smolagents",
+    "developer": "Hugging Face",
+    "region": "Europe",
+    "country": "France",
+    "description": "Lightweight Python framework for building tool-using agents and code agents.",
+    "official_url": "https://huggingface.co/docs/smolagents",
+    "github_url": "https://github.com/huggingface/smolagents",
+    "api_docs_url": "https://huggingface.co/docs/smolagents",
+    "research_url": "https://huggingface.co/blog",
+    "partnership_url": "https://huggingface.co/contact",
+    "categories": [
+      "agents",
+      "tool-use"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://huggingface.co/docs/smolagents",
+        "source_type": "official_website",
+        "publisher": "Hugging Face",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "ragflow",
+    "entity_type": "framework",
+    "name": "RAGFlow",
+    "developer": "InfiniFlow",
+    "region": "China",
+    "country": "China",
+    "description": "Open-source retrieval-augmented generation engine for document understanding and knowledge workflows.",
+    "official_url": "https://ragflow.io/",
+    "github_url": "https://github.com/infiniflow/ragflow",
+    "api_docs_url": "https://ragflow.io/docs",
+    "research_url": "https://ragflow.io/blog",
+    "partnership_url": "https://ragflow.io/",
+    "categories": [
+      "rag",
+      "document-intelligence"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://ragflow.io/",
+        "source_type": "official_website",
+        "publisher": "InfiniFlow",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "fastgpt",
+    "entity_type": "framework",
+    "name": "FastGPT",
+    "developer": "Labring",
+    "region": "China",
+    "country": "China",
+    "description": "Open-source knowledge-base and workflow platform for LLM applications.",
+    "official_url": "https://fastgpt.io/",
+    "github_url": "https://github.com/labring/FastGPT",
+    "api_docs_url": "https://doc.fastgpt.io/",
+    "research_url": "https://github.com/labring/FastGPT",
+    "partnership_url": "https://fastgpt.io/",
+    "categories": [
+      "rag",
+      "workflow",
+      "agents"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://fastgpt.io/",
+        "source_type": "official_website",
+        "publisher": "Labring",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "db-gpt",
+    "entity_type": "framework",
+    "name": "DB-GPT",
+    "developer": "Eosphoros AI",
+    "region": "China",
+    "country": "China",
+    "description": "Open-source data and database AI platform supporting natural-language analytics and agents.",
+    "official_url": "https://www.dbgpt.cn/",
+    "github_url": "https://github.com/eosphoros-ai/DB-GPT",
+    "api_docs_url": "https://docs.dbgpt.cn/",
+    "research_url": "https://github.com/eosphoros-ai/DB-GPT",
+    "partnership_url": "https://www.dbgpt.cn/",
+    "categories": [
+      "database",
+      "analytics",
+      "agents"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.dbgpt.cn/",
+        "source_type": "official_website",
+        "publisher": "Eosphoros AI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "openmanus",
+    "entity_type": "agent",
+    "name": "OpenManus",
+    "developer": "Foundation Agents community",
+    "region": "China",
+    "country": "International",
+    "description": "Open-source autonomous agent project for experimenting with tool-using task execution.",
+    "official_url": "https://github.com/FoundationAgents/OpenManus",
+    "github_url": "https://github.com/FoundationAgents/OpenManus",
+    "api_docs_url": "https://github.com/FoundationAgents/OpenManus",
+    "research_url": "https://github.com/FoundationAgents/OpenManus",
+    "partnership_url": "https://github.com/FoundationAgents/OpenManus",
+    "categories": [
+      "autonomous-agent",
+      "tool-use"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://github.com/FoundationAgents/OpenManus",
+        "source_type": "official_website",
+        "publisher": "Foundation Agents community",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "dify-agent-platform",
+    "entity_type": "platform",
+    "name": "Dify Platform",
+    "developer": "LangGenius",
+    "region": "International",
+    "country": "International",
+    "description": "Visual platform for prototyping, deploying and operating LLM-powered applications and agents.",
+    "official_url": "https://dify.ai/",
+    "github_url": "https://github.com/langgenius/dify",
+    "api_docs_url": "https://docs.dify.ai/",
+    "research_url": "https://dify.ai/blog",
+    "partnership_url": "https://dify.ai/contact",
+    "categories": [
+      "agent-platform",
+      "workflow"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://dify.ai/",
+        "source_type": "official_website",
+        "publisher": "LangGenius",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "manus",
+    "entity_type": "agent",
+    "name": "Manus",
+    "developer": "Manus",
+    "region": "China",
+    "country": "China",
+    "description": "Commercial general-purpose AI agent product for multi-step browser, research and productivity tasks.",
+    "official_url": "https://manus.im/",
+    "github_url": "https://github.com/ManusAI",
+    "api_docs_url": "https://manus.im/",
+    "research_url": "https://manus.im/",
+    "partnership_url": "https://manus.im/",
+    "categories": [
+      "autonomous-agent",
+      "research",
+      "browser"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://manus.im/",
+        "source_type": "official_website",
+        "publisher": "Manus",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "autoglm",
+    "entity_type": "agent",
+    "name": "AutoGLM",
+    "developer": "Z.ai (Zhipu AI)",
+    "region": "China",
+    "country": "China",
+    "description": "Agent research and product family focused on computer and mobile application interaction.",
+    "official_url": "https://z.ai/",
+    "github_url": "https://github.com/zai-org",
+    "api_docs_url": "https://z.ai/",
+    "research_url": "https://z.ai/",
+    "partnership_url": "https://z.ai/",
+    "categories": [
+      "computer-use",
+      "mobile-agent"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://z.ai/",
+        "source_type": "official_website",
+        "publisher": "Z.ai (Zhipu AI)",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "coze",
+    "entity_type": "platform",
+    "name": "Coze",
+    "developer": "ByteDance",
+    "region": "China",
+    "country": "China",
+    "description": "Agent-building platform with workflow, knowledge and plugin capabilities.",
+    "official_url": "https://www.coze.com/",
+    "github_url": "https://github.com/coze-dev",
+    "api_docs_url": "https://www.coze.com/open/docs",
+    "research_url": "https://www.coze.com/",
+    "partnership_url": "https://www.coze.com/",
+    "categories": [
+      "agent-builder",
+      "workflow"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.coze.com/",
+        "source_type": "official_website",
+        "publisher": "ByteDance",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "trae",
+    "entity_type": "platform",
+    "name": "Trae",
+    "developer": "ByteDance",
+    "region": "China",
+    "country": "China",
+    "description": "AI-native software development environment with coding-agent workflows.",
+    "official_url": "https://www.trae.ai/",
+    "github_url": "https://github.com/bytedance",
+    "api_docs_url": "https://www.trae.ai/",
+    "research_url": "https://www.trae.ai/",
+    "partnership_url": "https://www.trae.ai/",
+    "categories": [
+      "coding",
+      "developer-tools"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.trae.ai/",
+        "source_type": "official_website",
+        "publisher": "ByteDance",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "deven",
+    "entity_type": "agent",
+    "name": "Devin",
+    "developer": "Cognition",
+    "region": "United States",
+    "country": "United States",
+    "description": "Commercial autonomous software engineering agent for multi-step development tasks.",
+    "official_url": "https://devin.ai/",
+    "github_url": "https://github.com/CognitionAI",
+    "api_docs_url": "https://docs.devin.ai/",
+    "research_url": "https://devin.ai/",
+    "partnership_url": "https://devin.ai/",
+    "categories": [
+      "coding",
+      "software-engineering"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://devin.ai/",
+        "source_type": "official_website",
+        "publisher": "Cognition",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "claude-code",
+    "entity_type": "agent",
+    "name": "Claude Code",
+    "developer": "Anthropic",
+    "region": "United States",
+    "country": "United States",
+    "description": "Agentic coding tool that works with codebases, terminals and developer tools.",
+    "official_url": "https://www.anthropic.com/claude-code",
+    "github_url": "https://github.com/anthropics/claude-code",
+    "api_docs_url": "https://docs.anthropic.com/en/docs/claude-code/overview",
+    "research_url": "https://www.anthropic.com/research",
+    "partnership_url": "https://www.anthropic.com/contact-sales",
+    "categories": [
+      "coding",
+      "terminal-agent"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.anthropic.com/claude-code",
+        "source_type": "official_website",
+        "publisher": "Anthropic",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "openai-codex",
+    "entity_type": "agent",
+    "name": "Codex",
+    "developer": "OpenAI",
+    "region": "United States",
+    "country": "United States",
+    "description": "Cloud and local coding agent for software engineering tasks and code review workflows.",
+    "official_url": "https://openai.com/codex/",
+    "github_url": "https://github.com/openai",
+    "api_docs_url": "https://platform.openai.com/docs",
+    "research_url": "https://openai.com/research/",
+    "partnership_url": "https://openai.com/contact/",
+    "categories": [
+      "coding",
+      "software-engineering"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "api_only",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://openai.com/codex/",
+        "source_type": "official_website",
+        "publisher": "OpenAI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "gemini-cli",
+    "entity_type": "agent",
+    "name": "Gemini CLI",
+    "developer": "Google",
+    "region": "United States",
+    "country": "United States",
+    "description": "Open-source AI agent for terminal-based coding, research and task execution.",
+    "official_url": "https://github.com/google-gemini/gemini-cli",
+    "github_url": "https://github.com/google-gemini/gemini-cli",
+    "api_docs_url": "https://github.com/google-gemini/gemini-cli",
+    "research_url": "https://deepmind.google/research/",
+    "partnership_url": "https://cloud.google.com/contact",
+    "categories": [
+      "coding",
+      "terminal-agent"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://github.com/google-gemini/gemini-cli",
+        "source_type": "official_website",
+        "publisher": "Google",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "browser-use",
+    "entity_type": "framework",
+    "name": "Browser Use",
+    "developer": "Browser Use",
+    "region": "Europe",
+    "country": "Netherlands",
+    "description": "Open-source browser automation framework for agents interacting with websites.",
+    "official_url": "https://browser-use.com/",
+    "github_url": "https://github.com/browser-use/browser-use",
+    "api_docs_url": "https://docs.browser-use.com/",
+    "research_url": "https://browser-use.com/",
+    "partnership_url": "https://browser-use.com/",
+    "categories": [
+      "browser-automation",
+      "agents"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://browser-use.com/",
+        "source_type": "official_website",
+        "publisher": "Browser Use",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "n8n",
+    "entity_type": "framework",
+    "name": "n8n",
+    "developer": "n8n GmbH",
+    "region": "Europe",
+    "country": "Germany",
+    "description": "Workflow automation platform with integrations and AI agent nodes.",
+    "official_url": "https://n8n.io/",
+    "github_url": "https://github.com/n8n-io/n8n",
+    "api_docs_url": "https://docs.n8n.io/",
+    "research_url": "https://n8n.io/blog/",
+    "partnership_url": "https://n8n.io/contact/",
+    "categories": [
+      "workflow",
+      "automation",
+      "agents"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://n8n.io/",
+        "source_type": "official_website",
+        "publisher": "n8n GmbH",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "vllm",
+    "entity_type": "infrastructure",
+    "name": "vLLM",
+    "developer": "vLLM Project",
+    "region": "International",
+    "country": "International",
+    "description": "High-throughput and memory-efficient inference and serving engine for large language models.",
+    "official_url": "https://vllm.ai/",
+    "github_url": "https://github.com/vllm-project/vllm",
+    "api_docs_url": "https://docs.vllm.ai/",
+    "research_url": "https://vllm.ai/",
+    "partnership_url": "https://github.com/vllm-project/vllm",
+    "categories": [
+      "inference",
+      "serving"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://vllm.ai/",
+        "source_type": "official_website",
+        "publisher": "vLLM Project",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "ollama",
+    "entity_type": "infrastructure",
+    "name": "Ollama",
+    "developer": "Ollama",
+    "region": "United States",
+    "country": "United States",
+    "description": "Local model runtime and developer tool for running open models on personal and server hardware.",
+    "official_url": "https://ollama.com/",
+    "github_url": "https://github.com/ollama/ollama",
+    "api_docs_url": "https://docs.ollama.com/",
+    "research_url": "https://ollama.com/blog",
+    "partnership_url": "https://ollama.com/",
+    "categories": [
+      "local-inference",
+      "developer-tools"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://ollama.com/",
+        "source_type": "official_website",
+        "publisher": "Ollama",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "milvus",
+    "entity_type": "infrastructure",
+    "name": "Milvus",
+    "developer": "Zilliz",
+    "region": "International",
+    "country": "United States",
+    "description": "Open-source vector database for similarity search and AI data infrastructure.",
+    "official_url": "https://milvus.io/",
+    "github_url": "https://github.com/milvus-io/milvus",
+    "api_docs_url": "https://milvus.io/docs",
+    "research_url": "https://milvus.io/blog",
+    "partnership_url": "https://zilliz.com/contact",
+    "categories": [
+      "vector-database",
+      "rag"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://milvus.io/",
+        "source_type": "official_website",
+        "publisher": "Zilliz",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "qdrant",
+    "entity_type": "infrastructure",
+    "name": "Qdrant",
+    "developer": "Qdrant",
+    "region": "Europe",
+    "country": "Germany",
+    "description": "Vector search engine and database for semantic retrieval and AI applications.",
+    "official_url": "https://qdrant.tech/",
+    "github_url": "https://github.com/qdrant/qdrant",
+    "api_docs_url": "https://qdrant.tech/documentation/",
+    "research_url": "https://qdrant.tech/articles/",
+    "partnership_url": "https://qdrant.tech/contact/",
+    "categories": [
+      "vector-database",
+      "rag"
+    ],
+    "modalities": [
+      "text",
+      "image"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://qdrant.tech/",
+        "source_type": "official_website",
+        "publisher": "Qdrant",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "modelscope-platform",
+    "entity_type": "platform",
+    "name": "ModelScope Platform",
+    "developer": "Alibaba",
+    "region": "China",
+    "country": "China",
+    "description": "Model and dataset discovery, hosting and development platform for AI researchers.",
+    "official_url": "https://www.modelscope.cn/",
+    "github_url": "https://github.com/modelscope",
+    "api_docs_url": "https://www.modelscope.cn/docs",
+    "research_url": "https://www.modelscope.cn/",
+    "partnership_url": "https://www.modelscope.cn/",
+    "categories": [
+      "model-hub",
+      "datasets"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://www.modelscope.cn/",
+        "source_type": "official_website",
+        "publisher": "Alibaba",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "huggingface-hub",
+    "entity_type": "platform",
+    "name": "Hugging Face Hub",
+    "developer": "Hugging Face",
+    "region": "United States",
+    "country": "United States",
+    "description": "Global platform for hosting and discovering models, datasets and machine-learning applications.",
+    "official_url": "https://huggingface.co/",
+    "github_url": "https://github.com/huggingface/hub",
+    "api_docs_url": "https://huggingface.co/docs/hub",
+    "research_url": "https://huggingface.co/papers",
+    "partnership_url": "https://huggingface.co/contact",
+    "categories": [
+      "model-hub",
+      "datasets"
+    ],
+    "modalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+    ],
+    "weights_access": "mixed",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://huggingface.co/",
+        "source_type": "official_website",
+        "publisher": "Hugging Face",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "openalex",
+    "entity_type": "platform",
+    "name": "OpenAlex",
+    "developer": "OurResearch",
+    "region": "United States",
+    "country": "United States",
+    "description": "Open scholarly knowledge graph and API for research discovery and bibliometrics.",
+    "official_url": "https://openalex.org/",
+    "github_url": "https://github.com/ourresearch/openalex",
+    "api_docs_url": "https://docs.openalex.org/",
+    "research_url": "https://openalex.org/",
+    "partnership_url": "https://ourresearch.org/contact",
+    "categories": [
+      "research-index",
+      "api"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "open_source",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://openalex.org/",
+        "source_type": "official_website",
+        "publisher": "OurResearch",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "arxiv",
+    "entity_type": "platform",
+    "name": "arXiv",
+    "developer": "Cornell University",
+    "region": "United States",
+    "country": "United States",
+    "description": "Open research preprint repository across AI, computer science, physics and engineering.",
+    "official_url": "https://arxiv.org/",
+    "github_url": "https://github.com/arXiv",
+    "api_docs_url": "https://info.arxiv.org/help/api/",
+    "research_url": "https://arxiv.org/",
+    "partnership_url": "https://info.arxiv.org/about/contact.html",
+    "categories": [
+      "research-papers",
+      "preprints"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "unknown",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://arxiv.org/",
+        "source_type": "official_website",
+        "publisher": "Cornell University",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "paperswithcode",
+    "entity_type": "platform",
+    "name": "Papers with Code",
+    "developer": "Meta / community",
+    "region": "United States",
+    "country": "United States",
+    "description": "Research discovery resource connecting machine-learning papers, benchmarks and code.",
+    "official_url": "https://paperswithcode.com/",
+    "github_url": "https://github.com/paperswithcode",
+    "api_docs_url": "https://paperswithcode.com/",
+    "research_url": "https://paperswithcode.com/",
+    "partnership_url": "https://paperswithcode.com/",
+    "categories": [
+      "research",
+      "benchmarks"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "unknown",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://paperswithcode.com/",
+        "source_type": "official_website",
+        "publisher": "Meta / community",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "artificial-analysis",
+    "entity_type": "benchmark",
+    "name": "Artificial Analysis",
+    "developer": "Artificial Analysis",
+    "region": "International",
+    "country": "International",
+    "description": "Independent AI model benchmarking and analysis resource for capability, speed and price comparisons.",
+    "official_url": "https://artificialanalysis.ai/",
+    "github_url": "https://github.com/ArtificialAnalysis",
+    "api_docs_url": "https://artificialanalysis.ai/",
+    "research_url": "https://artificialanalysis.ai/",
+    "partnership_url": "https://artificialanalysis.ai/",
+    "categories": [
+      "benchmark",
+      "model-evaluation"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "unknown",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://artificialanalysis.ai/",
+        "source_type": "official_website",
+        "publisher": "Artificial Analysis",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  },
+  {
+    "slug": "stanford-ai-index",
+    "entity_type": "benchmark",
+    "name": "Stanford AI Index",
+    "developer": "Stanford HAI",
+    "region": "United States",
+    "country": "United States",
+    "description": "Annual evidence-based report and data resource tracking AI research, investment, policy and performance.",
+    "official_url": "https://hai.stanford.edu/ai-index",
+    "github_url": "https://github.com/stanford-hai",
+    "api_docs_url": "https://hai.stanford.edu/ai-index",
+    "research_url": "https://hai.stanford.edu/ai-index",
+    "partnership_url": "https://hai.stanford.edu/",
+    "categories": [
+      "benchmark",
+      "policy",
+      "research"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "weights_access": "unknown",
+    "commercial_use_status": "review_required",
+    "availability": "unknown",
+    "evidence_status": "single_source",
+    "source_records": [
+      {
+        "url": "https://hai.stanford.edu/ai-index",
+        "source_type": "official_website",
+        "publisher": "Stanford HAI",
+        "retrieved_at": "2026-12-13"
+      }
+    ],
+    "metadata": {
+      "seed_batch": "global-ai-starter-2026-12",
+      "licence_review": "Required before commercial use"
+    },
+    "record_status": "published"
+  }
+]

@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0.0",
+  "registry": "ORIOM7 Global Technology Skills & Engineering Registry",
+  "domains": [
+    {
+      "id": "software-engineering",
+      "name": "Software Engineering",
+      "description": "Programming languages, software architecture, testing and application engineering",
+      "sequence": 1,
+      "status": "active"
+    },
+    {
+      "id": "web-engineering",
+      "name": "Web Engineering",
+      "description": "Frontend, backend, full-stack, web standards and web performance",
+      "sequence": 2,
+      "status": "active"
+    },
+    {
+      "id": "mobile-engineering",
+      "name": "Mobile Engineering",
+      "description": "Native and cross-platform mobile applications",
+      "sequence": 3,
+      "status": "active"
+    },
+    {
+      "id": "artificial-intelligence",
+      "name": "Artificial Intelligence",
+      "description": "Machine learning, deep learning, generative and agentic systems",
+      "sequence": 4,
+      "status": "active"
+    },
+    {
+      "id": "data-science",
+      "name": "Data Science and Analytics",
+      "description": "Statistics, analytics, data mining and decision science",
+      "sequence": 5,
+      "status": "active"
+    },
+    {
+      "id": "database-engineering",
+      "name": "Database Engineering",
+      "description": "Relational, document, graph, time-series and distributed data systems",
+      "sequence": 6,
+      "status": "active"
+    },
+    {
+      "id": "blockchain-web3",
+      "name": "Blockchain and Web3",
+      "description": "Distributed ledgers, smart contracts, tokenisation and decentralised applications",
+      "sequence": 7,
+      "status": "active"
+    },
+    {
+      "id": "cybersecurity",
+      "name": "Cybersecurity",
+      "description": "Security engineering, cryptography, assurance and digital forensics",
+      "sequence": 8,
+      "status": "active"
+    },
+    {
+      "id": "cloud-engineering",
+      "name": "Cloud Engineering",
+      "description": "Cloud platforms, architecture, networking and operations",
+      "sequence": 9,
+      "status": "active"
+    },
+    {
+      "id": "devops-platform",
+      "name": "DevOps and Platform Engineering",
+      "description": "CI/CD, infrastructure as code, containers and platform operations",
+      "sequence": 10,
+      "status": "active"
+    },
+    {
+      "id": "systems-engineering",
+      "name": "Systems and Low-Level Engineering",
+      "description": "Operating systems, compilers, kernels and systems programming",
+      "sequence": 11,
+      "status": "active"
+    },
+    {
+      "id": "embedded-iot",
+      "name": "Embedded Systems and IoT",
+      "description": "Firmware, microcontrollers, sensors and connected devices",
+      "sequence": 12,
+      "status": "active"
+    },
+    {
+      "id": "robotics-automation",
+      "name": "Robotics and Automation",
+      "description": "Robot software, control systems and industrial automation",
+      "sequence": 13,
+      "status": "active"
+    },
+    {
+      "id": "computer-vision",
+      "name": "Computer Vision",
+      "description": "Image processing, visual recognition and 3D perception",
+      "sequence": 14,
+      "status": "active"
+    },
+    {
+      "id": "graphics-visual-computing",
+      "name": "Graphics and Visual Computing",
+      "description": "Rendering, simulation, animation and GPU graphics",
+      "sequence": 15,
+      "status": "active"
+    },
+    {
+      "id": "game-engineering",
+      "name": "Game Engineering",
+      "description": "Game engines, interactive systems and real-time simulation",
+      "sequence": 16,
+      "status": "active"
+    },
+    {
+      "id": "ar-vr-xr",
+      "name": "AR, VR and XR",
+      "description": "Spatial computing, immersive interfaces and extended reality",
+      "sequence": 17,
+      "status": "active"
+    },
+    {
+      "id": "quantum-computing",
+      "name": "Quantum Computing and Technology",
+      "description": "Quantum algorithms, hardware, sensing and communications",
+      "sequence": 18,
+      "status": "active"
+    },
+    {
+      "id": "semiconductor-engineering",
+      "name": "Semiconductor and Chip Engineering",
+      "description": "VLSI, ASIC, FPGA, verification and chip design",
+      "sequence": 19,
+      "status": "active"
+    },
+    {
+      "id": "telecommunications",
+      "name": "Telecommunications and Networking",
+      "description": "Network engineering, wireless systems, 5G and 6G",
+      "sequence": 20,
+      "status": "active"
+    },
+    {
+      "id": "aerospace-space",
+      "name": "Aerospace and Space Technology",
+      "description": "Avionics, satellite systems, flight software and space systems",
+      "sequence": 21,
+      "status": "active"
+    },
+    {
+      "id": "scientific-computing",
+      "name": "Scientific and Mathematical Computing",
+      "description": "Numerical methods, simulation and computational science",
+      "sequence": 22,
+      "status": "active"
+    },
+    {
+      "id": "bioengineering",
+      "name": "Bioengineering and Computational Biology",
+      "description": "Bioinformatics, genomics and computational health research",
+      "sequence": 23,
+      "status": "active"
+    },
+    {
+      "id": "geospatial-engineering",
+      "name": "Geospatial and Earth Observation",
+      "description": "GIS, remote sensing, mapping and satellite imagery",
+      "sequence": 24,
+      "status": "active"
+    }
+  ],
+  "governance": {
+    "stable_ids": true,
+    "changes": "Additive and reviewed; do not silently reuse retired identifiers",
+    "statuses": [
+      "active",
+      "emerging",
+      "deprecated",
+      "archived",
+      "under_review"
+    ]
+  }
+}
