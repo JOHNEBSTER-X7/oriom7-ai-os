@@ -117,3 +117,8 @@ The LAB OS now includes an inventory and procurement module for laboratory consu
 ## LAB OS quality, compliance and analytics
 
 Migration 015 adds owner-scoped laboratory quality inspections, non-conformance records, CAPA actions and immutable CAPA event history, plus supplier compliance-document references and expiry tracking. The quality workspace records lot inspection outcomes, quarantines failed/conditional lots, releases passing lots, tracks corrective/preventive actions, and reports supplier inspection scorecards and quality/compliance indicators. Apply migrations 011–015 in order. These features provide management traceability, not accredited certification, independently verified compliance, or a validated QMS.
+
+
+## Global AI Intelligence Registry
+
+The Global AI Intelligence Registry is available at `/global-ai` and catalogues AI models, agents, frameworks, providers, research organisations, platforms and infrastructure across China, the United States, Europe, South Korea, Japan and international projects. Its API and curated starter data are documented in [Global AI Intelligence Registry](docs/GLOBAL_AI_INTELLIGENCE_REGISTRY.md). The current seed set is a verified-in-progress starter batch; 500+ is the expansion target, not a claimed current record count.
