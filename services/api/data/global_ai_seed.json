@@ -2443,7 +2443,7 @@
     "modalities": [
       "text"
     ],
-    "weights_access": "source-available",
+    "weights_access": "mixed",
     "commercial_use_status": "review_required",
     "availability": "unknown",
     "evidence_status": "single_source",
