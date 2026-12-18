@@ -1,7 +1,7 @@
 # DRAGO X PROTOCOL — Wear OS Native Application Blueprint
 
 **Platform decision:** Wear OS first.
-**Implementation status:** Architecture approved for planning; native Android project not yet created.
+**Implementation status:** Native starter scaffold committed; build and emulator validation remain outstanding.
 **Product:** DRAGO X PROTOCOL Smart Watch Collection.
 **Intelligence layer:** ORIOM7.
 
@@ -10,17 +10,29 @@
 - Native watch application: Kotlin.
 - UI: Jetpack Compose for Wear OS and Wear OS Material components.
 - Navigation: Wear OS navigation with shallow, glanceable flows.
-- Architecture: MVVM with repositories and use cases; unidirectional UI state.
-- Network: HTTPS to ORIOM7/DRAGO X APIs using short-lived, scoped credentials.
+- Architecture target: MVVM with repositories and use cases; unidirectional UI state.
+- Network target: HTTPS to ORIOM7/DRAGO X APIs using short-lived, scoped credentials.
 - Phone/watch communication: Wearable Data Layer API for paired Android devices only.
-- Local preferences: DataStore. Structured cache: Room only when a reviewed use case requires it.
-- Deferred sync: WorkManager. User-initiated long-running activity: foreground service plus Ongoing Activity where applicable.
+- Local preferences target: DataStore. Structured cache: Room only when a reviewed use case requires it.
+- Deferred sync target: WorkManager. User-initiated long-running activity: foreground service plus Ongoing Activity where applicable.
 - Fitness: Health Services APIs for supported health/exercise experiences.
 - Backend remains the existing ORIOM7 FastAPI service and approved DRAGO X domain services.
 
 Compose for Wear OS is the recommended UI toolkit. The watch experience must be designed around seconds-long tasks rather than porting the web application to a small screen.
 
-## 2. Device and connectivity model
+## 2. Current native scaffold
+
+A first native project scaffold now exists at `apps/wear-os/`:
+- Standalone Gradle project with an Android app module.
+- Kotlin launcher activity using Jetpack Compose for Wear OS.
+- Initial glanceable home screen for ORIOM7, treasury and FX/trade concepts.
+- UI labels itself as a prototype and demo mode.
+
+**Validation status:** The files have been committed, but no Android SDK/Gradle build, emulator launch, physical-watch test or CI build has yet been run. Dependency/plugin compatibility must be confirmed in Android Studio before treating the scaffold as build-verified.
+
+**Not implemented:** Authentication, backend connectivity, ORIOM7 API calls, live account/treasury/FX/trade data, Data Layer pairing, health permissions, watch complications, tiles, notifications, wallet functions or financial actions. The visible cards are static placeholders and their click handlers are intentionally inert.
+
+## 3. Device and connectivity model
 
 Use a hybrid model:
 - Essential, non-sensitive app shell and selected user preferences remain available on the watch.
@@ -31,7 +43,7 @@ Use a hybrid model:
 
 Do not place long-lived bearer tokens, refresh tokens, wallet keys, payment credentials or full financial records in Data Layer payloads or watch storage. Prefer a short-lived, revocable, device-bound session established through a reviewed authentication flow.
 
-## 3. Native watch information architecture
+## 4. Native watch information architecture
 
 ### Primary app navigation
 1. Home — time, connection state, priority alerts.
@@ -51,7 +63,7 @@ Do not place long-lived bearer tokens, refresh tokens, wallet keys, payment cred
 
 The app should keep navigation shallow and optimise all critical tasks for a few seconds of interaction. Use notifications for contextual high-value events, tiles for predictable quick access, and complications for a single glanceable item.
 
-## 4. Initial MVP scope
+## 5. Initial MVP scope
 
 ### Release 0 — Native foundation
 - Kotlin/Compose Wear OS project.
@@ -86,7 +98,7 @@ The app should keep navigation shallow and optimise all critical tasks for a few
 - Fitness data kept separate from business/financial authorisation.
 - A proprietary DRAGO X fitness experience can be designed after hardware sensor availability and target OEM capabilities are verified.
 
-## 5. Security and privacy requirements
+## 6. Security and privacy requirements
 
 - Authenticate using a trusted identity provider; never accept a user or tenant ID from an untrusted client field.
 - Use short-lived credentials, revocation and device/session management.
@@ -100,7 +112,7 @@ The app should keep navigation shallow and optimise all critical tasks for a few
 - Log access and security events without logging secrets or unnecessary personal data.
 - Provide explicit permission, microphone and health-data controls.
 
-## 6. Proposed native project structure
+## 7. Native project structure
 
 ```text
 apps/
@@ -135,9 +147,9 @@ apps/
     settings.gradle.kts
 ```
 
-This is the target structure. It is not yet present as a compiled native application in this repository.
+The current scaffold is intentionally smaller than this target structure. Feature packages are to be introduced as their corresponding functionality is implemented.
 
-## 7. Backend contracts to consume
+## 8. Backend contracts to consume
 
 Existing feature-branch endpoints:
 - `POST /v1/wearable/assistant` — general AI only; no retrieval, memory, tools or actions.
@@ -154,26 +166,26 @@ Proposed but not implemented:
 
 The native client must not call proposed endpoints until the corresponding backend implementation, source integration, authentication, tenant isolation and tests exist.
 
-## 8. Acceptance criteria for the first native milestone
+## 9. Acceptance criteria for the first native milestone
 
 - Project opens and builds in a current stable Android Studio installation with the selected Wear OS emulator image.
-- App launches and renders all primary navigation destinations.
+- App launches and renders the primary home experience.
 - No production credentials or secrets are committed.
-- API errors, no network, stale data and unauthenticated states are handled explicitly.
+- API errors, no network, stale data and unauthenticated states are handled explicitly before any live API integration.
 - Assistant and search requests use the existing server contracts and do not persist prompts or responses unless a separately approved retention design exists.
 - Accessibility, touch target, text scaling and ambient-mode behaviour are tested.
 - Battery/network use is measured; no aggressive polling or always-on network loop.
 - CI builds the native app and runs unit tests before any release candidate.
 
-## 9. Decisions still needed
+## 10. Decisions still needed
 
 - Companion phone launch scope: Android first, or Android and iOS together.
 - First real business data source and API owner.
 - First Wear OS test device/OEM and hardware sensor profile.
-- App identity, package name, signing ownership and Play Console release account.
+- App identity, signing ownership and Play Console release account.
 - Whether the first pilot uses emulator-only testing or physical watch hardware.
 
-## 10. Official Android references
+## 11. Official Android references
 
 - Create and run a Wear OS app: https://developer.android.com/training/wearables/get-started/creating
 - Wear OS principles and surfaces: https://developer.android.com/training/wearables/principles
