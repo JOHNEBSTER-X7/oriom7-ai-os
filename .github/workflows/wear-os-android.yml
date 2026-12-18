@@ -1,0 +1,64 @@
+name: DRAGO X Wear OS CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/wear-os/**"
+      - ".github/workflows/wear-os-android.yml"
+  push:
+    branches:
+      - "feature/drago-x-smartwatch-oriom7-integration"
+    paths:
+      - "apps/wear-os/**"
+      - ".github/workflows/wear-os-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wear-os-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-build:
+    name: Compile Wear OS debug app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compile debug application
+        timeout-minutes: 12
+        run: gradle --no-daemon --stacktrace -p apps/wear-os :app:assembleDebug
+
+      - name: Run unit tests
+        timeout-minutes: 5
+        run: gradle --no-daemon --stacktrace -p apps/wear-os :app:testDebugUnitTest
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drago-x-wear-os-debug
+          path: apps/wear-os/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

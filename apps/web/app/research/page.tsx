@@ -10,6 +10,7 @@ export default function ResearchPage() {
           <a className="brand" href="/" aria-label="ORIOM7 home">ORIOM7</a>
           <span className="header-caption">Research intelligence</span>
           <a className="workspace-link" href="/research/review">Evidence review centre</a>
+          <a className="workspace-link" href="/wearable">Wearable search prototype</a>
           <a className="workspace-link" href="/">Accessibility settings</a>
         </header>
         <AutonomousResearchPanel />
