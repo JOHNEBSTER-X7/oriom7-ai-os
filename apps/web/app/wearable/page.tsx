@@ -1,4 +1,5 @@
 import WearableSearchDemo from "../../components/WearableSearchDemo";
+import WearableAssistant from "../../components/WearableAssistant";
 
 export default function WearablePage() {
   return (
@@ -15,6 +16,7 @@ export default function WearablePage() {
           <h1>Business intelligence, brought to your wrist.</h1>
           <p>This is an early companion-web prototype for the proposed DRAGO X smartwatch experience. It tests compact, source-linked ORIOM7 search before any watch hardware or production integration.</p>
         </section>
+        <WearableAssistant />
         <WearableSearchDemo />
         <p className="research-disclaimer">Development status: search adapter and companion page prototype. Voice capture, watch firmware/UI, live treasury data, tenant-specific private document retrieval and transaction execution are not implemented here. Do not use this page to make financial or operational decisions.</p>
       </main>
