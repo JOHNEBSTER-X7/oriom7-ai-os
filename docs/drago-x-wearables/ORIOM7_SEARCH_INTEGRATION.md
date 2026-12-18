@@ -133,3 +133,19 @@ The endpoint deliberately restricts wearable search to the owned ORIOM7 index in
 The endpoint uses the existing `authenticated_subject` dependency. The API README currently states that a complete OIDC/session authentication middleware is not included in this repository. Therefore, production wearable access is blocked until trusted authentication middleware is deployed and verified to set `request.state.user_id`. Do not enable the development user header in production.
 
 The tests added for the new route have been committed, but they have **not yet been executed in this environment**. Run the API test suite and web typecheck/build before merging or deploying.
+
+
+## Companion-web prototype and opt-in voice controls
+
+The branch now includes an early browser companion page at `/wearable`, linked from the ORIOM7 research workspace. It exercises the wearable-safe search endpoint and displays compact source-linked results.
+
+The prototype now also offers:
+- User-initiated browser speech recognition to populate the search field, where supported by the browser and after microphone permission is granted.
+- Browser text-to-speech for returned result titles and snippets, with a stop control.
+- Typed-search fallback when speech recognition is unavailable or permission is denied.
+
+These are browser capabilities, not smartwatch firmware features. Speech recognition may be processed by the browser/device vendor's speech service; this implementation does not claim on-device recognition, end-to-end encrypted voice processing or a production voice privacy pipeline. No microphone starts automatically.
+
+## Verification update
+
+GitHub Actions workflow run #592 passed the API test and web typecheck jobs for the initial wearable API slice. Workflow run #593 subsequently passed the same API test and web typecheck jobs for the first companion page changes. The latest opt-in voice-control change has been committed after run #593 and requires a fresh CI run before it can be considered verified.
