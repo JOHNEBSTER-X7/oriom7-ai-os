@@ -149,3 +149,17 @@ These are browser capabilities, not smartwatch firmware features. Speech recogni
 ## Verification update
 
 GitHub Actions workflow run #592 passed the API test and web typecheck jobs for the initial wearable API slice. Workflow run #593 subsequently passed the same API test and web typecheck jobs for the first companion page changes. The latest opt-in voice-control change has been committed after run #593 and requires a fresh CI run before it can be considered verified.
+
+
+## General wearable assistant slice
+
+A separate authenticated `POST /v1/wearable/assistant` endpoint and same-origin companion proxy are now included on the feature branch. The companion page provides an **Ask ORIOM7** panel for short general questions.
+
+This endpoint intentionally:
+- Uses the configured ORIOM7 model orchestrator without retrieval.
+- Does not use personal memory, private records, connected tools or external search.
+- Returns a concise answer and explicit flags showing grounding, memory, tools and actions are disabled.
+- Rejects unknown request fields and sets private no-store response headers.
+- Tells the assistant to decline claims about live balances, FX, payments, shipments or private documents.
+
+This is a bounded general-purpose assistant, not the business-intelligence layer. It cannot answer a user's actual account or trade status. Those capabilities require trusted integrations, tenant-level authorisation, source-of-truth APIs, audit controls and security review before implementation.
