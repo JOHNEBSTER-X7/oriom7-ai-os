@@ -290,6 +290,19 @@
       "access_method": "public_api_or_download",
       "enabled": false,
       "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "annas_archive_mx",
+      "name": "Anna's Archive (.mx domain; unverified)",
+      "coverage": "claimed book, scholarly-paper and other library-catalogue discovery",
+      "access_method": "unverified_external_site_no_connector",
+      "enabled": false,
+      "verification_status": "unverified_domain_ownership_operational_status_and_content_rights_review_required",
+      "connector_status": "proposed",
+      "canonical_url": "https://annas-archive.mx/",
+      "trust_level": "untrusted_unverified",
+      "ingestion_policy": "no_crawling_no_downloads_no_full_text_indexing_no_credentials",
+      "notes": "Catalogue-only placeholder. Do not treat this domain as an official Anna's Archive endpoint or as evidence of lawful access. Reassess only after independent domain-control, operator identity, security, API/robots/terms and item-level rights review."
     }
   ],
   "source_policy": {
