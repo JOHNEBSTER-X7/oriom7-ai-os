@@ -24,6 +24,7 @@ jobs:
   android-build:
     name: Compile Wear OS debug app
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,10 +48,12 @@ jobs:
           gradle-version: "8.9"
 
       - name: Compile debug application
-        run: gradle -p apps/wear-os :app:assembleDebug
+        timeout-minutes: 12
+        run: gradle --no-daemon --stacktrace -p apps/wear-os :app:assembleDebug
 
       - name: Run unit tests
-        run: gradle -p apps/wear-os :app:testDebugUnitTest
+        timeout-minutes: 5
+        run: gradle --no-daemon --stacktrace -p apps/wear-os :app:testDebugUnitTest
 
       - name: Upload debug APK
         if: success()
