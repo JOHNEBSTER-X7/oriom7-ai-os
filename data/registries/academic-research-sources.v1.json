@@ -290,6 +290,126 @@
       "access_method": "public_api_or_download",
       "enabled": false,
       "verification_status": "integration_and_terms_review_required"
+    },
+    {
+      "id": "internet_archive",
+      "name": "Internet Archive",
+      "coverage": "books, digitised texts, web archive, audio, video and software collections",
+      "access_method": "official_metadata_search_api_and_approved_item_access",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "open_library",
+      "name": "Open Library",
+      "coverage": "book, work, edition, author, ISBN and cover metadata",
+      "access_method": "human_scale_rest_api_bulk_dump_or_partnership",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "wikisource",
+      "name": "Wikisource",
+      "coverage": "multilingual public-domain and openly licensed source texts",
+      "access_method": "wikimedia_api_and_approved_dumps",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "project_gutenberg",
+      "name": "Project Gutenberg",
+      "coverage": "public-domain ebook catalogue and machine-readable texts",
+      "access_method": "catalogue_feeds_and_approved_access",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "google_books",
+      "name": "Google Books",
+      "coverage": "book discovery, bibliographic metadata and permitted previews",
+      "access_method": "books_api_subject_to_terms",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "europeana",
+      "name": "Europeana",
+      "coverage": "European libraries, archives, museums, newspapers, images, audiovisual and 3D heritage",
+      "access_method": "api_key_search_record_iiif_sparql_oai_pmh",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "dpla",
+      "name": "Digital Public Library of America",
+      "coverage": "aggregated US library, archive and museum collections",
+      "access_method": "api_and_bulk_metadata",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "hathitrust",
+      "name": "HathiTrust",
+      "coverage": "digitised books and research library collections",
+      "access_method": "catalogue_api_and_institutional_or_rights_gated_access",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "oapen",
+      "name": "OAPEN",
+      "coverage": "open-access scholarly books and publisher metadata",
+      "access_method": "metadata_api_or_harvesting_subject_to_terms",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "doab",
+      "name": "Directory of Open Access Books",
+      "coverage": "peer-reviewed open-access scholarly book discovery",
+      "access_method": "metadata_api_or_harvesting_subject_to_terms",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "loc",
+      "name": "Library of Congress",
+      "coverage": "books, manuscripts, maps, photographs, newspapers and authority records",
+      "access_method": "official_api_and_bulk_datasets",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "bnf_gallica",
+      "name": "BnF Gallica",
+      "coverage": "French digitised books, newspapers, manuscripts, maps and cultural heritage",
+      "access_method": "official_api_and_oai_pmh_subject_to_terms",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "trove",
+      "name": "Trove",
+      "coverage": "Australian newspapers, books, images, archives and cultural heritage",
+      "access_method": "official_api_subject_to_current_terms",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "ndl_japan",
+      "name": "National Diet Library Japan",
+      "coverage": "Japanese bibliographic records, digitised books and national collections",
+      "access_method": "official_api_and_catalogue_services",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
+    },
+    {
+      "id": "british_library",
+      "name": "British Library",
+      "coverage": "UK national library catalogue, manuscripts and digital collections",
+      "access_method": "catalogue_api_or_partner_access_to_verify",
+      "enabled": false,
+      "verification_status": "provider_specific_api_terms_rights_and_commercial_use_review_required"
     }
   ],
   "source_policy": {

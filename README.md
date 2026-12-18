@@ -157,3 +157,8 @@ ORIOM7 now contains initial metadata discovery adapters for arXiv and Crossref. 
 ## Expanded academic discovery
 
 ORIOM7 now includes metadata discovery adapters for OpenAlex, Semantic Scholar and PubMed, in addition to arXiv and Crossref. Provider API credentials remain backend-only; rate limits are coordinated through PostgreSQL. Discovery returns candidate metadata for operator review and does not automatically copy full-text papers. ORCID integration is gated pending a suitable commercial/member agreement. See [Academic Metadata Discovery Connectors v2](docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V2.md).
+
+
+## Global digital library and knowledge discovery
+
+ORIOM7's global digital library milestone extends the existing metadata-first catalogue with a proposed federated discovery layer for books, research, science, cultural heritage, open learning and engineering resources. The provider registry now includes 15 additional library and heritage candidates; all remain disabled until provider-specific API, commercial-use, rate-limit and item-level rights checks are completed. This is a registry and architecture milestone, not a claim that these new providers are connected. See [Global Digital Library & Knowledge Discovery V1](docs/ORIOM7_GLOBAL_DIGITAL_LIBRARY_KNOWLEDGE_DISCOVERY_V1.md).
