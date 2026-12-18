@@ -6,7 +6,7 @@ financial actions or claim to provide live account/transaction state.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from accessibility import authenticated_subject
 
@@ -20,10 +20,7 @@ class WearableSearchRequest(BaseModel):
     limit: int = Field(default=5, ge=1, le=5)
     sources: list[str] = Field(default_factory=lambda: ["oriom7_index"], min_length=1, max_length=1)
 
-    @classmethod
-    def model_validate(cls, obj, *args, **kwargs):
-        return super().model_validate(obj, *args, **kwargs)
-
+    @field_validator("sources")
     @classmethod
     def validate_sources(cls, value):
         if value != ["oriom7_index"]:
