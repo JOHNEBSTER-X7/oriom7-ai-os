@@ -157,3 +157,8 @@ ORIOM7 now contains initial metadata discovery adapters for arXiv and Crossref. 
 ## Expanded academic discovery
 
 ORIOM7 now includes metadata discovery adapters for OpenAlex, Semantic Scholar and PubMed, in addition to arXiv and Crossref. Provider API credentials remain backend-only; rate limits are coordinated through PostgreSQL. Discovery returns candidate metadata for operator review and does not automatically copy full-text papers. ORCID integration is gated pending a suitable commercial/member agreement. See [Academic Metadata Discovery Connectors v2](docs/ORIOM7_ACADEMIC_METADATA_DISCOVERY_CONNECTORS_V2.md).
+
+
+## Additional source assessments
+
+- [Anna's Archive source assessment and integration gates](docs/ORIOM7_ANNAS_ARCHIVE_SOURCE_ASSESSMENT_V1.md)
