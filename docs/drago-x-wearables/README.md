@@ -4,6 +4,7 @@ This directory preserves the smartwatch promotional-video content record and the
 
 - [Smartwatch product requirement: ORIOM7 Search integration](./ORIOM7_SEARCH_INTEGRATION.md)
 - [Wearable business intelligence architecture](./BUSINESS_INTELLIGENCE_ARCHITECTURE.md)
+- [Wear OS native application blueprint](./WEAR_OS_NATIVE_APPLICATION_BLUEPRINT.md)
 - [Smartwatch TV video content record](./SMARTWATCH_TV_VIDEO_CONTENT.md)
 
 **Product decision:** ORIOM7 Search is a core feature of the future DRAGO X PROTOCOL smartwatch collection. It must remain visible in product requirements, architecture, UX, integration planning and acceptance criteria.
