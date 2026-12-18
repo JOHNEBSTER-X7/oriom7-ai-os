@@ -106,3 +106,30 @@ Financial or operational records must come from their authoritative connected se
 ## Current status and caveats
 
 This document records a product requirement and proposed architecture. It does **not** claim that ORIOM7 is already integrated into a smartwatch, that a smartwatch prototype exists, or that the proposed watch features are production-ready. The ORIOM7 repository is an MVP-stage project; endpoint, authentication, latency and device compatibility must be verified during engineering discovery.
+
+
+## Initial API implementation recorded in the ORIOM7 repository
+
+The first wearable-facing API slice has now been added on the integration branch:
+
+- `POST /v1/wearable/search` — FastAPI endpoint reusing the existing ORIOM7 retrieval service.
+- `POST /api/wearable/search` — Next.js same-origin proxy forwarding the authenticated session to the API.
+
+Request example:
+
+```json
+{
+  "query": "latest supplier payment guidance",
+  "language": "en",
+  "limit": 5,
+  "sources": ["oriom7_index"]
+}
+```
+
+The endpoint deliberately restricts wearable search to the owned ORIOM7 index in this first slice, returns at most five compact source-linked results, rejects unknown request fields, sends no-store cache headers and exposes no transaction-execution action. External web search, live financial account data, voice capture, watch-native UI and payment/escrow actions are not implemented by this endpoint.
+
+### Deployment gate
+
+The endpoint uses the existing `authenticated_subject` dependency. The API README currently states that a complete OIDC/session authentication middleware is not included in this repository. Therefore, production wearable access is blocked until trusted authentication middleware is deployed and verified to set `request.state.user_id`. Do not enable the development user header in production.
+
+The tests added for the new route have been committed, but they have **not yet been executed in this environment**. Run the API test suite and web typecheck/build before merging or deploying.
