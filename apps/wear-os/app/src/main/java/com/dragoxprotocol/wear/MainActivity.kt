@@ -63,7 +63,7 @@ private fun WearScaffold(content: ScalingLazyListScope.() -> Unit) {
             state = listState,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) { content() }
+        ) { content(this) }
     }
 }
 
