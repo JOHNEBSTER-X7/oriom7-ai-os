@@ -112,7 +112,8 @@ export default function SearchHome() {
       const found = await request<SearchPayload>("/api/research/search", {
         query: clean, sources: ["oriom7_index", "external"], limit: 10,
       });
-      setResults(found.results || []);\n      setAnswerLanguage(found.language_profile?.detected_language || found.language_profile?.requested_language || navigator.language || "en-US");
+      setResults(found.results || []);
+      setAnswerLanguage(found.language_profile?.detected_language || found.language_profile?.requested_language || navigator.language || "en-US");
       const unavailable = found.unavailable_sources || [];
       const failed = found.failed_sources || [];
       setStatus(unavailable.length || failed.length
