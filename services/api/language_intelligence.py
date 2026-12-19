@@ -103,7 +103,7 @@ def _script_for(character: str) -> str | None:
 
 def profile_query(query: str, requested_language: str | None = None, detector: LanguageDetector | None = None) -> QueryLanguageProfile:
     """Normalize Unicode and report script evidence without fabricating a language."""
-    normalized = unicodedata.normalize("NFKC", query).strip()
+    normalized = " ".join(unicodedata.normalize("NFKC", query).split())
     language = normalize_language_tag(requested_language)
     counts = Counter(script for char in normalized if (script := _script_for(char)))
     total = sum(counts.values())
