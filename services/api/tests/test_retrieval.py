@@ -96,3 +96,38 @@ def test_search_endpoint_returns_normalised_provenance():
     assert data["results"][0]["id"] == "doc-1"
     assert data["results"][0]["url"] == "https://example.org/a"
     assert data["results"][0]["source_type"] == "oriom7_index"
+
+
+class FailingExternal:
+    name = "external-failing"
+
+    async def search(self, query, limit, language=None):
+        raise RuntimeError("provider unavailable")
+
+
+class SlowExternal:
+    name = "external-slow"
+
+    async def search(self, query, limit, language=None):
+        await __import__("asyncio").sleep(0.05)
+        return []
+
+
+def test_retrieval_keeps_healthy_results_when_one_provider_fails():
+    index = FakeIndex([item("doc-1", "https://example.org/healthy")])
+    service = RetrievalService(index, [FailingExternal()], provider_timeout_seconds=0.2)
+    results = __import__("asyncio").run(
+        service.search("battery", 10, include_owned=True, include_external=True)
+    )
+    assert [result.source_id for result in results] == ["doc-1"]
+    assert service.last_failures == ["external-failing"]
+
+
+def test_retrieval_times_out_slow_provider_without_losing_other_results():
+    index = FakeIndex([item("doc-1", "https://example.org/healthy")])
+    service = RetrievalService(index, [SlowExternal()], provider_timeout_seconds=0.001)
+    results = __import__("asyncio").run(
+        service.search("battery", 10, include_owned=True, include_external=True)
+    )
+    assert [result.source_id for result in results] == ["doc-1"]
+    assert service.last_failures == ["external-slow"]
