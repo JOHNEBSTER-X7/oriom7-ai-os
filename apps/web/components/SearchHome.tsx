@@ -52,7 +52,7 @@ export default function SearchHome() {
   const [citations, setCitations] = useState<Citation[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Search the web and ORIOM7's indexed knowledge.");
-  const [listening, setListening] = useState(false);
+  const [listening, setListening] = useState(false);\n  const [speechLanguage, setSpeechLanguage] = useState("");
   const [answerLanguage, setAnswerLanguage] = useState("en-US");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
 
@@ -65,7 +65,7 @@ export default function SearchHome() {
     }
     const session = new Recognition();
     recognition.current = session;
-    session.lang = navigator.language || "en-US";
+    session.lang = speechLanguage.trim() || navigator.language || "en-US";
     session.interimResults = false;
     session.maxAlternatives = 1;
     session.onresult = event => {
@@ -157,7 +157,7 @@ export default function SearchHome() {
               placeholder="What would you like to know?" rows={2} maxLength={2000} />
             <div className="search-box-footer">
               <span className="muted">Web search + AI research</span>
-              <div className="search-actions">
+              <div className="search-actions">\n                <label className="speech-language-label">Speech language (optional)\n                  <input type="text" value={speechLanguage} onChange={event => setSpeechLanguage(event.target.value)} placeholder="e.g. sw-KE" aria-label="Speech recognition language tag" />\n                </label>
                 <button type="button" className="secondary-button" onClick={listening ? stopVoiceSearch : startVoiceSearch}
                   aria-pressed={listening} disabled={busy}>
                   {listening ? "Stop listening" : "Speak search"}
