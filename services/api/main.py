@@ -13,6 +13,7 @@ from semantic_index import PostgresVectorIndex, build_embedding_provider_from_en
 from knowledge_graph import router as knowledge_graph_router
 from research_agents import router as research_agents_router
 from capability_registry import router as capability_registry_router
+from language_intelligence import build_language_detector_from_env
 
 
 @asynccontextmanager
@@ -21,6 +22,7 @@ async def lifespan(application: FastAPI):
     environment = os.getenv("ORIOM7_ENV", "development").lower()
     pool = None
     application.state.model_orchestrator = build_orchestrator_from_env()
+    application.state.language_detector = build_language_detector_from_env()
 
     if database_url:
         try:
