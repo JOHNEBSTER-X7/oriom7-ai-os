@@ -8,7 +8,7 @@ type Result = {
   source_type: string; retrieved_at: string; published_at?: string | null;
 };
 type Citation = { id: string; title: string; url: string };
-type SearchPayload = { results?: Result[]; status?: string; unavailable_sources?: string[] };
+type SearchPayload = { results?: Result[]; status?: string; unavailable_sources?: string[]; failed_sources?: string[] };
 type AssistantPayload = { output_text?: string; grounding?: { citations?: Citation[] } };
 
 async function request<T>(path: string, body: unknown): Promise<T> {
@@ -51,8 +51,10 @@ export default function SearchHome() {
         query: clean, sources: ["oriom7_index", "external"], limit: 10,
       });
       setResults(found.results || []);
-      setStatus(found.unavailable_sources?.length
-        ? `Partial results. Unavailable sources: ${found.unavailable_sources.join(", ")}.`
+      const unavailable = found.unavailable_sources || [];
+      const failed = found.failed_sources || [];
+      setStatus(unavailable.length || failed.length
+        ? `Partial results. Unavailable: ${unavailable.join(", ") || "none"}; failed: ${failed.join(", ") || "none"}.`
         : `${found.results?.length || 0} results found.`);
       try {
         const synthesis = await request<AssistantPayload>("/api/research/assistant", {
