@@ -77,10 +77,11 @@ must be demonstrated by task-specific evaluation.
 
 ## Current implementation increment
 
-The API now has a language-neutral query profile primitive that performs Unicode NFKC
-normalization, validates explicit BCP 47-style language tags and reports writing-system
-evidence without guessing a language from a shared script. This is a foundation only:
-it does not translate, identify every language, or prove multilingual retrieval quality.
+The API performs Unicode NFKC normalization, validates explicit BCP 47-style language
+tags and reports writing-system evidence without guessing a language from a shared script.
+An optional local fastText adapter can identify a language and return a confidence score
+when an operator supplies a compatible model file. Neither feature translates queries or
+proves multilingual retrieval quality.
 
 
 ## Optional local language identification
