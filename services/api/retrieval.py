@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from accessibility import authenticated_subject
+from language_intelligence import normalize_language_tag, profile_query
 
 router = APIRouter(prefix="/v1", tags=["search"])
 
@@ -151,6 +152,11 @@ class SearchRequest(BaseModel):
     language: str | None = Field(default=None, max_length=35)
     sources: list[str] = Field(default_factory=lambda: ["oriom7_index"], max_length=2)
 
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, value):
+        return normalize_language_tag(value)
+
     @field_validator("sources")
     @classmethod
     def validate_sources(cls, value):
@@ -172,9 +178,10 @@ async def search(
             "code": "search_index_not_configured",
             "message": "The ORIOM7 search index is not configured.",
         })
+    query_profile = profile_query(payload.query, payload.language)
     try:
         results = await service.search(
-            payload.query, payload.limit, payload.language,
+            query_profile.normalized_query, payload.limit, query_profile.requested_language,
             include_owned="oriom7_index" in payload.sources,
             include_external="external" in payload.sources,
         )
@@ -190,7 +197,13 @@ async def search(
         unavailable_sources.append("oriom7_index")
     failed_sources = list(service.last_failures)
     return {
-        "query": payload.query,
+        "query": query_profile.normalized_query,
+        "language_profile": {
+            "requested_language": query_profile.requested_language,
+            "detected_script": query_profile.detected_script,
+            "script_distribution": query_profile.script_distribution,
+            "language_identified": query_profile.language_identified,
+        },
         "status": "partial" if unavailable_sources or failed_sources else "completed",
         "unavailable_sources": unavailable_sources,
         "failed_sources": failed_sources,
