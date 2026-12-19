@@ -117,3 +117,21 @@ python -m evaluation.multilingual_relevance path/to/labels.jsonl --split test --
 ```
 
 The report includes per-language Recall@k, MRR and graded nDCG@k plus an unweighted macro-average across represented languages. Dataset owners should record annotator instructions, native-speaker review, adjudication, query provenance and document snapshot/version. Keep query and near-duplicate leakage out of the held-out test split. Do not publish language quality claims from synthetic fixtures or a small convenience sample.
+
+### Evaluating exported ORIOM7 search runs
+
+The evaluator can consume actual search output exported as JSONL, joined by the same stable `query_id` used in the labelled corpus. Each line may contain either `ranked` (an ordered array of document IDs) or the API response's `results` array (each result must contain an `id`). Query IDs must match the selected labelled split exactly; missing, extra or duplicate IDs are rejected.
+
+Export one result per query, for example:
+
+```json
+{"query_id":"q-001","results":[{"id":"doc-17"},{"id":"doc-04"},{"id":"doc-22"}]}
+```
+
+Then run from `services/api`:
+
+```bash
+PYTHONPATH=. python -m evaluation.multilingual_relevance path/to/labels.jsonl --split test --k 10 --runs-file path/to/search-runs.jsonl
+```
+
+The API's `results[].id` is the document identifier expected by the evaluator. Preserve the exact IDs and query text/parameters used for each run, and record the index snapshot, provider/model configuration and timestamp alongside the export. This adapter does not execute searches or create labels; it evaluates only the supplied run export against human-assigned relevance.
