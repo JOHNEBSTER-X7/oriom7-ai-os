@@ -52,7 +52,8 @@ export default function SearchHome() {
   const [citations, setCitations] = useState<Citation[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Search the web and ORIOM7's indexed knowledge.");
-  const [listening, setListening] = useState(false);\n  const [speechLanguage, setSpeechLanguage] = useState("");
+  const [listening, setListening] = useState(false);
+  const [speechLanguage, setSpeechLanguage] = useState("");
   const [answerLanguage, setAnswerLanguage] = useState("en-US");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
 
