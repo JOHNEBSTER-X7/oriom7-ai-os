@@ -91,7 +91,7 @@ ORIOM7_OLLAMA_MODEL=
 ORIOM7_OLLAMA_BASE_URL=http://localhost:11434/v1
 ```
 
-For each provider, the optional variables are `ORIOM7_<PROVIDER>_BASE_URL`, `ORIOM7_<PROVIDER>_INPUT_USD_PER_MILLION` and `ORIOM7_<PROVIDER>_OUTPUT_USD_PER_MILLION`. All compatible endpoints use the existing Responses-style adapter contract; providers that only expose Chat Completions or another non-compatible API may require a dedicated adapter and must be verified before activation. The configured model ID is never guessed.
+For each provider, the optional variables are `ORIOM7_<PROVIDER>_BASE_URL`, `ORIOM7_<PROVIDER>_INPUT_USD_PER_MILLION` and `ORIOM7_<PROVIDER>_OUTPUT_USD_PER_MILLION`. These providers use a dedicated OpenAI Chat Completions-compatible adapter, while OpenAI and DeepSeek retain the Responses API adapter. Provider-specific extensions (for example tool calling, multimodal payloads and provider metadata) are not assumed to be portable. The configured model ID is never guessed.
 
 ## Providers not yet integrated
 
