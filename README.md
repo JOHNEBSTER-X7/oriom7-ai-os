@@ -104,3 +104,8 @@ Accessibility preferences remain available at `/settings`; the research workspac
 ## Universal integration and agent architecture
 
 See [`docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md`](docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md) for the model, modality, connector, MCP, plugin, agent, industry-specialist, automation, governance and developer-platform architecture. The capability inventory is exposed at `GET /v1/capabilities`.
+
+
+## Global multilingual and literacy-inclusive search
+
+ORIOM7's global language and inclusion programme is specified in [Global Multilingual Search and Accessibility](docs/ORIOM7_GLOBAL_MULTILINGUAL_SEARCH_AND_ACCESSIBILITY.md). The API includes Unicode-normalized query profiling, explicit language-tag validation and writing-system evidence in search responses. Script detection is not language identification; translation, speech, cross-language retrieval and per-language quality evaluation remain separate implementation work. Worldwide coverage is a target, not a current support claim.
