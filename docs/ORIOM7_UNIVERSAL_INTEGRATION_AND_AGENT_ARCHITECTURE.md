@@ -135,3 +135,21 @@ PYTHONPATH=. python -m evaluation.multilingual_relevance path/to/labels.jsonl --
 ```
 
 The API's `results[].id` is the document identifier expected by the evaluator. Preserve the exact IDs and query text/parameters used for each run, and record the index snapshot, provider/model configuration and timestamp alongside the export. This adapter does not execute searches or create labels; it evaluates only the supplied run export against human-assigned relevance.
+
+### Repeatable HTTP benchmark runner
+
+The runner at `services/api/evaluation/search_benchmark.py` executes a JSONL query set against a running ORIOM7 API. Each input line contains a unique `query_id`, a `query`, and optional `language` and `sources` fields:
+
+```json
+{"query_id":"q-001","query":"grid battery storage","language":"en","sources":["oriom7_index"]}
+```
+
+Start the API using the normal project configuration, then from `services/api` run:
+
+```bash
+PYTHONPATH=. python -m evaluation.search_benchmark queries.jsonl --base-url http://127.0.0.1:8000 --limit 10 --output search-runs.jsonl --summary benchmark-summary.json
+```
+
+Authentication is not bypassed. Set `ORIOM7_BENCHMARK_BEARER_TOKEN` for a deployment whose auth middleware accepts bearer tokens, or set `ORIOM7_BENCHMARK_DEV_USER` only in a development environment where `ORIOM7_ALLOW_DEV_USER_HEADER=true` is deliberately enabled. Never put credentials in the query dataset or committed files.
+
+The run export is compatible with the relevance evaluator's `--runs-file` option. It records ranked document IDs, response status, provider failure/unavailability lists and request latency. The summary reports successful/failed requests, partial searches, mean/median/p95 latency. HTTP errors are recorded per query so the remaining batch continues. This runner does not estimate provider cost; reliable cost comparisons require provider billing/usage telemetry and a consistent accounting window. For fair provider comparisons, use identical query sets, index snapshots, limits and source configuration, and retain the configuration alongside each run.
