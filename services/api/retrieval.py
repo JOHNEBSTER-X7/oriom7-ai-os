@@ -1,6 +1,7 @@
 """Permission-aware first-party lexical retrieval and search API."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import os
@@ -92,23 +93,41 @@ class PostgresLexicalIndex:
 
 
 class RetrievalService:
-    def __init__(self, owned_index: SearchIndex | None, external_providers: list[ExternalSearchProvider] | None = None, semantic_index: SearchIndex | None = None):
+    """Run independent retrieval paths concurrently with bounded failure isolation."""
+
+    def __init__(self, owned_index: SearchIndex | None, external_providers: list[ExternalSearchProvider] | None = None, semantic_index: SearchIndex | None = None, provider_timeout_seconds: float = 12.0):
         self.owned_index = owned_index
         self.external_providers = external_providers or []
         self.semantic_index = semantic_index
+        self.provider_timeout_seconds = max(0.1, provider_timeout_seconds)
+        self.last_failures: list[str] = []
 
-    async def search(self, query: str, limit: int, language: str | None = None,
-                     include_owned: bool = True, include_external: bool = False) -> list[SearchResult]:
-        ranked_lists: list[list[SearchResult]] = []
+    async def search(self, query: str, limit: int, language: str | None = None, include_owned: bool = True, include_external: bool = False) -> list[SearchResult]:
+        tasks: list[tuple[str, object]] = []
         if include_owned and self.owned_index is not None:
-            ranked_lists.append(await self.owned_index.search(query, limit, language))
+            tasks.append(("oriom7_index", self.owned_index.search(query, limit, language)))
         if include_owned and self.semantic_index is not None:
-            ranked_lists.append(await self.semantic_index.search(query, limit, language))
+            tasks.append(("semantic_index", self.semantic_index.search(query, limit, language)))
         if include_external:
             for provider in self.external_providers:
-                ranked_lists.append(await provider.search(query, limit, language))
-
-        # Reciprocal-rank fusion sums each source's contribution for a canonical URL.
+                tasks.append((provider.name, provider.search(query, limit, language)))
+        self.last_failures = []
+        if not tasks:
+            return []
+        outcomes = await asyncio.gather(*[
+            asyncio.wait_for(coro, timeout=self.provider_timeout_seconds)
+            for _, coro in tasks
+        ], return_exceptions=True)
+        ranked_lists: list[list[SearchResult]] = []
+        for (name, _), outcome in zip(tasks, outcomes):
+            if isinstance(outcome, BaseException):
+                self.last_failures.append(name)
+                logger.warning("search_source_failed", extra={
+                    "event": "search_source_failed", "source": name,
+                    "failure_type": type(outcome).__name__,
+                })
+                continue
+            ranked_lists.append(outcome)
         scores: dict[str, float] = {}
         representatives: dict[str, SearchResult] = {}
         for ranked in ranked_lists:
@@ -119,7 +138,6 @@ class RetrievalService:
                     representatives[item.canonical_url] = item
         fused = [replace(item, score=scores[url]) for url, item in representatives.items()]
         return sorted(fused, key=lambda item: item.score, reverse=True)[:limit]
-
 
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -165,10 +183,12 @@ async def search(
         unavailable_sources.append("external")
     if "oriom7_index" in payload.sources and service.owned_index is None:
         unavailable_sources.append("oriom7_index")
+    failed_sources = list(service.last_failures)
     return {
         "query": payload.query,
-        "status": "partial" if unavailable_sources else "completed",
+        "status": "partial" if unavailable_sources or failed_sources else "completed",
         "unavailable_sources": unavailable_sources,
+        "failed_sources": failed_sources,
         "results": [
             {
                 "id": result.source_id,
