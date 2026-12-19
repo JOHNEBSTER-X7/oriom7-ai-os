@@ -36,7 +36,7 @@ def load_queries(path: str | Path) -> list[dict[str, Any]]:
             if language is not None and (not isinstance(language, str) or not language.strip()):
                 raise ValueError(f"line {line_number}: language must be a non-empty string")
             sources = row.get("sources", ["oriom7_index"])
-            if not isinstance(sources, list) or not sources or any(item not in {"oriom7_index", "external"} for item in sources):
+            if not isinstance(sources, list) or not sources or any(not isinstance(item, str) or item not in {"oriom7_index", "external"} for item in sources):
                 raise ValueError(f"line {line_number}: sources must contain oriom7_index and/or external")
             queries.append({"query_id": query_id, "query": query, "language": language, "sources": sources})
     if not queries:
