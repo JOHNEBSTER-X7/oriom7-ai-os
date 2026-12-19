@@ -329,3 +329,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .search-actions button { min-height: 48px; }
 .search-answer > .secondary-button { margin-top: 16px; }
 @media (max-width: 520px) { .search-actions { width: 100%; } .search-actions button { flex: 1 1 100%; } }
+
+.speech-language-label { display: grid; gap: 3px; align-content: center; color: var(--muted); font-size: .78rem; text-align: left; }
+.speech-language-label input { min-height: 42px; width: 135px; max-width: 100%; padding: 7px 9px; border: 1px solid #777; border-radius: 8px; background: var(--surface); color: var(--text); }
+@media (max-width: 520px) { .speech-language-label { flex: 1 1 100%; } .speech-language-label input { width: 100%; } }
