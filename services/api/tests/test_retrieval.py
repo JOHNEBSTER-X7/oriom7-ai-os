@@ -118,21 +118,25 @@ class SlowExternal:
 def test_retrieval_keeps_healthy_results_when_one_provider_fails():
     index = FakeIndex([item("doc-1", "https://example.org/healthy")])
     service = RetrievalService(index, [FailingExternal()], provider_timeout_seconds=0.2)
-    results = __import__("asyncio").run(
-        service.search("battery", 10, include_owned=True, include_external=True)
-    )
+    async def run_search():
+        results = await service.search("battery", 10, include_owned=True, include_external=True)
+        return results, service.last_failures
+
+    results, failures = __import__("asyncio").run(run_search())
     assert [result.source_id for result in results] == ["doc-1"]
-    assert service.last_failures == ["external-failing"]
+    assert failures == ["external-failing"]
 
 
 def test_retrieval_times_out_slow_provider_without_losing_other_results():
     index = FakeIndex([item("doc-1", "https://example.org/healthy")])
     service = RetrievalService(index, [SlowExternal()], provider_timeout_seconds=0.001)
-    results = __import__("asyncio").run(
-        service.search("battery", 10, include_owned=True, include_external=True)
-    )
+    async def run_search():
+        results = await service.search("battery", 10, include_owned=True, include_external=True)
+        return results, service.last_failures
+
+    results, failures = __import__("asyncio").run(run_search())
     assert [result.source_id for result in results] == ["doc-1"]
-    assert service.last_failures == ["external-slow"]
+    assert failures == ["external-slow"]
 
 
 class FakeSearchLanguageDetector:
