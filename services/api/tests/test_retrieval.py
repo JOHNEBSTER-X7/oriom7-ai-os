@@ -111,7 +111,7 @@ class SlowExternal:
     name = "external-slow"
 
     async def search(self, query, limit, language=None):
-        await __import__("asyncio").sleep(0.05)
+        await __import__("asyncio").sleep(0.2)
         return []
 
 
@@ -129,7 +129,7 @@ def test_retrieval_keeps_healthy_results_when_one_provider_fails():
 
 def test_retrieval_times_out_slow_provider_without_losing_other_results():
     index = FakeIndex([item("doc-1", "https://example.org/healthy")])
-    service = RetrievalService(index, [SlowExternal()], provider_timeout_seconds=0.001)
+    service = RetrievalService(index, [SlowExternal()], provider_timeout_seconds=0.1)
     async def run_search():
         results = await service.search("battery", 10, include_owned=True, include_external=True)
         return results, service.last_failures
