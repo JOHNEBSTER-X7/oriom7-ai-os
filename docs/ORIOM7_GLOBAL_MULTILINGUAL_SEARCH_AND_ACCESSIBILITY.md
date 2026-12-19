@@ -81,3 +81,21 @@ The API now has a language-neutral query profile primitive that performs Unicode
 normalization, validates explicit BCP 47-style language tags and reports writing-system
 evidence without guessing a language from a shared script. This is a foundation only:
 it does not translate, identify every language, or prove multilingual retrieval quality.
+
+
+## Optional local language identification
+
+The API can use an operator-supplied fastText language-identification model without
+sending query text to a remote detection service. Install the optional runtime package
+`fasttext-wheel` in the API environment and set `ORIOM7_LANGUAGE_MODEL_PATH` to the
+local model file path (for example, a vetted lid.176 model file). Keep model files out
+of Git unless their licence explicitly permits redistribution. Verify model provenance,
+licence, supported labels and deployment resource requirements before use.
+
+When configured, the detector returns a predicted language tag and confidence alongside
+the script profile. An explicit user-supplied language takes precedence. The predicted
+tag is metadata only: it does not silently force same-language filtering, so cross-language
+semantic retrieval remains possible. Very short text and code-switched text can be
+ambiguous; confidence must be evaluated against representative local-language data.
+Without a configured model, the API reports writing-system evidence only and does not
+pretend to identify a language.
