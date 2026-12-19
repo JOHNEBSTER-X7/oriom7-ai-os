@@ -71,12 +71,12 @@ class PostgresLexicalIndex:
               AND rights_basis IS NOT NULL AND btrim(rights_basis) <> ''
               AND robots_status IN ('allowed', 'not_applicable')
               AND search_vector @@ websearch_to_tsquery('simple', $1)
-              AND ($3::text IS NULL OR language = $3 OR split_part(language, '-', 1) = split_part($3, '-', 1))
+              AND (NOT $4::boolean OR $3::text IS NULL OR language = $3 OR split_part(language, '-', 1) = split_part($3, '-', 1))
             ORDER BY score DESC, fetched_at DESC
             LIMIT $2
         """
         async with self.pool.acquire() as connection:
-            rows = await connection.fetch(sql, query, limit, language)
+            rows = await connection.fetch(sql, query, limit, language, os.getenv("ORIOM7_LEXICAL_LANGUAGE_FILTER", "false").lower() == "true")
         return [
             SearchResult(
                 source_id=row["source_id"],
@@ -142,7 +142,17 @@ class RetrievalService:
                 scores[item.canonical_url] = scores.get(item.canonical_url, 0.0) + 1.0 / (60 + rank)
                 if item.canonical_url not in representatives:
                     representatives[item.canonical_url] = item
-        fused = [replace(item, score=scores[url]) for url, item in representatives.items()]
+        preferred_language = normalize_language_tag(language)
+        fused = []
+        for url, item in representatives.items():
+            score = scores[url]
+            # Language preference is a gentle tie-breaker, never a cross-language gate.
+            if preferred_language and item.language:
+                if item.language.lower() == preferred_language.lower():
+                    score *= 1.08
+                elif item.language.split("-", 1)[0].lower() == preferred_language.split("-", 1)[0].lower():
+                    score *= 1.04
+            fused.append(replace(item, score=score))
         return sorted(fused, key=lambda item: item.score, reverse=True)[:limit]
 
 class SearchRequest(BaseModel):
@@ -183,7 +193,8 @@ async def search(
     )
     try:
         results = await service.search(
-            query_profile.normalized_query, payload.limit, query_profile.requested_language,
+            query_profile.normalized_query, payload.limit,
+            query_profile.requested_language or (query_profile.detected_language if (query_profile.language_confidence or 0) >= 0.70 else None),
             include_owned="oriom7_index" in payload.sources,
             include_external="external" in payload.sources,
         )
