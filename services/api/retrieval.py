@@ -178,7 +178,9 @@ async def search(
             "code": "search_index_not_configured",
             "message": "The ORIOM7 search index is not configured.",
         })
-    query_profile = profile_query(payload.query, payload.language)
+    query_profile = profile_query(
+        payload.query, payload.language, getattr(request.app.state, "language_detector", None)
+    )
     try:
         results = await service.search(
             query_profile.normalized_query, payload.limit, query_profile.requested_language,
@@ -203,6 +205,8 @@ async def search(
             "detected_script": query_profile.detected_script,
             "script_distribution": query_profile.script_distribution,
             "language_identified": query_profile.language_identified,
+            "detected_language": query_profile.detected_language,
+            "language_confidence": query_profile.language_confidence,
         },
         "status": "partial" if unavailable_sources or failed_sources else "completed",
         "unavailable_sources": unavailable_sources,
