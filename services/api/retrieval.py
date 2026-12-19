@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextvars import ContextVar
 import hashlib
 import logging
 import os
@@ -100,7 +101,11 @@ class RetrievalService:
         self.external_providers = external_providers or []
         self.semantic_index = semantic_index
         self.provider_timeout_seconds = max(0.1, provider_timeout_seconds)
-        self.last_failures: list[str] = []
+        self._last_failures = _search_failures
+
+    @property
+    def last_failures(self) -> list[str]:
+        return self._last_failures.get()
 
     async def search(self, query: str, limit: int, language: str | None = None, include_owned: bool = True, include_external: bool = False) -> list[SearchResult]:
         tasks: list[tuple[str, object]] = []
@@ -111,7 +116,7 @@ class RetrievalService:
         if include_external:
             for provider in self.external_providers:
                 tasks.append((provider.name, provider.search(query, limit, language)))
-        self.last_failures = []
+        self._last_failures.set([])
         if not tasks:
             return []
         outcomes = await asyncio.gather(*[
@@ -121,7 +126,7 @@ class RetrievalService:
         ranked_lists: list[list[SearchResult]] = []
         for (name, _), outcome in zip(tasks, outcomes):
             if isinstance(outcome, BaseException):
-                self.last_failures.append(name)
+                self._last_failures.set([*self._last_failures.get(), name])
                 logger.warning("search_source_failed", extra={
                     "event": "search_source_failed", "source": name,
                     "failure_type": type(outcome).__name__,
@@ -208,6 +213,7 @@ async def search(
     }
 
 logger = logging.getLogger("oriom7.search")
+_search_failures: ContextVar[list[str]] = ContextVar("oriom7_search_failures", default=[])
 
 
 class ExternalSearchUnavailable(Exception):
