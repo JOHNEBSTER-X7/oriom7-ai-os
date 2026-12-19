@@ -196,3 +196,16 @@ The most urgent product gap was the primary frontend: `apps/web/app/page.tsx` re
 ## Important limitations of this audit
 
 A repository inspection cannot prove that a service is deployed, credentials are active, data sources are licensed, provider plans permit a use, or production security controls are correctly configured. Items marked missing/not evidenced require implementation or environment verification. Competitor comparison must be maintained as a dated evidence-based review rather than assuming features are absent from competitors.
+
+
+## Implementation progress — retrieval resilience slice
+
+Following the initial homepage integration, the retrieval layer has been strengthened:
+- Independent owned-index, semantic-index and external-provider searches now execute concurrently.
+- Each retrieval path has a bounded timeout (12 seconds by default).
+- A failed or slow provider no longer discards results returned by healthy providers.
+- API responses expose `failed_sources` separately from sources that were never configured.
+- Failure metadata is isolated per asynchronous request using a context variable.
+- Unit tests cover provider exceptions and timeout degradation.
+
+These changes improve resilience but do not replace production circuit breakers, provider-level spend limits, request-wide deadlines, load tests or distributed tracing. The existing test suite and web typecheck still need to pass in GitHub Actions before this slice is considered verified.
