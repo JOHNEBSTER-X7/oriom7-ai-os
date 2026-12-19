@@ -119,6 +119,47 @@ def _rate(env_name: str) -> float | None:
         return None
 
 
+class ChatCompletionsAPIProvider(ResponsesAPIProvider):
+    """Adapter for providers exposing the OpenAI Chat Completions contract."""
+
+    async def generate(self, prompt: str, instructions: str, max_output_tokens: int) -> ModelResult:
+        try:
+            async with httpx.AsyncClient(timeout=45.0) as client:
+                response = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+                    json={"model": self.model,
+                          "messages": [{"role": "system", "content": instructions},
+                                       {"role": "user", "content": prompt}],
+                          "max_tokens": max_output_tokens, "stream": False},
+                )
+            response.raise_for_status()
+            data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ProviderUnavailable(self.name) from exc
+
+        choices = data.get("choices") or []
+        message = choices[0].get("message", {}) if choices else {}
+        answer = message.get("content") if isinstance(message, dict) else None
+        if isinstance(answer, list):
+            answer = "".join(part.get("text", "") for part in answer if isinstance(part, dict))
+        if not isinstance(answer, str) or not answer.strip():
+            raise ProviderUnavailable(self.name)
+        usage = data.get("usage") or {}
+        input_tokens, output_tokens = usage.get("prompt_tokens"), usage.get("completion_tokens")
+        total_tokens = usage.get("total_tokens")
+        cost = None
+        if isinstance(input_tokens, int) and isinstance(output_tokens, int) and self.input_rate is not None and self.output_rate is not None:
+            cost = (input_tokens * self.input_rate + output_tokens * self.output_rate) / 1_000_000
+        return ModelResult(
+            self.name, str(data.get("model") or self.model), answer.strip(),
+            input_tokens if isinstance(input_tokens, int) else None,
+            output_tokens if isinstance(output_tokens, int) else None,
+            total_tokens if isinstance(total_tokens, int) else None,
+            cost, data.get("id"),
+        )
+
+
 # OpenAI-compatible hosted and local inference endpoints. Provider-specific
 # APIs (for example Anthropic Messages and Gemini generateContent) require
 # dedicated adapters and are intentionally not treated as compatible here.
@@ -172,5 +213,5 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
     for name in dict.fromkeys(preferred):
         cfg = configs.get(name)
         if cfg and cfg["key"] and cfg["model"]:
-            providers.append(ResponsesAPIProvider(name, cfg["url"], cfg["key"], cfg["model"], cfg["in"], cfg["out"]))
+            adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider\n            providers.append(adapter(name, cfg["url"], cfg["key"], cfg["model"], cfg["in"], cfg["out"]))
     return ModelOrchestrator(providers)
