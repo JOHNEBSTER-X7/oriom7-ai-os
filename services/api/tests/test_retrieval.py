@@ -96,6 +96,8 @@ def test_search_endpoint_returns_normalised_provenance():
     assert data["results"][0]["id"] == "doc-1"
     assert data["results"][0]["url"] == "https://example.org/a"
     assert data["results"][0]["source_type"] == "oriom7_index"
+    assert data["language_profile"]["detected_script"] == "Latin"
+    assert data["language_profile"]["language_identified"] is False
 
 
 class FailingExternal:
