@@ -27,3 +27,21 @@ def test_language_tag_rejects_invalid_values():
         assert False, "invalid language tag should fail"
     except ValueError:
         pass
+
+
+class FakeLanguageDetector:
+    def detect(self, text):
+        return ("sw", 0.93)
+
+
+def test_optional_detector_identifies_language_without_explicit_hint():
+    profile = profile_query("Habari za asubuhi", detector=FakeLanguageDetector())
+    assert profile.detected_language == "sw"
+    assert profile.language_confidence == 0.93
+    assert profile.language_identified is True
+
+
+def test_explicit_language_takes_precedence_over_detector():
+    profile = profile_query("Hello", "en-GB", detector=FakeLanguageDetector())
+    assert profile.detected_language == "en-GB"
+    assert profile.language_confidence == 1.0
