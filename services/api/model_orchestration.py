@@ -213,5 +213,6 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
     for name in dict.fromkeys(preferred):
         cfg = configs.get(name)
         if cfg and cfg["key"] and cfg["model"]:
-            adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider\n            providers.append(adapter(name, cfg["url"], cfg["key"], cfg["model"], cfg["in"], cfg["out"]))
+            adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider
+            providers.append(adapter(name, cfg["url"], cfg["key"], cfg["model"], cfg["in"], cfg["out"]))
     return ModelOrchestrator(providers)
