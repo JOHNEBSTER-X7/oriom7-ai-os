@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import os
+from pathlib import Path
+from typing import Protocol
 from collections import Counter
 from dataclasses import dataclass
 
@@ -36,6 +39,45 @@ class QueryLanguageProfile:
     detected_script: str
     script_distribution: dict[str, int]
     language_identified: bool
+    detected_language: str | None = None
+    language_confidence: float | None = None
+
+
+class LanguageDetector(Protocol):
+    def detect(self, text: str) -> tuple[str, float] | None: ...
+
+
+class FastTextLanguageDetector:
+    """Optional local fastText language ID model; model file is operator supplied."""
+
+    def __init__(self, model_path: str):
+        try:
+            import fasttext
+        except ImportError as exc:
+            raise RuntimeError("Install fasttext-wheel to enable local language identification") from exc
+        path = Path(model_path).expanduser()
+        if not path.is_file():
+            raise RuntimeError("Configured ORIOM7 language model file does not exist")
+        self.model = fasttext.load_model(str(path))
+
+    def detect(self, text: str) -> tuple[str, float] | None:
+        sample = " ".join(text.split())
+        if len(sample) < 3:
+            return None
+        labels, probabilities = self.model.predict(sample.replace("\\n", " "), k=1)
+        if not labels or not probabilities:
+            return None
+        label = labels[0].removeprefix("__label__")
+        try:
+            language = normalize_language_tag(label)
+        except ValueError:
+            return None
+        return language, float(probabilities[0])
+
+
+def build_language_detector_from_env() -> LanguageDetector | None:
+    model_path = os.getenv("ORIOM7_LANGUAGE_MODEL_PATH")
+    return FastTextLanguageDetector(model_path) if model_path else None
 
 
 def normalize_language_tag(value: str | None) -> str | None:
