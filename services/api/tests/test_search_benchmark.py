@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx
@@ -20,8 +21,7 @@ def test_load_queries_rejects_duplicate_ids(tmp_path):
         load_queries(path)
 
 
-@pytest.mark.asyncio
-async def test_run_benchmark_captures_rankings_latency_and_partial_status():
+def test_run_benchmark_captures_rankings_latency_and_partial_status():
     def handler(request):
         return httpx.Response(200, json={
             "status": "partial",
@@ -29,12 +29,14 @@ async def test_run_benchmark_captures_rankings_latency_and_partial_status():
             "unavailable_sources": [],
             "results": [{"id": "doc-a"}, {"id": "doc-b"}],
         })
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        records, summary = await run_benchmark(
-            client,
-            [{"query_id": "q1", "query": "battery", "language": "en", "sources": ["oriom7_index"]}],
-            "https://oriom7.test/v1/search",
-        )
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await run_benchmark(
+                client,
+                [{"query_id": "q1", "query": "battery", "language": "en", "sources": ["oriom7_index"]}],
+                "https://oriom7.test/v1/search",
+            )
+    records, summary = asyncio.run(run())
     assert records[0]["ranked"] == ["doc-a", "doc-b"]
     assert records[0]["status"] == "partial"
     assert summary["successful_requests"] == 1
@@ -42,16 +44,17 @@ async def test_run_benchmark_captures_rankings_latency_and_partial_status():
     assert records[0]["latency_ms"] >= 0
 
 
-@pytest.mark.asyncio
-async def test_run_benchmark_records_http_failures_without_stopping_batch():
+def test_run_benchmark_records_http_failures_without_stopping_batch():
     def handler(request):
         return httpx.Response(503, json={"detail": "unavailable"})
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        records, summary = await run_benchmark(
-            client,
-            [{"query_id": "q1", "query": "battery", "sources": ["oriom7_index"]}],
-            "https://oriom7.test/v1/search",
-        )
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await run_benchmark(
+                client,
+                [{"query_id": "q1", "query": "battery", "sources": ["oriom7_index"]}],
+                "https://oriom7.test/v1/search",
+            )
+    records, summary = asyncio.run(run())
     assert records[0]["status"] == "request_failed"
     assert records[0]["ranked"] == []
     assert summary["failed_requests"] == 1
