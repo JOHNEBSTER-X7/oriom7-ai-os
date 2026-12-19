@@ -112,3 +112,27 @@ def test_unconfigured_providers_return_service_unavailable():
         "/v1/assistant/responses", headers={"X-Test-User": "alice"}, json={"input": "Explain hybrid search"}
     )
     assert response.status_code == 503
+
+
+def test_compatible_provider_registry_is_opt_in_and_requires_model(monkeypatch):
+    from model_orchestration import build_orchestrator_from_env
+    monkeypatch.setenv("ORIOM7_COMPATIBLE_PROVIDERS", "groq,ollama,unknown")
+    monkeypatch.setenv("ORIOM7_GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("ORIOM7_GROQ_MODEL", "groq-test-model")
+    monkeypatch.setenv("ORIOM7_OLLAMA_MODEL", "local-test-model")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    orchestrator = build_orchestrator_from_env()
+    assert [provider.name for provider in orchestrator.providers] == ["groq", "ollama"]
+    assert orchestrator.providers[0].base_url == "https://api.groq.com/openai/v1"
+    assert orchestrator.providers[1].base_url == "http://localhost:11434/v1"
+
+
+def test_compatible_provider_without_explicit_model_is_not_registered(monkeypatch):
+    from model_orchestration import build_orchestrator_from_env
+    monkeypatch.setenv("ORIOM7_COMPATIBLE_PROVIDERS", "mistral")
+    monkeypatch.setenv("ORIOM7_MISTRAL_API_KEY", "test-key")
+    monkeypatch.delenv("ORIOM7_MISTRAL_MODEL", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    assert build_orchestrator_from_env().providers == []

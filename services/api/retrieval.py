@@ -1,6 +1,8 @@
 """Permission-aware first-party lexical retrieval and search API."""
 from __future__ import annotations
 
+import asyncio
+from contextvars import ContextVar
 import hashlib
 import logging
 import os
@@ -15,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from accessibility import authenticated_subject
+from language_intelligence import normalize_language_tag, profile_query
 
 router = APIRouter(prefix="/v1", tags=["search"])
 
@@ -68,12 +71,12 @@ class PostgresLexicalIndex:
               AND rights_basis IS NOT NULL AND btrim(rights_basis) <> ''
               AND robots_status IN ('allowed', 'not_applicable')
               AND search_vector @@ websearch_to_tsquery('simple', $1)
-              AND ($3::text IS NULL OR language = $3 OR split_part(language, '-', 1) = split_part($3, '-', 1))
+              AND (NOT $4::boolean OR $3::text IS NULL OR language = $3 OR split_part(language, '-', 1) = split_part($3, '-', 1))
             ORDER BY score DESC, fetched_at DESC
             LIMIT $2
         """
         async with self.pool.acquire() as connection:
-            rows = await connection.fetch(sql, query, limit, language)
+            rows = await connection.fetch(sql, query, limit, language, os.getenv("ORIOM7_LEXICAL_LANGUAGE_FILTER", "false").lower() == "true")
         return [
             SearchResult(
                 source_id=row["source_id"],
@@ -92,23 +95,45 @@ class PostgresLexicalIndex:
 
 
 class RetrievalService:
-    def __init__(self, owned_index: SearchIndex | None, external_providers: list[ExternalSearchProvider] | None = None, semantic_index: SearchIndex | None = None):
+    """Run independent retrieval paths concurrently with bounded failure isolation."""
+
+    def __init__(self, owned_index: SearchIndex | None, external_providers: list[ExternalSearchProvider] | None = None, semantic_index: SearchIndex | None = None, provider_timeout_seconds: float = 12.0):
         self.owned_index = owned_index
         self.external_providers = external_providers or []
         self.semantic_index = semantic_index
+        self.provider_timeout_seconds = max(0.1, provider_timeout_seconds)
+        self._last_failures = _search_failures
 
-    async def search(self, query: str, limit: int, language: str | None = None,
-                     include_owned: bool = True, include_external: bool = False) -> list[SearchResult]:
-        ranked_lists: list[list[SearchResult]] = []
+    @property
+    def last_failures(self) -> list[str]:
+        return self._last_failures.get()
+
+    async def search(self, query: str, limit: int, language: str | None = None, include_owned: bool = True, include_external: bool = False) -> list[SearchResult]:
+        tasks: list[tuple[str, object]] = []
         if include_owned and self.owned_index is not None:
-            ranked_lists.append(await self.owned_index.search(query, limit, language))
+            tasks.append(("oriom7_index", self.owned_index.search(query, limit, language)))
         if include_owned and self.semantic_index is not None:
-            ranked_lists.append(await self.semantic_index.search(query, limit, language))
+            tasks.append(("semantic_index", self.semantic_index.search(query, limit, language)))
         if include_external:
             for provider in self.external_providers:
-                ranked_lists.append(await provider.search(query, limit, language))
-
-        # Reciprocal-rank fusion sums each source's contribution for a canonical URL.
+                tasks.append((provider.name, provider.search(query, limit, language)))
+        self._last_failures.set([])
+        if not tasks:
+            return []
+        outcomes = await asyncio.gather(*[
+            asyncio.wait_for(coro, timeout=self.provider_timeout_seconds)
+            for _, coro in tasks
+        ], return_exceptions=True)
+        ranked_lists: list[list[SearchResult]] = []
+        for (name, _), outcome in zip(tasks, outcomes):
+            if isinstance(outcome, BaseException):
+                self._last_failures.set([*self._last_failures.get(), name])
+                logger.warning("search_source_failed", extra={
+                    "event": "search_source_failed", "source": name,
+                    "failure_type": type(outcome).__name__,
+                })
+                continue
+            ranked_lists.append(outcome)
         scores: dict[str, float] = {}
         representatives: dict[str, SearchResult] = {}
         for ranked in ranked_lists:
@@ -117,9 +142,18 @@ class RetrievalService:
                 scores[item.canonical_url] = scores.get(item.canonical_url, 0.0) + 1.0 / (60 + rank)
                 if item.canonical_url not in representatives:
                     representatives[item.canonical_url] = item
-        fused = [replace(item, score=scores[url]) for url, item in representatives.items()]
+        preferred_language = normalize_language_tag(language)
+        fused = []
+        for url, item in representatives.items():
+            score = scores[url]
+            # Language preference is a gentle tie-breaker, never a cross-language gate.
+            if preferred_language and item.language:
+                if item.language.lower() == preferred_language.lower():
+                    score *= 1.08
+                elif item.language.split("-", 1)[0].lower() == preferred_language.split("-", 1)[0].lower():
+                    score *= 1.04
+            fused.append(replace(item, score=score))
         return sorted(fused, key=lambda item: item.score, reverse=True)[:limit]
-
 
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -127,6 +161,11 @@ class SearchRequest(BaseModel):
     limit: int = Field(default=10, ge=1, le=50)
     language: str | None = Field(default=None, max_length=35)
     sources: list[str] = Field(default_factory=lambda: ["oriom7_index"], max_length=2)
+
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, value):
+        return normalize_language_tag(value)
 
     @field_validator("sources")
     @classmethod
@@ -149,9 +188,13 @@ async def search(
             "code": "search_index_not_configured",
             "message": "The ORIOM7 search index is not configured.",
         })
+    query_profile = profile_query(
+        payload.query, payload.language, getattr(request.app.state, "language_detector", None)
+    )
     try:
         results = await service.search(
-            payload.query, payload.limit, payload.language,
+            query_profile.normalized_query, payload.limit,
+            query_profile.requested_language or (query_profile.detected_language if (query_profile.language_confidence or 0) >= 0.70 else None),
             include_owned="oriom7_index" in payload.sources,
             include_external="external" in payload.sources,
         )
@@ -165,10 +208,20 @@ async def search(
         unavailable_sources.append("external")
     if "oriom7_index" in payload.sources and service.owned_index is None:
         unavailable_sources.append("oriom7_index")
+    failed_sources = list(service.last_failures)
     return {
-        "query": payload.query,
-        "status": "partial" if unavailable_sources else "completed",
+        "query": query_profile.normalized_query,
+        "language_profile": {
+            "requested_language": query_profile.requested_language,
+            "detected_script": query_profile.detected_script,
+            "script_distribution": query_profile.script_distribution,
+            "language_identified": query_profile.language_identified,
+            "detected_language": query_profile.detected_language,
+            "language_confidence": query_profile.language_confidence,
+        },
+        "status": "partial" if unavailable_sources or failed_sources else "completed",
         "unavailable_sources": unavailable_sources,
+        "failed_sources": failed_sources,
         "results": [
             {
                 "id": result.source_id,
@@ -188,6 +241,7 @@ async def search(
     }
 
 logger = logging.getLogger("oriom7.search")
+_search_failures: ContextVar[list[str]] = ContextVar("oriom7_search_failures", default=[])
 
 
 class ExternalSearchUnavailable(Exception):

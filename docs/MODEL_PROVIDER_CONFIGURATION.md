@@ -71,3 +71,28 @@ PYTHONPATH=. pytest -q
 ```
 
 Tests use fake providers; they do not require paid provider credentials or make external API calls.
+
+
+## Additional OpenAI-compatible providers
+
+The adapter registry now supports opt-in compatible endpoints for Mistral, Groq, Together AI, Fireworks AI, OpenRouter, Perplexity, NVIDIA NIM and local Ollama. These services are not automatically activated: add provider IDs to `ORIOM7_COMPATIBLE_PROVIDERS`, then configure an explicit model ID and credentials. Ollama is treated as a local endpoint and does not require an API key.
+
+Example:
+
+```env
+ORIOM7_COMPATIBLE_PROVIDERS=groq,together,openrouter,ollama
+ORIOM7_GROQ_API_KEY=
+ORIOM7_GROQ_MODEL=
+ORIOM7_TOGETHER_API_KEY=
+ORIOM7_TOGETHER_MODEL=
+ORIOM7_OPENROUTER_API_KEY=
+ORIOM7_OPENROUTER_MODEL=
+ORIOM7_OLLAMA_MODEL=
+ORIOM7_OLLAMA_BASE_URL=http://localhost:11434/v1
+```
+
+For each provider, the optional variables are `ORIOM7_<PROVIDER>_BASE_URL`, `ORIOM7_<PROVIDER>_INPUT_USD_PER_MILLION` and `ORIOM7_<PROVIDER>_OUTPUT_USD_PER_MILLION`. These providers use a dedicated OpenAI Chat Completions-compatible adapter, while OpenAI and DeepSeek retain the Responses API adapter. Provider-specific extensions (for example tool calling, multimodal payloads and provider metadata) are not assumed to be portable. The configured model ID is never guessed.
+
+## Providers not yet integrated
+
+Anthropic Claude, Google Gemini, Amazon Bedrock, Azure AI Foundry, Hugging Face Inference, and other non-compatible APIs require dedicated provider adapters, authentication handling and provider-specific response normalization. Listing a vendor in a roadmap is not evidence of an implemented or connected integration. No API credentials are supplied or activated by this repository change.

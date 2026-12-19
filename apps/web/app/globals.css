@@ -295,3 +295,41 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .agent-history ul { list-style: none; padding: 0; display: grid; gap: 8px; }
 .agent-history li { display: grid; gap: 4px; border-bottom: 1px solid var(--border); padding: 9px 0; }
 .agent-history li button { justify-self: start; text-align: left; color: var(--accent); background: transparent; border: 0; padding: 5px 0; font: inherit; font-weight: 700; cursor: pointer; }
+
+
+/* ORIOM7 primary search-engine entry experience */
+.search-home { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding-bottom: 50px; }
+.search-header nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 18px; }
+.search-header nav a { color: var(--accent); font-weight: 650; text-underline-offset: 4px; }
+.search-hero { max-width: 850px; margin: clamp(48px, 10vh, 110px) auto 44px; text-align: center; }
+.search-hero h1 { font-size: clamp(2.3rem, 6vw, 4.5rem); letter-spacing: -.045em; margin: 12px 0; }
+.search-subtitle { color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); }
+.search-box { margin: 30px auto 0; max-width: 780px; padding: 15px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 12px 36px #0000000b; text-align: left; }
+.search-box textarea { display: block; width: 100%; min-height: 82px; resize: vertical; border: 0; outline-offset: 3px; background: transparent; color: var(--text); padding: 12px; font-size: 1.1rem; }
+.search-box-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border); padding: 12px 4px 0; }
+.search-status { min-height: 28px; }
+.suggestion-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 20px; }
+.suggestion-list button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 99px; padding: 8px 13px; min-height: 40px; cursor: pointer; }
+.search-output { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 22px; align-items: start; }
+.search-answer, .search-results-list { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 15px; padding: clamp(18px, 3vw, 26px); }
+.search-answer { position: sticky; top: 16px; }
+.search-answer h2, .search-results-list h2 { margin-bottom: 14px; }
+.search-result { padding: 16px 0; border-top: 1px solid var(--border); }
+.search-result h3 { margin: 5px 0; font-size: 1.08rem; line-height: 1.35; }
+.search-result h3 a { color: var(--accent); }
+.search-result p { margin: 7px 0; }
+.result-meta, .result-url { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.search-footer { text-align: center; color: var(--muted); padding: 38px 0 12px; font-size: .88rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 760px) { .search-output { grid-template-columns: 1fr; } .search-answer { position: static; } .search-header { flex-wrap: wrap; padding: 12px 0; } .search-header nav { margin-left: 0; width: 100%; } }
+
+
+/* Voice-first and spoken-response search controls */
+.search-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+.search-actions button { min-height: 48px; }
+.search-answer > .secondary-button { margin-top: 16px; }
+@media (max-width: 520px) { .search-actions { width: 100%; } .search-actions button { flex: 1 1 100%; } }
+
+.speech-language-label { display: grid; gap: 3px; align-content: center; color: var(--muted); font-size: .78rem; text-align: left; }
+.speech-language-label input { min-height: 42px; width: 135px; max-width: 100%; padding: 7px 9px; border: 1px solid #777; border-radius: 8px; background: var(--surface); color: var(--text); }
+@media (max-width: 520px) { .speech-language-label { flex: 1 1 100%; } .speech-language-label input { width: 100%; } }

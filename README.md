@@ -83,3 +83,29 @@ The `/research/review` workspace lets explicitly authorised human reviewers insp
 ## Autonomous research agents
 
 ORIOM7 now queues user-initiated research for a separate PostgreSQL-backed worker. It uses specialist planning, evidence-retrieval and synthesis stages, stores run history, retries bounded failures and supports opt-in recurring schedules. Candidate graph assertions still require human review. Apply migration 010 and run `python worker.py` alongside the API. See [Autonomous Research Agents](docs/AUTONOMOUS_RESEARCH_AGENTS.md).
+
+
+## Prompt Intelligence
+
+ORIOM7 is expanding to include a proprietary, model-independent prompt engineering and intelligence layer for prompt discovery, creation, optimisation, cross-model evaluation, versioning, governance and deployment. This is a documented architecture foundation; implementation is phased and must follow the existing security, tenancy, evidence and accessibility principles.
+
+- [Prompt Intelligence Platform](docs/PROMPT_INTELLIGENCE_PLATFORM.md)
+- [Competitive Research Framework](docs/PROMPT_INTELLIGENCE_COMPETITIVE_RESEARCH.md)
+- [Implementation Roadmap](docs/PROMPT_INTELLIGENCE_IMPLEMENTATION_ROADMAP.md)
+
+
+## Full-stack search engine audit
+
+The primary homepage now provides a search-first experience backed by the existing search and grounded assistant endpoints. The complete architecture inventory, frontend/middle-end/backend breakdown, wireframe blueprint, gaps and phased implementation backlog are documented in [ORIOM7 Full-Stack Search Engine Audit](docs/ORIOM7_FULL_STACK_SEARCH_ENGINE_AUDIT.md).
+
+Accessibility preferences remain available at `/settings`; the research workspace remains available at `/research`.
+
+
+## Universal integration and agent architecture
+
+See [`docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md`](docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md) for the model, modality, connector, MCP, plugin, agent, industry-specialist, automation, governance and developer-platform architecture. The capability inventory is exposed at `GET /v1/capabilities`.
+
+
+## Global multilingual and literacy-inclusive search
+
+ORIOM7's global language and inclusion programme is specified in [Global Multilingual Search and Accessibility](docs/ORIOM7_GLOBAL_MULTILINGUAL_SEARCH_AND_ACCESSIBILITY.md). The API includes Unicode-normalized query profiling, explicit language-tag validation and writing-system evidence in search responses. It also supports an optional operator-supplied local fastText language-identification model, reporting predicted language and confidence without silently filtering cross-language results. Translation, speech, visual search, cross-language quality evaluation and per-language benchmarks remain separate implementation work. Worldwide coverage is a target, not a current support claim.

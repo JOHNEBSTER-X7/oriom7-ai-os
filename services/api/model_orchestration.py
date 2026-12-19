@@ -119,7 +119,73 @@ def _rate(env_name: str) -> float | None:
         return None
 
 
+class ChatCompletionsAPIProvider(ResponsesAPIProvider):
+    """Adapter for providers exposing the OpenAI Chat Completions contract."""
+
+    async def generate(self, prompt: str, instructions: str, max_output_tokens: int) -> ModelResult:
+        try:
+            async with httpx.AsyncClient(timeout=45.0) as client:
+                response = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+                    json={"model": self.model,
+                          "messages": [{"role": "system", "content": instructions},
+                                       {"role": "user", "content": prompt}],
+                          "max_tokens": max_output_tokens, "stream": False},
+                )
+            response.raise_for_status()
+            data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ProviderUnavailable(self.name) from exc
+
+        choices = data.get("choices") or []
+        message = choices[0].get("message", {}) if choices else {}
+        answer = message.get("content") if isinstance(message, dict) else None
+        if isinstance(answer, list):
+            answer = "".join(part.get("text", "") for part in answer if isinstance(part, dict))
+        if not isinstance(answer, str) or not answer.strip():
+            raise ProviderUnavailable(self.name)
+        usage = data.get("usage") or {}
+        input_tokens, output_tokens = usage.get("prompt_tokens"), usage.get("completion_tokens")
+        total_tokens = usage.get("total_tokens")
+        cost = None
+        if isinstance(input_tokens, int) and isinstance(output_tokens, int) and self.input_rate is not None and self.output_rate is not None:
+            cost = (input_tokens * self.input_rate + output_tokens * self.output_rate) / 1_000_000
+        return ModelResult(
+            self.name, str(data.get("model") or self.model), answer.strip(),
+            input_tokens if isinstance(input_tokens, int) else None,
+            output_tokens if isinstance(output_tokens, int) else None,
+            total_tokens if isinstance(total_tokens, int) else None,
+            cost, data.get("id"),
+        )
+
+
+# OpenAI-compatible hosted and local inference endpoints. Provider-specific
+# APIs (for example Anthropic Messages and Gemini generateContent) require
+# dedicated adapters and are intentionally not treated as compatible here.
+COMPATIBLE_PROVIDER_DEFAULTS: dict[str, str] = {
+    "mistral": "https://api.mistral.ai/v1",
+    "groq": "https://api.groq.com/openai/v1",
+    "together": "https://api.together.xyz/v1",
+    "fireworks": "https://api.fireworks.ai/inference/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+    "perplexity": "https://api.perplexity.ai",
+    "nvidia": "https://integrate.api.nvidia.com/v1",
+    "ollama": "http://localhost:11434/v1",
+}
+
+
+def _provider_env_name(provider: str, suffix: str) -> str:
+    return f"ORIOM7_{provider.upper()}_{suffix}"
+
+
 def build_orchestrator_from_env() -> ModelOrchestrator:
+    """Register explicitly configured providers without assuming model IDs.
+
+    OpenAI and DeepSeek retain their established environment variable names.
+    Additional compatible providers are opt-in via ORIOM7_COMPATIBLE_PROVIDERS
+    and each requires a key (except local Ollama) plus an explicit model ID.
+    """
     configs: dict[str, dict[str, Any]] = {
         "openai": {"key": os.getenv("OPENAI_API_KEY"), "model": os.getenv("ORIOM7_OPENAI_MODEL"),
                    "url": os.getenv("ORIOM7_OPENAI_BASE_URL", "https://api.openai.com/v1"),
@@ -128,11 +194,25 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
                      "url": os.getenv("ORIOM7_DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
                      "in": _rate("ORIOM7_DEEPSEEK_INPUT_USD_PER_MILLION"), "out": _rate("ORIOM7_DEEPSEEK_OUTPUT_USD_PER_MILLION")},
     }
+    enabled = [item.strip().lower() for item in os.getenv("ORIOM7_COMPATIBLE_PROVIDERS", "").split(",") if item.strip()]
+    for name in enabled:
+        if name not in COMPATIBLE_PROVIDER_DEFAULTS:
+            logger.warning("unknown_compatible_provider", extra={"provider": name})
+            continue
+        configs[name] = {
+            "key": os.getenv(_provider_env_name(name, "API_KEY")) or ("local" if name == "ollama" else None),
+            "model": os.getenv(_provider_env_name(name, "MODEL")),
+            "url": os.getenv(_provider_env_name(name, "BASE_URL"), COMPATIBLE_PROVIDER_DEFAULTS[name]),
+            "in": _rate(_provider_env_name(name, "INPUT_USD_PER_MILLION")),
+            "out": _rate(_provider_env_name(name, "OUTPUT_USD_PER_MILLION")),
+        }
+
     preferred = [os.getenv("ORIOM7_MODEL_PRIMARY", "openai").lower(),
-                 os.getenv("ORIOM7_MODEL_FALLBACK", "deepseek").lower(), "openai", "deepseek"]
-    providers = []
+                 os.getenv("ORIOM7_MODEL_FALLBACK", "deepseek").lower(), "openai", "deepseek", *enabled]
+    providers: list[ModelProvider] = []
     for name in dict.fromkeys(preferred):
         cfg = configs.get(name)
         if cfg and cfg["key"] and cfg["model"]:
-            providers.append(ResponsesAPIProvider(name, cfg["url"], cfg["key"], cfg["model"], cfg["in"], cfg["out"]))
+            adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider
+            providers.append(adapter(name, cfg["url"], cfg["key"], cfg["model"], cfg["in"], cfg["out"]))
     return ModelOrchestrator(providers)
