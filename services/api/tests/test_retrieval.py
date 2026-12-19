@@ -133,3 +133,26 @@ def test_retrieval_times_out_slow_provider_without_losing_other_results():
     )
     assert [result.source_id for result in results] == ["doc-1"]
     assert service.last_failures == ["external-slow"]
+
+
+class FakeSearchLanguageDetector:
+    def detect(self, text):
+        return ("sw", 0.91)
+
+
+def test_search_endpoint_reports_optional_language_prediction():
+    app = FastAPI()
+    app.include_router(router)
+    app.state.retrieval_service = RetrievalService(FakeIndex([]))
+    app.state.language_detector = FakeSearchLanguageDetector()
+
+    @app.middleware("http")
+    async def test_identity(request, call_next):
+        request.state.user_id = "alice"
+        return await call_next(request)
+
+    response = TestClient(app).post("/v1/search", json={"query": "Habari za asubuhi"})
+    assert response.status_code == 200
+    profile = response.json()["language_profile"]
+    assert profile["detected_language"] == "sw"
+    assert profile["language_confidence"] == 0.91
