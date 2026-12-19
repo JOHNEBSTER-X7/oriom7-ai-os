@@ -156,3 +156,24 @@ def test_search_endpoint_reports_optional_language_prediction():
     profile = response.json()["language_profile"]
     assert profile["detected_language"] == "sw"
     assert profile["language_confidence"] == 0.91
+
+
+def test_language_preference_boosts_matching_language_without_excluding_other_languages():
+    english = item("en", "https://example.org/en")
+    english = __import__("dataclasses").replace(english, language="en")
+    swahili = item("sw", "https://example.org/sw")
+    swahili = __import__("dataclasses").replace(swahili, language="sw")
+    service = RetrievalService(FakeIndex([english, swahili]))
+    results = __import__("asyncio").run(service.search("habari", 10, language="sw"))
+    assert {result.source_id for result in results} == {"en", "sw"}
+    assert results[0].source_id == "sw"
+
+
+def test_language_preference_does_not_filter_different_languages_when_scores_differ():
+    english = item("en", "https://example.org/en", score=3.0)
+    english = __import__("dataclasses").replace(english, language="en")
+    swahili = item("sw", "https://example.org/sw", score=1.0)
+    swahili = __import__("dataclasses").replace(swahili, language="sw")
+    service = RetrievalService(FakeIndex([english, swahili]))
+    results = __import__("asyncio").run(service.search("habari", 10, language="sw"))
+    assert {result.source_id for result in results} == {"en", "sw"}
