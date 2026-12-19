@@ -92,3 +92,8 @@ Provide API gateway, typed SDKs, webhooks, connector/agent/plugin developer port
 
 ## 11. Definition of done
 A capability is complete only when it has: implementation, manifest/schema, secrets and permission model, unit/contract/integration tests, failure and timeout handling, observability, documentation, security review, evaluation criteria and a verified deployment/configuration state. A roadmap label is never a live integration claim.
+## 12. Multilingual retrieval evaluation
+
+A deterministic benchmark smoke suite lives at `services/api/tests/test_multilingual_retrieval_benchmark.py`. It covers language-tagged fixtures for English, Spanish, French, Arabic, Hindi, Swahili and Chinese, and checks Recall@k, reciprocal rank (MRR), nDCG@k and cross-language result retention.
+
+This suite verifies metric implementations and retrieval plumbing only. Its synthetic fixtures do not establish real-world relevance quality, language parity or production coverage. Before tuning query translation, expansion, embeddings or reranking, build a human-labelled corpus with native-speaker review, query intents, graded relevance, script/locale variants and train/validation separation. Report per-language and macro-averaged metrics, plus confidence intervals where corpus size permits.
