@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type Result = {
@@ -8,7 +8,20 @@ type Result = {
   source_type: string; retrieved_at: string; published_at?: string | null;
 };
 type Citation = { id: string; title: string; url: string };
-type SearchPayload = { results?: Result[]; status?: string; unavailable_sources?: string[]; failed_sources?: string[] };
+type SearchPayload = {
+  results?: Result[]; status?: string; unavailable_sources?: string[]; failed_sources?: string[];
+  language_profile?: { requested_language?: string | null; detected_language?: string | null };
+};
+type SpeechRecognitionLike = {
+  lang: string; interimResults: boolean; maxAlternatives: number;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null; onend: (() => void) | null;
+  start: () => void; stop: () => void;
+};
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+};
 type AssistantPayload = { output_text?: string; grounding?: { citations?: Citation[] } };
 
 async function request<T>(path: string, body: unknown): Promise<T> {
@@ -39,6 +52,55 @@ export default function SearchHome() {
   const [citations, setCitations] = useState<Citation[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Search the web and ORIOM7's indexed knowledge.");
+  const [listening, setListening] = useState(false);
+  const [answerLanguage, setAnswerLanguage] = useState("en-US");
+  const recognition = useRef<SpeechRecognitionLike | null>(null);
+
+  function startVoiceSearch() {
+    const browser = window as SpeechWindow;
+    const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition;
+    if (!Recognition) {
+      setStatus("Voice input is not available in this browser. You can still type or use your device's dictation feature.");
+      return;
+    }
+    const session = new Recognition();
+    recognition.current = session;
+    session.lang = navigator.language || "en-US";
+    session.interimResults = false;
+    session.maxAlternatives = 1;
+    session.onresult = event => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setQuery(transcript);
+        setStatus("Voice query captured. Starting search…");
+        void search(undefined, transcript);
+      }
+    };
+    session.onerror = () => {
+      setListening(false);
+      setStatus("Voice input could not be completed. Please try again or type your search.");
+    };
+    session.onend = () => setListening(false);
+    setListening(true);
+    setStatus("Listening… speak your search naturally.");
+    session.start();
+  }
+
+  function stopVoiceSearch() {
+    recognition.current?.stop();
+    setListening(false);
+  }
+
+  function speakAnswer() {
+    if (!answer || !("speechSynthesis" in window)) {
+      setStatus("Spoken playback is not available in this browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(answer);
+    utterance.lang = answerLanguage;
+    window.speechSynthesis.speak(utterance);
+  }
 
   async function search(event?: FormEvent, suggested?: string) {
     event?.preventDefault();
@@ -50,7 +112,7 @@ export default function SearchHome() {
       const found = await request<SearchPayload>("/api/research/search", {
         query: clean, sources: ["oriom7_index", "external"], limit: 10,
       });
-      setResults(found.results || []);
+      setResults(found.results || []);\n      setAnswerLanguage(found.language_profile?.detected_language || found.language_profile?.requested_language || navigator.language || "en-US");
       const unavailable = found.unavailable_sources || [];
       const failed = found.failed_sources || [];
       setStatus(unavailable.length || failed.length
@@ -95,9 +157,15 @@ export default function SearchHome() {
               placeholder="What would you like to know?" rows={2} maxLength={2000} />
             <div className="search-box-footer">
               <span className="muted">Web search + AI research</span>
-              <button className="primary-button" type="submit" disabled={busy || !query.trim()}>
-                {busy ? "Searching…" : "Search ORIOM7"}
-              </button>
+              <div className="search-actions">
+                <button type="button" className="secondary-button" onClick={listening ? stopVoiceSearch : startVoiceSearch}
+                  aria-pressed={listening} disabled={busy}>
+                  {listening ? "Stop listening" : "Speak search"}
+                </button>
+                <button className="primary-button" type="submit" disabled={busy || !query.trim()}>
+                  {busy ? "Searching…" : "Search ORIOM7"}
+                </button>
+              </div>
             </div>
           </form>
           <p className="status search-status" role="status" aria-live="polite">{status}</p>
@@ -110,7 +178,7 @@ export default function SearchHome() {
           {answer && <article className="search-answer">
             <p className="eyebrow">ORIOM7 AI RESPONSE</p>
             <h2>Answer</h2>
-            <div className="research-answer">{answer}</div>
+            <div className="research-answer">{answer}</div>\n            <button type="button" className="secondary-button" onClick={speakAnswer}>Read answer aloud</button>
             {citations.length > 0 && <div className="citation-list"><h3>Evidence references</h3>
               {citations.map(c => <a key={c.id} href={c.url} target="_blank" rel="noreferrer"><strong>[{c.id}]</strong> {c.title}</a>)}
             </div>}
