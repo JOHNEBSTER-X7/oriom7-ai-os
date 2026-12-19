@@ -101,9 +101,13 @@ def main() -> None:
     parser.add_argument("dataset", help="Human-labelled JSONL dataset")
     parser.add_argument("--split", choices=("train", "validation", "test"), default="test")
     parser.add_argument("--k", type=int, default=10)
+    parser.add_argument("--runs-file", help="JSONL export of ORIOM7 search results keyed by query_id")
     args = parser.parse_args()
-    print(json.dumps(evaluate(load_cases(args.dataset, args.split), args.k),
-                     indent=2, ensure_ascii=False))
+    cases = load_cases(args.dataset, args.split)
+    if args.runs_file:
+        from evaluation.search_run_adapter import attach_search_runs, load_search_runs
+        cases = attach_search_runs(cases, load_search_runs(args.runs_file))
+    print(json.dumps(evaluate(cases, args.k), indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
