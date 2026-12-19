@@ -100,3 +100,26 @@ semantic retrieval remains possible. Very short text and code-switched text can 
 ambiguous; confidence must be evaluated against representative local-language data.
 Without a configured model, the API reports writing-system evidence only and does not
 pretend to identify a language.
+
+
+## Cross-language retrieval implementation
+
+The current hybrid retrieval service combines PostgreSQL lexical results and optional
+pgvector semantic results with reciprocal-rank fusion. Semantic search does not apply
+a language restriction by default. The lexical index now follows the same policy:
+language filtering is opt-in through `ORIOM7_LEXICAL_LANGUAGE_FILTER=true`, and
+semantic filtering remains opt-in through `ORIOM7_SEMANTIC_LANGUAGE_FILTER=true`.
+Keep both false for cross-language discovery.
+
+When an explicit or high-confidence detected language is available, retrieval applies
+a small ranking preference to documents in that language (and a smaller preference to
+the same base language with a different region tag). This is a tie-breaker, not an
+exclusion rule. A query in one language can therefore still return useful material
+indexed in another language. The source language remains visible in result metadata.
+
+This is not query translation or a guarantee of cross-lingual relevance. Dense retrieval
+depends on the configured embedding model actually supporting the languages involved.
+The current pgvector schema uses 1536 dimensions, so the configured embedding model must
+produce exactly that dimension. Before public language-support claims, build a reviewed
+query-document benchmark for each language pair, measure recall and ranking quality,
+and assess dialect, code-switching, spelling, transliteration and local-name coverage.
