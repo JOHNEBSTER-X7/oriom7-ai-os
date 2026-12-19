@@ -92,3 +92,10 @@ ORIOM7 is expanding to include a proprietary, model-independent prompt engineeri
 - [Prompt Intelligence Platform](docs/PROMPT_INTELLIGENCE_PLATFORM.md)
 - [Competitive Research Framework](docs/PROMPT_INTELLIGENCE_COMPETITIVE_RESEARCH.md)
 - [Implementation Roadmap](docs/PROMPT_INTELLIGENCE_IMPLEMENTATION_ROADMAP.md)
+
+
+## Full-stack search engine audit
+
+The primary homepage now provides a search-first experience backed by the existing search and grounded assistant endpoints. The complete architecture inventory, frontend/middle-end/backend breakdown, wireframe blueprint, gaps and phased implementation backlog are documented in [ORIOM7 Full-Stack Search Engine Audit](docs/ORIOM7_FULL_STACK_SEARCH_ENGINE_AUDIT.md).
+
+Accessibility preferences remain available at `/settings`; the research workspace remains available at `/research`.
