@@ -97,3 +97,23 @@ A capability is complete only when it has: implementation, manifest/schema, secr
 A deterministic benchmark smoke suite lives at `services/api/tests/test_multilingual_retrieval_benchmark.py`. It covers language-tagged fixtures for English, Spanish, French, Arabic, Hindi, Swahili and Chinese, and checks Recall@k, reciprocal rank (MRR), nDCG@k and cross-language result retention.
 
 This suite verifies metric implementations and retrieval plumbing only. Its synthetic fixtures do not establish real-world relevance quality, language parity or production coverage. Before tuning query translation, expansion, embeddings or reranking, build a human-labelled corpus with native-speaker review, query intents, graded relevance, script/locale variants and train/validation separation. Report per-language and macro-averaged metrics, plus confidence intervals where corpus size permits.
+### Human-labelled relevance corpus and evaluator
+
+The evaluator at `services/api/evaluation/multilingual_relevance.py` accepts UTF-8 JSONL with one query per record:
+
+```json
+{"query_id":"q-001","language":"en","split":"test","relevant":{"doc-17":3,"doc-22":1},"ranked":["doc-17","doc-04","doc-22"]}
+```
+
+- `language`: BCP 47-style language tag, preferably including region/script where useful.
+- `split`: `train`, `validation` or `test`; query IDs must be unique across the file.
+- `relevant`: human-assigned graded relevance from 0 (not relevant) to 3 (highly relevant).
+- `ranked`: unique document IDs in the system's returned order.
+
+Run from `services/api` with `PYTHONPATH=.`:
+
+```bash
+python -m evaluation.multilingual_relevance path/to/labels.jsonl --split test --k 10
+```
+
+The report includes per-language Recall@k, MRR and graded nDCG@k plus an unweighted macro-average across represented languages. Dataset owners should record annotator instructions, native-speaker review, adjudication, query provenance and document snapshot/version. Keep query and near-duplicate leakage out of the held-out test split. Do not publish language quality claims from synthetic fixtures or a small convenience sample.
