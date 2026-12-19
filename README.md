@@ -83,3 +83,12 @@ The `/research/review` workspace lets explicitly authorised human reviewers insp
 ## Autonomous research agents
 
 ORIOM7 now queues user-initiated research for a separate PostgreSQL-backed worker. It uses specialist planning, evidence-retrieval and synthesis stages, stores run history, retries bounded failures and supports opt-in recurring schedules. Candidate graph assertions still require human review. Apply migration 010 and run `python worker.py` alongside the API. See [Autonomous Research Agents](docs/AUTONOMOUS_RESEARCH_AGENTS.md).
+
+
+## Prompt Intelligence
+
+ORIOM7 is expanding to include a proprietary, model-independent prompt engineering and intelligence layer for prompt discovery, creation, optimisation, cross-model evaluation, versioning, governance and deployment. This is a documented architecture foundation; implementation is phased and must follow the existing security, tenancy, evidence and accessibility principles.
+
+- [Prompt Intelligence Platform](docs/PROMPT_INTELLIGENCE_PLATFORM.md)
+- [Competitive Research Framework](docs/PROMPT_INTELLIGENCE_COMPETITIVE_RESEARCH.md)
+- [Implementation Roadmap](docs/PROMPT_INTELLIGENCE_IMPLEMENTATION_ROADMAP.md)
