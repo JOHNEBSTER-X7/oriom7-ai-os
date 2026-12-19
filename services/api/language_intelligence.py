@@ -101,7 +101,7 @@ def _script_for(character: str) -> str | None:
     return None
 
 
-def profile_query(query: str, requested_language: str | None = None) -> QueryLanguageProfile:
+def profile_query(query: str, requested_language: str | None = None, detector: LanguageDetector | None = None) -> QueryLanguageProfile:
     """Normalize Unicode and report script evidence without fabricating a language."""
     normalized = unicodedata.normalize("NFKC", query).strip()
     language = normalize_language_tag(requested_language)
@@ -114,10 +114,18 @@ def profile_query(query: str, requested_language: str | None = None) -> QueryLan
     else:
         detected = "mixed"
     distribution = {key: round(value / total, 4) for key, value in sorted(counts.items())} if total else {}
+    detected_language = None
+    confidence = None
+    if language is None and detector is not None:
+        prediction = detector.detect(normalized)
+        if prediction is not None:
+            detected_language, confidence = prediction
     return QueryLanguageProfile(
         normalized_query=normalized,
         requested_language=language,
         detected_script=detected,
         script_distribution=distribution,
-        language_identified=language is not None,
+        language_identified=language is not None or detected_language is not None,
+        detected_language=language or detected_language,
+        language_confidence=1.0 if language is not None else confidence,
     )
