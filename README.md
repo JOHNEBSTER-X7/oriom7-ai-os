@@ -99,3 +99,8 @@ ORIOM7 is expanding to include a proprietary, model-independent prompt engineeri
 The primary homepage now provides a search-first experience backed by the existing search and grounded assistant endpoints. The complete architecture inventory, frontend/middle-end/backend breakdown, wireframe blueprint, gaps and phased implementation backlog are documented in [ORIOM7 Full-Stack Search Engine Audit](docs/ORIOM7_FULL_STACK_SEARCH_ENGINE_AUDIT.md).
 
 Accessibility preferences remain available at `/settings`; the research workspace remains available at `/research`.
+
+
+## Universal integration and agent architecture
+
+See [`docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md`](docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md) for the model, modality, connector, MCP, plugin, agent, industry-specialist, automation, governance and developer-platform architecture. The capability inventory is exposed at `GET /v1/capabilities`.
