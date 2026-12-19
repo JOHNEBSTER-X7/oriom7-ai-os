@@ -1,0 +1,83 @@
+# ORIOM7 Global Multilingual Search and Universal Access
+
+## Product commitment
+
+ORIOM7 is designed to make useful information discoverable across languages, countries,
+scripts, literacy levels, devices and connectivity conditions. Universal access is a
+core product requirement, not a translation feature added at the end.
+
+## What ORIOM7 must build and own
+
+1. **Multilingual query intelligence:** language identification, script detection,
+   Unicode normalization, spelling and transliteration support, dialect-aware parsing,
+   multilingual query expansion and cross-lingual intent representation.
+2. **Cross-lingual retrieval:** retrieve relevant documents even when the query and
+   document use different languages; combine lexical, dense-vector, entity and graph
+   retrieval without discarding original-language evidence.
+3. **Proprietary ranking:** train and evaluate ranking models using relevance,
+   freshness, authority, locality, diversity, source quality and user intent signals.
+4. **Global knowledge graph:** multilingual entities, aliases, local names, geographic
+   context, temporal facts and evidence provenance.
+5. **Accessible interaction:** speech input/output, visual search, icon-led navigation,
+   read-aloud, plain-language explanations, guided questions and low-bandwidth modes.
+6. **Independent model capability:** build owned models and specialist components over
+   time while supporting external providers through replaceable adapters.
+
+## Literacy-inclusive search journeys
+
+- **Speak:** user asks a question in a supported spoken language.
+- **Show:** user submits a photo, screenshot, object or document.
+- **Point and choose:** user navigates categories with clear icons and audio labels.
+- **Listen:** answers can be read aloud at adjustable speed.
+- **Understand:** responses can be simplified, translated or expanded on request.
+- **Act:** where appropriate, the user can follow a verified link or an approved workflow.
+
+Low-literacy support must not assume that a user cannot read, and must never expose a
+user to infantilizing or stigmatizing interfaces. Let people choose their interaction
+mode. Provide confirmation before consequential actions.
+
+## Language coverage model
+
+A language is not simply marked "supported" because its script can be detected. ORIOM7
+must maintain a language capability matrix across:
+- search query understanding;
+- lexical indexing and stemming/tokenization;
+- semantic retrieval and reranking;
+- translation and transliteration;
+- speech recognition and speech synthesis;
+- OCR and visual text understanding;
+- answer generation and factuality;
+- accessibility and interface localization.
+
+Track dialect, region, script variants, code-switching, low-resource status, benchmark
+coverage and known limitations. Publish support tiers only after evaluation.
+
+## Proprietary data and model flywheel
+
+Use lawfully acquired, rights-aware and provenance-tracked sources. Collect opt-in,
+privacy-preserving relevance feedback. Build curated multilingual evaluation sets with
+native-speaker review. Use hard negatives, query-document relevance judgements and
+cross-language pairs to improve retrieval and ranking. Keep personal data out of
+training unless a valid legal basis and appropriate consent or other authorization exist.
+
+## Competitive differentiation
+
+ORIOM7 should compete on:
+- cross-language discovery rather than merely translating a query;
+- source-grounded answers with visible provenance;
+- local and regional knowledge, including underrepresented languages;
+- voice, image and icon-first access for people who cannot or prefer not to type;
+- transparent ranking controls and source diversity;
+- a modular model ecosystem with a proprietary search and knowledge core.
+
+Do not claim "all languages" or "every country" as a current capability. Treat worldwide
+coverage as a measurable programme, with language-by-language and country-by-country
+quality gates. Script detection is not language identification, and language coverage
+must be demonstrated by task-specific evaluation.
+
+## Current implementation increment
+
+The API now has a language-neutral query profile primitive that performs Unicode NFKC
+normalization, validates explicit BCP 47-style language tags and reports writing-system
+evidence without guessing a language from a shared script. This is a foundation only:
+it does not translate, identify every language, or prove multilingual retrieval quality.
