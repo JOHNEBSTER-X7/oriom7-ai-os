@@ -5,12 +5,12 @@ guessing a language from a writing system where several languages share a script
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
-import os
+from collections import Counter
 from pathlib import Path
 from typing import Protocol
-from collections import Counter
 from dataclasses import dataclass
 
 _LANGUAGE_TAG = re.compile(r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")
@@ -37,7 +37,7 @@ class QueryLanguageProfile:
     normalized_query: str
     requested_language: str | None
     detected_script: str
-    script_distribution: dict[str, int]
+    script_distribution: dict[str, float]
     language_identified: bool
     detected_language: str | None = None
     language_confidence: float | None = None
@@ -64,7 +64,7 @@ class FastTextLanguageDetector:
         sample = " ".join(text.split())
         if len(sample) < 3:
             return None
-        labels, probabilities = self.model.predict(sample.replace("\\n", " "), k=1)
+        labels, probabilities = self.model.predict(sample.replace("\n", " "), k=1)
         if not labels or not probabilities:
             return None
         label = labels[0].removeprefix("__label__")
