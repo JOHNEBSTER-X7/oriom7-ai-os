@@ -7,6 +7,7 @@
 - `POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-discovery`
 - `POST /v1/technology-intelligence/organisations/{org_id}/institution-network-discovery`
 - `POST /v1/technology-intelligence/organisations/{org_id}/research-consortium-discovery`
+- `POST /v1/technology-intelligence/organisations/{org_id}/company-registry-discovery`
 
 Example request:
 
@@ -108,3 +109,24 @@ Example request:
 CORDIS describes EURIO as a linked-data knowledge graph for EU-funded research projects, participating organisations and project relationships. Its public SPARQL endpoint was displaying a maintenance notice during implementation, so live availability and the adapter's response shape have not been validated. The provider is therefore marked operational-status-unverified rather than live-tested. The separate CORDIS Data Extraction Tool API requires registration and an API key; this implementation does not use that authenticated API.
 
 Project participation is evidence of a recorded consortium relationship, not proof that an organisation is a spinout, remains active, is seeking investment, owns project IP, or is open to a new partnership. Verify legal identity, current status, rights ownership and commercialisation authority independently. No spinout registry, live licensing inventory or corporate R&D opportunity feed is claimed.
+
+
+## UK company registry discovery
+
+The company-registry endpoint searches the official Companies House advanced company search API:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/company-registry-discovery`
+- Searches company names and returns registry-reported company number, status, type, incorporation date, registered office address, SIC codes and filing links where available.
+- Configure `COMPANIES_HOUSE_API_KEY` as a server environment variable. The key is never accepted in the request body or persisted in query parameters.
+- Query metadata and result counts are recorded in the existing tenant-scoped public-data query ledger.
+
+Example request:
+
+```json
+{
+  "company_query": "university spinout battery",
+  "limit": 25
+}
+```
+
+A Companies House match is only a UK registry identity candidate. It does not establish a university spinout relationship, beneficial ownership, current trading activity, IP ownership, investment readiness or licensing rights. A defensible spinout match needs corroboration from the university/institution, company filings and relevant rights holders. No automatic matching between OpenAlex institutions, CORDIS participants and Companies House companies is claimed.
