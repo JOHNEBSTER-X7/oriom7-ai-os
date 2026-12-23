@@ -251,5 +251,27 @@
       "No subscription renewal/cancellation lifecycle",
       "No refund/dispute/tax handling"
     ]
+  },
+  "enterprise": {
+    "status": "implemented_unvalidated",
+    "migration": "services/api/migrations/016_enterprise_workspaces.sql",
+    "routes": [
+      "GET /v1/enterprise/plans",
+      "POST /v1/enterprise/organisations",
+      "GET /v1/enterprise/organisations",
+      "GET /v1/enterprise/organisations/{org_id}/members",
+      "POST /v1/enterprise/organisations/{org_id}/members",
+      "POST /v1/enterprise/organisations/{org_id}/api-keys",
+      "GET /v1/enterprise/organisations/{org_id}/api-keys",
+      "DELETE /v1/enterprise/organisations/{org_id}/api-keys/{key_id}",
+      "GET /v1/enterprise/organisations/{org_id}/usage"
+    ],
+    "security": "Authenticated membership checks; API keys stored as HMAC-SHA256 digests and shown once",
+    "limitations": [
+      "Issued API keys not yet accepted by public API auth middleware",
+      "Usage ledger not automatically metered",
+      "Plan catalogue not connected to billing",
+      "No email invitations"
+    ]
   }
 }
