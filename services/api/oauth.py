@@ -133,7 +133,7 @@ async def revoke_client(org_id:str,client_id:str,request:Request,subject:str=Dep
 @router.get("/authorize")
 async def authorization_request(client_id:str,redirect_uri:str,response_type:str,scope:str,state:str,
     code_challenge:str,code_challenge_method:str,request:Request,subject:str=Depends(authenticated_subject)):
-    if response_type!="code" or code_challenge_method!="S256" or not re.fullmatch(r"[A-Za-z0-9_-]{43,128}",code_challenge):
+    if response_type!="code" or not 16<=len(state)<=512 or code_challenge_method!="S256" or not re.fullmatch(r"[A-Za-z0-9_-]{43,128}",code_challenge):
         raise HTTPException(400,detail={"error":"invalid_request"})
     requested=set(scope.split())
     async with _pool(request).acquire() as c:
