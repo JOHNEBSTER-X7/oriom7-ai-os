@@ -36,6 +36,16 @@ At least one of `ip_asset_id` or `demand_id` is required. The route compares reg
 
 This is a discovery aid only. Tenant-entered legal and ownership statuses are not independently verified. A candidate match does not establish ownership, chain of title, licensing authority, freedom to operate, commercial availability, buyer mandate, available capital or willingness to transact. Jurisdiction-to-geography matching is a deliberately simple exact-text comparison and may omit relevant territories. Assets with no matching metadata signals are not returned.
 
+## Acquisition screening linked to IP assets
+
+Acquisition screens can now be linked directly to a registered IP asset using the optional `ip_asset_id` field on:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/acquisition-screens`
+
+The linked asset is checked within the requesting organisation tenant before the screen is created. Migration 056 adds the nullable IP-asset reference to acquisition screens. The acquisition-screen listing returns the latest saved patent portfolio risk and commercial-readiness assessment for a linked asset, when one exists.
+
+The analyst-entered acquisition score remains separate from the portfolio assessment: the former is a weighted 0–100 screening rubric, while the latter is an evidence/completeness indicator calculated from recorded asset fields and provider snapshots. Neither is a valuation, legal opinion, due-diligence conclusion or investment recommendation. A missing portfolio assessment is returned as missing evidence, not as a zero-risk result.
+
 ## Provider roadmap
 
 - **USPTO ODP:** adapter implemented; requires a valid deployment API key and live verification.
