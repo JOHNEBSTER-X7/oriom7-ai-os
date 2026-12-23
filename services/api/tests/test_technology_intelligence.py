@@ -518,3 +518,33 @@ def test_institutional_investment_mandate_contract_and_entity_tenant_gate():
     assert "institutional_venture_entity_not_found" in get_source
     assert "oriom7_institutional_investment_mandates" in post_source
     assert "oriom7_institutional_investment_mandates" in get_source
+
+def test_institutional_funding_match_contract_and_transparent_unknowns():
+    from technology_intelligence import InstitutionalFundingMatchRequest, router
+
+    payload = InstitutionalFundingMatchRequest(
+        founder_country_code="GB",
+        founder_nationality_country_code="GB",
+        incorporation_country_code="GB",
+        company_stage="pre-seed",
+        sector="deep tech",
+        technology_keywords=["AI", "robotics"],
+        funding_amount=150000,
+        funding_currency="GBP",
+        preferred_instruments=["equity"],
+        programme_commitment="full-time",
+        limit=25,
+    )
+    assert payload.company_stage == "pre-seed"
+    assert payload.funding_currency == "GBP"
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/institutional-funding-matches"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "hard_mismatches" in source
+    assert "unknown_or_unverified_criteria" in source
+    assert "No foreign-exchange conversion is performed" in source
+    assert "does not contact" in source
+    assert "_member(request, org_id, subject, False)" in source
