@@ -70,3 +70,18 @@ Unit tests are authored but have not been executed in this environment. The USPT
 - USPTO ODP API syntax and Swagger: https://data.uspto.gov/swagger/index.html
 - EPO OPS: https://www.epo.org/en/searching-for-patents/data/web-services/ops
 - WIPO PATENTSCOPE: https://www.wipo.int/en/web/patentscope
+
+## Consolidated commercialisation intelligence
+
+The tenant-scoped endpoint
+`GET /v1/technology-intelligence/organisations/{org_id}/commercialisation-intelligence`
+provides a single analyst view over technology-readiness projects, technology opportunities, corporate demand profiles, IP assets, latest available IP portfolio assessments and acquisition screens.
+
+Optional query parameters:
+- `sector`: exact case-insensitive sector filter.
+- `keyword`: title, description, organisation or technology-keyword search (where supported by the source record).
+- `limit`: maximum records returned per category (1–100; default 25).
+
+The response preserves each source category rather than merging unlike records into a synthetic score. Source records retain their own evidence and workflow statuses. IP assets and acquisition screens expose the latest stored portfolio assessment when one exists.
+
+This is a consolidated tenant portfolio view, not a global discovery engine or a cross-category investment ranking. It only aggregates records already present in the tenant. It does not establish IP ownership, chain of title, licensing authority, freedom to operate, buyer intent, willingness to transact, investor interest, grant eligibility or funding availability. User-entered evidence/readiness statuses and portfolio scores require independent validation before material commercial, legal or investment decisions. Missing evidence is not proof of low risk or lack of potential.
