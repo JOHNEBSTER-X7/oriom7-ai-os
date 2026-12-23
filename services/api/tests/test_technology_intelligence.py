@@ -489,3 +489,32 @@ def test_institutional_venture_entity_directory_contract_and_tenant_scope():
     assert "oriom7_institutional_venture_entities" in post_source
     assert "oriom7_institutional_venture_entities" in get_source
     assert "not independently authenticated" in get_source
+
+def test_institutional_investment_mandate_contract_and_entity_tenant_gate():
+    from technology_intelligence import InstitutionalInvestmentMandateCreateRequest, router
+
+    payload = InstitutionalInvestmentMandateCreateRequest(
+        mandate_name="Early-stage deep-tech mandate",
+        investment_instruments=["equity", "convertible note"],
+        investment_stages=["pre-seed", "seed"],
+        sector_restrictions=["AI", "robotics"],
+        geography_restrictions=["United Kingdom"],
+        ticket_min=25000,
+        ticket_max=500000,
+        ticket_currency="GBP",
+        application_status="rolling",
+        source_url="https://example.edu/fund/mandate",
+        evidence_status="source_recorded",
+    )
+    assert payload.ticket_max >= payload.ticket_min
+    assert payload.application_status == "rolling"
+    path = "/v1/technology-intelligence/organisations/{org_id}/institutional-venture-entities/{entity_id}/mandates"
+    post = next(item for item in router.routes if getattr(item, "path", "") == path and "POST" in item.methods)
+    get = next(item for item in router.routes if getattr(item, "path", "") == path and "GET" in item.methods)
+    post_source = __import__("inspect").getsource(post.endpoint)
+    get_source = __import__("inspect").getsource(get.endpoint)
+    assert "ticket_max_must_be_greater_than_or_equal_to_ticket_min" in post_source
+    assert "institutional_venture_entity_not_found" in post_source
+    assert "institutional_venture_entity_not_found" in get_source
+    assert "oriom7_institutional_investment_mandates" in post_source
+    assert "oriom7_institutional_investment_mandates" in get_source
