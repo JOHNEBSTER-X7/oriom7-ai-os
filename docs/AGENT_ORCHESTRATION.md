@@ -104,3 +104,8 @@ Added a bounded read-only retrieval endpoint:
 - Slack remains search-only; message/thread retrieval is not included.
 
 The endpoints are read-only and tenant-scoped. Retrieved provider content is untrusted input and must be isolated from system/developer instructions. File content is bounded to 2 MB per response; Notion block retrieval is bounded to one page of 100 blocks. GitHub access is limited to the granted OAuth scopes. Migration 032 now includes GitHub in the OAuth state provider constraint.
+
+- SharePoint: read-only site discovery and site-scoped document search are available through the Microsoft 365 connection:
+  - GET /v1/connectors/organisations/{org_id}/connections/{connection_id}/sharepoint/sites?q=...
+  - GET /v1/connectors/organisations/{org_id}/connections/{connection_id}/sharepoint/documents?q=...&site_id=...
+  These operations require Microsoft Graph Sites.Read.All and tenant consent. Teams chat/message search is not included in this release.
