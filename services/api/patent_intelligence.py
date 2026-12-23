@@ -765,9 +765,6 @@ async def check_patent_monitor_watch(org_id:str,watch_id:UUID,request:Request,
             continuity=family
             classification=_classification_profile(bibliographic)
             source_url=" | ".join([source_url,assignment_url,continuity_url,priority_url])
-        if watch["provider"]=="epo_ops":
-            family=family
-        current_family=family if watch["provider"]=="epo_ops" else family
         source_urls=[source_url]
         async with pool.acquire() as conn:
             async with conn.transaction():
@@ -782,14 +779,14 @@ async def check_patent_monitor_watch(org_id:str,watch_id:UUID,request:Request,
                     watch["application_number"] or watch["publication_number"],json.dumps(bibliographic,default=str),
                     json.dumps(assignment,default=str),json.dumps(continuity,default=str),
                     json.dumps(classification,default=str),source_urls,json.dumps(legal,default=str),
-                    json.dumps(family,default=str))
+                    json.dumps(family if watch["provider"]=="epo_ops" else [item for group in family.values() for item in group],default=str))
                 detected=[]
                 if previous is None:
                     detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
                         "baseline_created","info","Initial source baseline captured",None,
                         {"snapshot_id":snapshot["snapshot_id"]},source_url))
                 else:
-                    old_family=previous["family_members"] or []
+                    old_family=_decode_json_column(previous["family_members"]) or []
                     new_family=family if watch["provider"]=="epo_ops" else [
                         item for group in family.values() for item in group]
                     added=[x for x in new_family if x not in old_family]
