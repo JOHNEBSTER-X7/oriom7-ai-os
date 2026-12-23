@@ -1693,7 +1693,7 @@ async def create_technology_acquisition_screen(
                     currency,indicative_value,evidence_status,rationale,key_risks,source_url,metadata)
                    VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
                           $17,$18,$19,$20,$21,$22,$23,$24::jsonb)
-                   RETURNING screen_id::text,target_name,target_type,strategic_fit,technology_maturity,
+                   RETURNING screen_id::text,ip_asset_id::text,target_name,target_type,strategic_fit,technology_maturity,
                      ip_position,market_potential,commercial_evidence,team_and_execution,
                      regulatory_and_compliance,integration_feasibility,weighted_score,evidence_status,
                      screening_status,created_at""",
@@ -1726,18 +1726,29 @@ async def list_technology_acquisition_screens(
     pool = await _member(request, org_id, subject, False)
     async with pool.acquire() as conn:
         rows = await conn.fetch(
-            """SELECT screen_id::text,opportunity_id::text,demand_id::text,deal_room_id::text,target_name,
-                      target_type,strategic_fit,technology_maturity,ip_position,market_potential,
-                      commercial_evidence,team_and_execution,regulatory_and_compliance,
-                      integration_feasibility,weighted_score,currency,indicative_value,evidence_status,
-                      screening_status,rationale,key_risks,source_url,created_at,updated_at
-               FROM oriom7_technology_acquisition_screens
-               WHERE org_id=$1::uuid AND ($2::text IS NULL OR screening_status=$2)
-                 AND ($3::text IS NULL OR target_type=$3)
-                 AND ($4::numeric IS NULL OR weighted_score >= $4)
-                 AND ($5::text IS NULL OR lower(target_name) LIKE '%'||lower($5)||'%'
-                      OR lower(rationale) LIKE '%'||lower($5)||'%')
-               ORDER BY weighted_score DESC,updated_at DESC LIMIT $6 OFFSET $7""",
+            """SELECT s.screen_id::text,s.opportunity_id::text,s.demand_id::text,s.deal_room_id::text,
+                      s.ip_asset_id::text,s.target_name,s.target_type,s.strategic_fit,s.technology_maturity,
+                      s.ip_position,s.market_potential,s.commercial_evidence,s.team_and_execution,
+                      s.regulatory_and_compliance,s.integration_feasibility,s.weighted_score,s.currency,
+                      s.indicative_value,s.evidence_status,s.screening_status,s.rationale,s.key_risks,
+                      s.source_url,s.created_at,s.updated_at,
+                      pa.risk_score AS linked_ip_risk_score,pa.risk_band AS linked_ip_risk_band,
+                      pa.commercial_readiness_score AS linked_ip_commercial_readiness_score,
+                      pa.commercial_readiness_band AS linked_ip_commercial_readiness_band,
+                      pa.assessed_at AS linked_ip_assessed_at
+               FROM oriom7_technology_acquisition_screens s
+               LEFT JOIN LATERAL (
+                   SELECT risk_score,risk_band,commercial_readiness_score,commercial_readiness_band,assessed_at
+                   FROM oriom7_patent_portfolio_assessments
+                   WHERE org_id=s.org_id AND ip_asset_id=s.ip_asset_id
+                   ORDER BY assessed_at DESC LIMIT 1
+               ) pa ON TRUE
+               WHERE s.org_id=$1::uuid AND ($2::text IS NULL OR s.screening_status=$2)
+                 AND ($3::text IS NULL OR s.target_type=$3)
+                 AND ($4::numeric IS NULL OR s.weighted_score >= $4)
+                 AND ($5::text IS NULL OR lower(s.target_name) LIKE '%'||lower($5)||'%'
+                      OR lower(s.rationale) LIKE '%'||lower($5)||'%')
+               ORDER BY s.weighted_score DESC,s.updated_at DESC LIMIT $6 OFFSET $7""",
             org_id, screening_status, target_type, minimum_score, keyword, limit, offset)
         total = await conn.fetchval(
             """SELECT count(*) FROM oriom7_technology_acquisition_screens
