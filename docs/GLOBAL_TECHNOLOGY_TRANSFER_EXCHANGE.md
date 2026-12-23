@@ -95,3 +95,20 @@ The screening score uses shared technology keywords (15 points each, capped at 7
 The dashboard includes a “Find partner matches” action and displays candidate scores, category, evidence status and matching signals.
 
 This is not an external global research crawler. It currently screens records already present in the organisation's ORIOM7 workspace. Public publication/patent ingestion, cross-tenant discovery opt-in, institutional identity resolution, deduplication and source refresh scheduling remain subsequent work. No confidential invention details are exposed to other tenants.
+
+
+## Public research and patent discovery
+
+Each commercialisation case now supports:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/research-discovery`
+
+The endpoint derives a research topic from the case title and technology keywords, then queries existing public-source adapters:
+- OpenAlex works and author-affiliation institution records.
+- Crossref publication metadata.
+- UKRI Gateway to Research award records (optional).
+- USPTO Open Data Portal patent applications, using an optional explicit patent query or the case title.
+
+Provider requests are audited in the organisation's public-data query history; patent requests use the existing patent-query audit helper. Provider failures are returned as per-source limitations so one unavailable source does not discard successful results.
+
+The dashboard now exposes a **Discover global research** action and displays source counts, sample publication titles and provider limitations. This is live-source discovery on demand, not a continuously crawling or comprehensive worldwide patent/research index. Provider quotas, API credentials, coverage and result quality remain dependent on the respective source. Records are not automatically treated as owned, licensable or institution-approved assets.
