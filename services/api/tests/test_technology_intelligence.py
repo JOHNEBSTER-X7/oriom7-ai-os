@@ -389,3 +389,21 @@ def test_institution_technology_capability_discovery_contract():
     assert "institution_technology_capability_discovery" in source
     assert "research_capability_candidates" in source
     assert "not a verified current laboratory capability inventory" in source
+
+def test_tto_discovery_contract_reconciles_tenant_directory_without_inventing_contacts():
+    from technology_intelligence import TTODiscoveryRequest, router
+
+    payload = TTODiscoveryRequest(query="quantum computing", country_code="GB", limit=20)
+    assert payload.query == "quantum computing"
+    assert payload.country_code == "GB"
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/technology-transfer-office-discovery"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "api.openalex.org/institutions" in source
+    assert "oriom7_technology_transfer_offices" in source
+    assert "tenant_directory_match" in source
+    assert "No TTO website, email address, phone number or licensing contact is inferred" in source
+    assert "technology_transfer_office_discovery" in source
