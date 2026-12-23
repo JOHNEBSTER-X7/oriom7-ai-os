@@ -40,6 +40,14 @@ class PatentRelationshipCreateRequest(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class ResearcherInventorComparisonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    application_number: str = Field(min_length=1, max_length=40)
+    researcher_name: str = Field(min_length=2, max_length=240)
+    openalex_author_id: str | None = Field(default=None, max_length=160)
+    orcid: str | None = Field(default=None, pattern=r"^(\\d{4}-){3}\\d{3}[\\dX]$", max_length=19)
+
+
 class PatentSearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=3, max_length=500, description="USPTO ODP query syntax; see official API syntax documentation.")
@@ -1037,3 +1045,73 @@ async def get_patent_inventor_candidates(
             "warning": "No automatic fuzzy name matching or relationship-graph edge creation is performed.",
         },
     }
+
+@router.post("/organisations/{org_id}/researcher-inventor-comparison")
+async def compare_researcher_with_patent_inventor_candidates(
+    org_id: str,
+    payload: ResearcherInventorComparisonRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Compare a supplied researcher identity with provider-labelled patent inventor records."""
+    pool = await _member(request, org_id, subject)
+    application_number = _application_number(payload.application_number)
+    data, source_url = await _get_uspto_application(application_number)
+    candidates = _extract_inventor_candidates(data)
+
+    def normalise_name(value: str | None) -> str:
+        return " ".join("".join(ch.lower() if ch.isalnum() else " " for ch in (value or "")).split())
+
+    target = normalise_name(payload.researcher_name)
+    comparisons = []
+    for candidate in candidates:
+        candidate_name = normalise_name(candidate.get("name"))
+        exact = bool(target and candidate_name and target == candidate_name)
+        comparisons.append({
+            "inventor_candidate": candidate,
+            "name_comparison": "exact_normalised_name_match" if exact else "no_exact_name_match",
+            "candidate_match": exact,
+            "match_basis": "normalised full-name equality only" if exact else None,
+            "evidence_status": "unverified_candidate_match" if exact else "no_match",
+            "warning": "Name equality is not identity resolution or proof of inventorship.",
+        })
+
+    result = {
+        "application_number": application_number,
+        "researcher": {
+            "name": payload.researcher_name,
+            "openalex_author_id": payload.openalex_author_id,
+            "orcid": payload.orcid,
+            "identity_status": "caller_supplied_unverified",
+        },
+        "comparisons": comparisons,
+        "counts": {
+            "patent_inventor_candidates": len(candidates),
+            "exact_name_candidate_matches": sum(1 for item in comparisons if item["candidate_match"]),
+        },
+        "source_url": source_url,
+        "interpretation": {
+            "status": "name_based_candidate_comparison_only",
+            "not_established": [
+                "that the researcher and patent inventor are the same person",
+                "legal inventorship or entitlement",
+                "current institutional affiliation or employment",
+                "IP ownership, assignment or licensing authority",
+            ],
+            "required_review": [
+                "compare authoritative identity records and ORCID profile evidence",
+                "review the patent application file and inventor declarations",
+                "confirm affiliation and inventorship with the relevant institution or rights holder",
+            ],
+            "automatic_graph_write": False,
+        },
+    }
+    await _audit_patent_query(
+        pool, org_id, subject, "researcher_inventor_name_comparison",
+        {"application_number": application_number, "researcher_name": payload.researcher_name,
+         "openalex_author_id": payload.openalex_author_id, "orcid": payload.orcid},
+        {"candidate_count": len(candidates),
+         "exact_name_candidate_matches": result["counts"]["exact_name_candidate_matches"]},
+        source_url,
+    )
+    return result
