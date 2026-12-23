@@ -270,6 +270,125 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
 
 
+class ORCIDProfileRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    orcid: str = Field(pattern=r"^(\\d{4}-){3}\\d{3}[\\dX]$", max_length=19)
+
+
+
+
+def _normalise_orcid(value: str) -> str:
+    return value.strip().upper().replace("https://orcid.org/", "").replace("http://orcid.org/", "")
+
+
+def _valid_orcid_checksum(value: str) -> bool:
+    compact = _normalise_orcid(value).replace("-", "")
+    if not re.fullmatch(r"\\d{15}[\\dX]", compact):
+        return False
+    total = 0
+    for char in compact[:15]:
+        total = (total + int(char)) * 2
+    remainder = total % 11
+    result = (12 - remainder) % 11
+    check = "X" if result == 10 else str(result)
+    return compact[-1] == check
+
+
+def _orcid_public_profile(record: dict[str, Any]) -> dict[str, Any]:
+    person = record.get("person") if isinstance(record.get("person"), dict) else {}
+    activities = record.get("activities-summary") if isinstance(record.get("activities-summary"), dict) else {}
+    name = person.get("name") if isinstance(person.get("name"), dict) else {}
+    given = name.get("given-names") if isinstance(name.get("given-names"), dict) else {}
+    family = name.get("family-name") if isinstance(name.get("family-name"), dict) else {}
+    other = person.get("other-names") if isinstance(person.get("other-names"), dict) else {}
+    other_names = []
+    for item in other.get("other-name", []) if isinstance(other.get("other-name"), list) else []:
+        if isinstance(item, dict) and item.get("content"):
+            other_names.append(item["content"])
+
+    def groups(key: str) -> list[dict[str, Any]]:
+        container = activities.get(key) if isinstance(activities.get(key), dict) else {}
+        group_key = "employment-group" if key == "employments" else "education-summary" if key == "educations" else "group"
+        raw = container.get(group_key, []) if isinstance(container, dict) else []
+        output = []
+        for group in raw if isinstance(raw, list) else []:
+            summary = group.get("summaries", [{}])[0] if isinstance(group, dict) and group.get("summaries") else {}
+            item = summary.get("employment-summary" if key == "employments" else "education-summary", {}) if isinstance(summary, dict) else {}
+            org = item.get("organization") if isinstance(item, dict) and isinstance(item.get("organization"), dict) else {}
+            if item:
+                output.append({
+                    "role_title": item.get("role-title"),
+                    "department_name": item.get("department-name"),
+                    "organization_name": org.get("name"),
+                    "city": (org.get("address") or {}).get("city") if isinstance(org.get("address"), dict) else None,
+                    "region": (org.get("address") or {}).get("region") if isinstance(org.get("address"), dict) else None,
+                    "country": (org.get("address") or {}).get("country") if isinstance(org.get("address"), dict) else None,
+                    "start_date": item.get("start-date"),
+                    "end_date": item.get("end-date"),
+                    "put_code": item.get("put-code"),
+                    "source": "ORCID public record",
+                })
+        return output
+
+    works_container = activities.get("works") if isinstance(activities.get("works"), dict) else {}
+    work_groups = works_container.get("group", []) if isinstance(works_container, dict) else []
+    works = []
+    for group in work_groups if isinstance(work_groups, list) else []:
+        summaries = group.get("work-summary", []) if isinstance(group, dict) else []
+        for work in summaries if isinstance(summaries, list) else []:
+            if isinstance(work, dict):
+                works.append({
+                    "title": ((work.get("title") or {}).get("title") or {}).get("value")
+                             if isinstance(work.get("title"), dict) else None,
+                    "type": work.get("type"),
+                    "publication_date": work.get("publication-date"),
+                    "external_ids": work.get("external-ids"),
+                    "put_code": work.get("put-code"),
+                    "url": (work.get("url") or {}).get("value") if isinstance(work.get("url"), dict) else None,
+                    "source": "ORCID public record",
+                })
+    return {
+        "orcid": _normalise_orcid(str(record.get("orcid-identifier", {}).get("path") or "")),
+        "name": " ".join(x for x in [given.get("value"), family.get("value")] if x),
+        "other_names": other_names,
+        "biography": (person.get("biography") or {}).get("content") if isinstance(person.get("biography"), dict) else None,
+        "researcher_urls": person.get("researcher-urls"),
+        "employments": groups("employments"),
+        "educations": groups("educations"),
+        "works": works,
+        "visibility_scope": "public_record_fields_only",
+        "identity_status": "orcid_record_retrieved_not_independently_identity_verified",
+    }
+
+
+async def _fetch_orcid_public_record(orcid: str) -> tuple[dict[str, Any], str]:
+    token = os.getenv("ORCID_PUBLIC_API_TOKEN")
+    if not token:
+        raise HTTPException(503, detail={"code": "orcid_public_api_token_not_configured"})
+    url = f"https://pub.orcid.org/v3.0/{quote(_normalise_orcid(orcid), safe='')}/record"
+    try:
+        async with httpx.AsyncClient(
+            timeout=HTTP_TIMEOUT,
+            follow_redirects=False,
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json",
+                     "User-Agent": "ORIOM7-Researcher-Intelligence/1.0"},
+        ) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+            if len(response.content) > MAX_RESPONSE_BYTES:
+                raise HTTPException(502, detail={"code": "orcid_response_too_large"})
+            data = response.json()
+    except HTTPException:
+        raise
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        code = "orcid_record_not_found" if status == 404 else "orcid_provider_rejected_request"
+        raise HTTPException(502 if status != 404 else 404, detail={"code": code, "provider_status": status}) from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, detail={"code": "orcid_provider_unavailable", "failure_type": type(exc).__name__}) from exc
+    if not isinstance(data, dict):
+        raise HTTPException(502, detail={"code": "orcid_unexpected_response"})
+    return data, url
 class ResearcherInventorDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: str = Field(min_length=3, max_length=300)
@@ -3449,6 +3568,55 @@ async def discover_researcher_inventor_candidates(
                 "compare candidate authors with patent inventor records and verify independently",
                 "confirm current affiliation and any relevant institutional IP policy",
                 "verify patent assignments and rights-holder authority before commercial engagement",
+            ],
+        },
+    }
+
+@router.post("/organisations/{org_id}/orcid-public-profile")
+async def get_orcid_public_researcher_profile(
+    org_id: str,
+    payload: ORCIDProfileRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    orcid = _normalise_orcid(payload.orcid)
+    if not _valid_orcid_checksum(orcid):
+        raise HTTPException(422, detail={"code": "invalid_orcid_checksum"})
+    record, source_url = await _fetch_orcid_public_record(orcid)
+    profile = _orcid_public_profile(record)
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'orcid','orcid_public_researcher_profile',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id, subject, json.dumps({"orcid": orcid}),
+            json.dumps({"employment_records": len(profile["employments"]),
+                        "education_records": len(profile["educations"]),
+                        "works_returned": len(profile["works"])}),
+            1, source_url,
+        )
+    return {
+        "provider": "orcid_public_api_v3",
+        "source_url": source_url,
+        "profile": profile,
+        "interpretation": {
+            "status": "public_orcid_profile_retrieved",
+            "not_established": [
+                "legal identity beyond the ORCID record",
+                "current employment where dates are absent or stale",
+                "patent inventorship or IP ownership",
+                "institutional endorsement or licensing authority",
+            ],
+            "limitations": [
+                "only public ORCID fields are returned",
+                "record content is user- or trusted-party supplied and may be incomplete or outdated",
+                "ORCID identifier checksum validation does not prove control of the record",
+            ],
+            "verification_required": [
+                "confirm identity and current affiliation directly with the researcher and institution",
+                "review work identifiers and patent records independently",
+                "confirm rights and authority with the relevant institution or rights holder",
             ],
         },
     }
