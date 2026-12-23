@@ -204,3 +204,17 @@ Endpoints:
 Review states are `pending`, `needs_more_evidence`, `confirmed` and `rejected`. Decisions are tenant-scoped, use a row lock and transaction, and append an event record containing actor, prior/new state, notes and evidence delta. Review confirmation means only that an authorised tenant user recorded a review decision; it is not independent proof of legal identity, current employment, inventorship, patent ownership, licensing authority or institutional endorsement.
 
 Candidate creation does not create relationship-graph edges. Evidence is stored as supplied and is not independently authenticated by this workflow. The review event table is append-only by application convention; database grants should restrict application roles to INSERT/SELECT on that table and deny UPDATE/DELETE.
+
+## Global researcher–inventor–institution relationship graph
+
+Migration `058_researcher_relationship_intelligence_graph.sql` adds a dedicated, tenant-scoped relationship-edge table. It is separate from the patent relationship graph because the latter has a fixed node taxonomy that does not include researchers, publications, departments, laboratories or funding programmes.
+
+Endpoints:
+- `POST /v1/technology-intelligence/organisations/{org_id}/researcher-relationships` — propose an evidence-linked relationship.
+- `GET /v1/technology-intelligence/organisations/{org_id}/researcher-relationships` — query relationship proposals and recorded relationships.
+
+Supported relationship types include affiliation, employment, education, authorship, inventorship, patent filing, TTO transfer, founding, collaboration, funding and commercialisation. Supported object types include institutions, departments, laboratories, TTOs, patents, publications, companies, funding programmes, research projects and technologies.
+
+Every edge must reference a tenant-owned researcher identity review and use an identifier recorded on that review. Rejected candidates cannot be linked. A confirmed review produces the `tenant_reviewed` status; other candidates remain `review_candidate`. This status records a tenant review decision only and does not independently verify the underlying fact. Institution- and rights-holder-confirmed statuses are reserved for future evidence-governed review operations and are not automatically assigned.
+
+No public graph exposure, cross-tenant traversal or automatic edge generation is enabled. Relationship evidence is stored as submitted and must be checked against authoritative institutional, patent, publication and rights records before operational reliance.
