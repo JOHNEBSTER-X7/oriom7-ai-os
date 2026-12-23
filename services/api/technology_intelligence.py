@@ -270,6 +270,14 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
 
 
+class ResearcherInventorDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: str = Field(min_length=3, max_length=300)
+    institution_openalex_id: str | None = Field(default=None, max_length=120)
+    from_year: int | None = Field(default=None, ge=1900, le=2100)
+    limit: int = Field(default=20, ge=1, le=50)
+
+
 class InstitutionSpinoutDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: str = Field(min_length=3, max_length=300)
@@ -3333,3 +3341,114 @@ async def discover_institution_spinout_candidates(
         ],
     }
     return result
+
+@router.post("/organisations/{org_id}/researcher-inventor-discovery", status_code=200)
+async def discover_researcher_inventor_candidates(
+    org_id: str,
+    payload: ResearcherInventorDiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Discover publication authors and affiliations as candidates, not verified inventors."""
+    pool = await _member(request, org_id, subject, True)
+    filters = ["type:article"]
+    if payload.institution_openalex_id:
+        institution_id = payload.institution_openalex_id.strip()
+        if not institution_id.startswith("https://openalex.org/I"):
+            raise HTTPException(422, detail={"code": "invalid_openalex_institution_id"})
+        filters.append(f"institutions.id:{institution_id}")
+    if payload.from_year:
+        filters.append(f"from_publication_date:{payload.from_year}-01-01")
+    params: dict[str, str] = {
+        "search": payload.topic,
+        "filter": ",".join(filters),
+        "per_page": str(min(payload.limit, 50)),
+        "select": "id,doi,title,publication_year,authorships,topics,cited_by_count",
+        "sort": "cited_by_count:desc",
+    }
+    if os.getenv("OPENALEX_API_KEY"):
+        params["api_key"] = os.getenv("OPENALEX_API_KEY")
+    if os.getenv("ORIOM7_OPENALEX_MAILTO"):
+        params["mailto"] = os.getenv("ORIOM7_OPENALEX_MAILTO")
+    data, source_url = await _get_json("https://api.openalex.org/works", params)
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise HTTPException(502, detail={"code": "openalex_works_unexpected_response"})
+
+    people: dict[str, dict[str, Any]] = {}
+    works = []
+    for record in data["results"]:
+        if not isinstance(record, dict):
+            continue
+        works.append({
+            "openalex_work_id": record.get("id"),
+            "doi": record.get("doi"),
+            "title": record.get("title"),
+            "publication_year": record.get("publication_year"),
+            "cited_by_count": record.get("cited_by_count"),
+        })
+        for authorship in record.get("authorships", []) if isinstance(record.get("authorships"), list) else []:
+            author = authorship.get("author") if isinstance(authorship, dict) else None
+            if not isinstance(author, dict) or not author.get("id"):
+                continue
+            key = author["id"]
+            item = people.setdefault(key, {
+                "openalex_author_id": key,
+                "display_name": author.get("display_name"),
+                "orcid": author.get("orcid"),
+                "works": [],
+                "affiliations_observed": [],
+                "source": "OpenAlex",
+                "identity_status": "provider_author_record_unverified",
+            })
+            item["works"].append(record.get("id"))
+            for inst in authorship.get("institutions", []) if isinstance(authorship.get("institutions"), list) else []:
+                if isinstance(inst, dict):
+                    affiliation = {
+                        "openalex_institution_id": inst.get("id"),
+                        "name": inst.get("display_name"),
+                        "ror": inst.get("ror"),
+                        "country_code": inst.get("country_code"),
+                    }
+                    if affiliation not in item["affiliations_observed"]:
+                        item["affiliations_observed"].append(affiliation)
+
+    researchers = list(people.values())
+    metadata = {
+        "provider": "openalex",
+        "total": data.get("meta", {}).get("count") if isinstance(data.get("meta"), dict) else None,
+        "works_returned": len(works),
+        "distinct_author_records": len(researchers),
+    }
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'openalex','researcher_inventor_candidate_discovery',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id, subject,
+            json.dumps({"topic": payload.topic, "institution_openalex_id": payload.institution_openalex_id,
+                        "from_year": payload.from_year, "limit": payload.limit}),
+            json.dumps(metadata), len(researchers), source_url,
+        )
+    return {
+        "topic": payload.topic,
+        "researchers": researchers,
+        "works": works,
+        "counts": {"researchers": len(researchers), "works": len(works)},
+        "source_url": source_url,
+        "interpretation": {
+            "status": "publication_author_candidates",
+            "not_established": [
+                "legal identity or current employment",
+                "inventorship of any patent",
+                "IP ownership or chain of title",
+                "institutional endorsement or technology-transfer authority",
+                "availability for collaboration or commercialisation",
+            ],
+            "verification_required": [
+                "resolve identity with ORCID and the researcher's institution",
+                "compare candidate authors with patent inventor records and verify independently",
+                "confirm current affiliation and any relevant institutional IP policy",
+                "verify patent assignments and rights-holder authority before commercial engagement",
+            ],
+        },
+    }
