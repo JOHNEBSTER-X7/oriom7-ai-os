@@ -526,7 +526,7 @@ EPO_OPS_REST = f"{EPO_OPS_BASE}/rest-services"
 
 
 def _normalise_docdb_publication_number(value: str) -> str:
-    compact = re.sub(r"\\s+", "", value.upper())
+    compact = re.sub(r"\s+", "", value.upper())
     match = re.fullmatch(r"([A-Z]{2})[.]?([0-9]{1,12})[.]?([A-Z][0-9]?)", compact)
     if not match:
         raise HTTPException(422, detail={"code":"invalid_docdb_publication_number",
