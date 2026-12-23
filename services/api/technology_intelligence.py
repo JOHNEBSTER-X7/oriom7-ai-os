@@ -1777,6 +1777,7 @@ class InnovationChallengeCreateRequest(BaseModel):
 class StrategicPartnershipCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     challenge_id: str
+    institution_profile_id: str | None = None
     project_id: str | None = None
     partner_name: str = Field(min_length=2, max_length=240)
     partner_type: str = Field(pattern="^(university|research_institute|company|government|investor|nonprofit|other)$")
@@ -1907,16 +1908,18 @@ async def create_strategic_partnership(org_id: str, payload: StrategicPartnershi
                 raise HTTPException(404, detail={"code": "innovation_challenge_not_found"})
             if payload.project_id and not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_technology_readiness_projects WHERE org_id=$1::uuid AND project_id=$2::uuid)", org_id, payload.project_id):
                 raise HTTPException(404, detail={"code": "technology_project_not_found"})
+            if payload.institution_profile_id and not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_institution_partnership_profiles WHERE org_id=$1::uuid AND institution_profile_id=$2::uuid)", org_id, payload.institution_profile_id):
+                raise HTTPException(404, detail={"code": "institution_profile_not_found"})
             row = await conn.fetchrow(
                 """INSERT INTO oriom7_strategic_partnerships
-                   (org_id,created_by,challenge_id,project_id,partner_name,partner_type,collaboration_model,
+                   (org_id,created_by,challenge_id,institution_profile_id,project_id,partner_name,partner_type,collaboration_model,
                     fit_score,qualification_status,pipeline_status,rationale,source_url)
-                   VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12)
-                   RETURNING partnership_id::text,challenge_id::text,project_id::text,partner_name,partner_type,
-                     collaboration_model,fit_score,qualification_status,pipeline_status,created_at""",
-                org_id, subject, payload.challenge_id, payload.project_id, payload.partner_name, payload.partner_type,
-                payload.collaboration_model, payload.fit_score, payload.qualification_status, payload.pipeline_status,
-                payload.rationale, payload.source_url)
+                   VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5::uuid,$6,$7,$8,$9,$10,$11,$12,$13)
+                   RETURNING partnership_id::text,challenge_id::text,institution_profile_id::text,project_id::text,
+                     partner_name,partner_type,collaboration_model,fit_score,qualification_status,pipeline_status,created_at""",
+                org_id, subject, payload.challenge_id, payload.institution_profile_id, payload.project_id,
+                payload.partner_name, payload.partner_type, payload.collaboration_model, payload.fit_score,
+                payload.qualification_status, payload.pipeline_status, payload.rationale, payload.source_url)
     return {**dict(row), "warning": "Qualification status is operator-entered. Identity, authority, funding and willingness to partner require independent confirmation."}
 
 
