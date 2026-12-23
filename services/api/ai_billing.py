@@ -120,3 +120,35 @@ async def list_invoices(org_id:str,request:Request,subject:str=Depends(authentic
             FROM oriom7_ai_provider_invoices i LEFT JOIN oriom7_ai_provider_invoice_lines l ON l.invoice_id=i.invoice_id
             WHERE i.org_id=$1::uuid GROUP BY i.invoice_id ORDER BY i.imported_at DESC""",org_id)
     return {"invoices":[dict(r) for r in rows]}
+
+@router.post("/organisations/{org_id}/invoices/{invoice_id}/reconcile")
+async def reconcile_invoice(org_id:str,invoice_id:str,request:Request,subject:str=Depends(authenticated_subject)):
+    """Match USD invoice lines to recorded model usage; non-USD lines remain variance until FX is provided."""
+    async with pool_for(request).acquire() as conn:
+        await member(conn,org_id,subject,True)
+        async with conn.transaction():
+            invoice=await conn.fetchrow("""SELECT invoice_id::text,provider_key,currency,invoice_period_start,invoice_period_end
+                FROM oriom7_ai_provider_invoices WHERE invoice_id=$1::uuid AND org_id=$2::uuid FOR UPDATE""",invoice_id,org_id)
+            if not invoice: raise HTTPException(404,detail={"code":"invoice_not_found"})
+            lines=await conn.fetch("""SELECT line_id::text,model_id,amount_minor FROM oriom7_ai_provider_invoice_lines
+                WHERE invoice_id=$1::uuid ORDER BY created_at""",invoice_id)
+            matched=0
+            for line in lines:
+                if invoice["currency"]!="USD" or not line["model_id"] or not invoice["invoice_period_start"] or not invoice["invoice_period_end"]:
+                    await conn.execute("""UPDATE oriom7_ai_provider_invoice_lines SET reconciliation_status='variance',linked_usage_cost_microusd=0
+                        WHERE line_id=$1::uuid""",line["line_id"])
+                    continue
+                usage=await conn.fetchval("""SELECT COALESCE(SUM(cost_microusd),0)::bigint FROM oriom7_ai_model_usage
+                    WHERE org_id=$1::uuid AND provider_key=$2 AND model_id=$3
+                      AND occurred_at >= $4::date AND occurred_at < ($5::date + INTERVAL '1 day')""",
+                    org_id,invoice["provider_key"],line["model_id"],invoice["invoice_period_start"],invoice["invoice_period_end"])
+                invoice_microusd=line["amount_minor"]*10000
+                # One-cent tolerance accommodates minor provider rounding differences.
+                status="matched" if abs(invoice_microusd-usage)<=10000 else "variance"
+                if status=="matched": matched+=1
+                await conn.execute("""UPDATE oriom7_ai_provider_invoice_lines SET reconciliation_status=$2,linked_usage_cost_microusd=$3
+                    WHERE line_id=$1::uuid""",line["line_id"],status,usage)
+            final_status="reconciled" if matched==len(lines) and len(lines)>0 else "disputed"
+            await conn.execute("UPDATE oriom7_ai_provider_invoices SET status=$2 WHERE invoice_id=$1::uuid",invoice_id,final_status)
+    return {"invoice_id":invoice_id,"status":final_status,"matched_lines":matched,"total_lines":len(lines),
+            "note":"Only USD lines with model identifiers and invoice periods are matched. Other currencies require an explicit FX rate and conversion provenance."}
