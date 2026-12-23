@@ -1,0 +1,118 @@
+"""OAuth 2.0 connections to supported SaaS providers with encrypted token storage."""
+from __future__ import annotations
+import base64, hashlib, json, os, secrets
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
+import httpx
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from accessibility import authenticated_subject
+
+router=APIRouter(prefix="/v1/connectors",tags=["enterprise-connectors"])
+PROVIDERS={
+ "google_workspace":{"authorize":"https://accounts.google.com/o/oauth2/v2/auth","token":"https://oauth2.googleapis.com/token","scopes":["openid","email","profile","https://www.googleapis.com/auth/drive.readonly"],"client_env":"ORIOM7_GOOGLE_OAUTH_CLIENT_ID","secret_env":"ORIOM7_GOOGLE_OAUTH_CLIENT_SECRET","extra":{"access_type":"offline","prompt":"consent"}},
+ "microsoft_365":{"authorize":"https://login.microsoftonline.com/common/oauth2/v2.0/authorize","token":"https://login.microsoftonline.com/common/oauth2/v2.0/token","scopes":["openid","profile","email","offline_access","User.Read","Files.Read.All","Sites.Read.All"],"client_env":"ORIOM7_MICROSOFT_OAUTH_CLIENT_ID","secret_env":"ORIOM7_MICROSOFT_OAUTH_CLIENT_SECRET","extra":{}},
+ "slack":{"authorize":"https://slack.com/oauth/v2/authorize","token":"https://slack.com/api/oauth.v2.access","scopes":["users:read","channels:read","groups:read","team:read"],"client_env":"ORIOM7_SLACK_OAUTH_CLIENT_ID","secret_env":"ORIOM7_SLACK_OAUTH_CLIENT_SECRET","extra":{}},
+ "notion":{"authorize":"https://api.notion.com/v1/oauth/authorize","token":"https://api.notion.com/v1/oauth/token","scopes":[],"client_env":"ORIOM7_NOTION_OAUTH_CLIENT_ID","secret_env":"ORIOM7_NOTION_OAUTH_CLIENT_SECRET","extra":{}}
+}
+def _pool(req):
+ p=getattr(req.app.state,"database_pool",None)
+ if p is None: raise HTTPException(503,detail={"code":"database_not_configured"})
+ return p
+def _key():
+ raw=os.getenv("ORIOM7_CONNECTOR_ENCRYPTION_KEY","")
+ try: key=base64.urlsafe_b64decode(raw+"="*((4-len(raw)%4)%4))
+ except Exception: key=b""
+ if len(key)!=32: raise HTTPException(503,detail={"code":"connector_encryption_key_not_configured","required":"32-byte base64url key"})
+ return key
+def _seal(value):
+ nonce=secrets.token_bytes(12)
+ encrypted=AESGCM(_key()).encrypt(nonce,value.encode(),b"oriom7-external-connector-v1")
+ return base64.urlsafe_b64encode(nonce+encrypted).decode()
+def _open(value):
+ raw=base64.urlsafe_b64decode(value.encode())
+ return AESGCM(_key()).decrypt(raw[:12],raw[12:],b"oriom7-external-connector-v1").decode()
+def _redirect():
+ value=os.getenv("ORIOM7_CONNECTOR_REDIRECT_URI","")
+ if not value.startswith("https://"): raise HTTPException(503,detail={"code":"connector_redirect_uri_not_configured"})
+ return value
+async def _member(conn,org,subject,write=False):
+ row=await conn.fetchrow("SELECT role FROM oriom7_org_members WHERE org_id=$1::uuid AND subject_id=$2 AND status='active'",org,subject)
+ if not row: raise HTTPException(403,detail={"code":"organisation_access_denied"})
+ if write and row["role"] not in {"owner","admin"}: raise HTTPException(403,detail={"code":"organisation_admin_required"})
+ return row["role"]
+def _config(provider):
+ cfg=PROVIDERS.get(provider)
+ if not cfg: raise HTTPException(404,detail={"code":"connector_provider_not_supported"})
+ cid=os.getenv(cfg["client_env"]); secret=os.getenv(cfg["secret_env"])
+ if not cid or not secret: raise HTTPException(503,detail={"code":"connector_provider_credentials_not_configured","provider":provider})
+ return cfg,cid,secret
+
+@router.get("/providers")
+async def providers():
+ return {"providers":[{"id":k,"name":k.replace("_"," ").title(),"authorization_configured":bool(os.getenv(v["client_env"]) and os.getenv(v["secret_env"]))} for k,v in PROVIDERS.items()],
+ "note":"OAuth connectivity only. Provider-specific data APIs and write actions are separate integrations."}
+
+@router.post("/organisations/{org_id}/{provider}/connect")
+async def begin(org_id:str,provider:str,request:Request,subject:str=Depends(authenticated_subject)):
+ cfg,cid,_=_config(provider); redirect=_redirect()
+ state=secrets.token_urlsafe(40); verifier=secrets.token_urlsafe(64)
+ challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+ pool=_pool(request)
+ async with pool.acquire() as c:
+  await _member(c,org_id,subject,True)
+  await c.execute("INSERT INTO oriom7_external_oauth_states(state_hash,org_id,provider,subject_id,code_verifier_ciphertext,expires_at) VALUES($1,$2::uuid,$3,$4,$5,$6)",
+   hashlib.sha256(state.encode()).hexdigest(),org_id,provider,subject,_seal(verifier),datetime.now(timezone.utc)+timedelta(minutes=10))
+ params={"client_id":cid,"redirect_uri":redirect,"response_type":"code","state":state,"scope":" ".join(cfg["scopes"]),"code_challenge":challenge,"code_challenge_method":"S256",**cfg["extra"]}
+ if provider=="notion": params={"client_id":cid,"redirect_uri":redirect,"response_type":"code","owner":"user","state":state}
+ return {"authorization_url":cfg["authorize"]+"?"+urlencode(params),"state_expires_in":600,"provider":provider}
+
+@router.get("/oauth/callback")
+async def callback(provider:str,code:str|None=None,state:str|None=None,error:str|None=None,request:Request=None):
+ if error: raise HTTPException(400,detail={"code":"provider_authorization_denied","provider_error":error[:120]})
+ if not code or not state: raise HTTPException(400,detail={"code":"oauth_callback_parameters_missing"})
+ cfg,cid,secret=_config(provider); pool=_pool(request)
+ async with pool.acquire() as c:
+  row=await c.fetchrow("DELETE FROM oriom7_external_oauth_states WHERE state_hash=$1 AND provider=$2 AND expires_at>NOW() RETURNING org_id::text,subject_id,code_verifier_ciphertext",hashlib.sha256(state.encode()).hexdigest(),provider)
+ if not row: raise HTTPException(400,detail={"code":"oauth_state_invalid_or_expired"})
+ data={"grant_type":"authorization_code","code":code,"redirect_uri":_redirect(),"client_id":cid,"client_secret":secret}
+ if provider!="notion": data["code_verifier"]=_open(row["code_verifier_ciphertext"])
+ headers={}
+ auth=None
+ if provider=="notion":
+  auth=(cid,secret); headers["Notion-Version"]="2022-06-28"
+ elif provider=="slack":
+  data.pop("client_id");data.pop("client_secret");auth=(cid,secret)
+ async with httpx.AsyncClient(timeout=20,follow_redirects=False) as client:
+  response=await client.post(cfg["token"],data=data,headers=headers,auth=auth)
+  if response.status_code>=400: raise HTTPException(502,detail={"code":"provider_token_exchange_failed","provider":provider})
+  token=response.json()
+ if provider=="slack" and not token.get("ok"): raise HTTPException(502,detail={"code":"slack_oauth_failed"})
+ access=token.get("access_token"); refresh=token.get("refresh_token")
+ if not access: raise HTTPException(502,detail={"code":"provider_access_token_missing"})
+ account=(token.get("team") or {}).get("id") or (token.get("workspace_id")) or token.get("workspace_name") or token.get("id_token") or "default"
+ label=(token.get("team") or {}).get("name") or (token.get("workspace_name")) or provider
+ expires=datetime.now(timezone.utc)+timedelta(seconds=int(token.get("expires_in",3600)))
+ async with pool.acquire() as c:
+  await c.execute("""INSERT INTO oriom7_external_connections(org_id,provider,provider_account_id,account_label,access_token_ciphertext,refresh_token_ciphertext,token_expires_at,granted_scopes,connected_by)
+   VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)
+   ON CONFLICT(org_id,provider,provider_account_id) DO UPDATE SET account_label=EXCLUDED.account_label,access_token_ciphertext=EXCLUDED.access_token_ciphertext,refresh_token_ciphertext=EXCLUDED.refresh_token_ciphertext,token_expires_at=EXCLUDED.token_expires_at,granted_scopes=EXCLUDED.granted_scopes,status='active',updated_at=NOW()""",
+   row["org_id"],provider,str(account),str(label),_seal(access),_seal(refresh) if refresh else None,expires,json.dumps(token.get("scope","").split() or cfg["scopes"]),row["subject_id"])
+ return {"connected":True,"provider":provider,"account_label":label,"expires_at":expires.isoformat(),"note":"Tokens are encrypted at rest. No provider data has been imported."}
+
+@router.get("/organisations/{org_id}/connections")
+async def list_connections(org_id:str,request:Request,subject:str=Depends(authenticated_subject)):
+ async with _pool(request).acquire() as c:
+  await _member(c,org_id,subject)
+  rows=await c.fetch("""SELECT connection_id::text,provider,provider_account_id,account_label,token_expires_at,granted_scopes,status,created_at,updated_at
+   FROM oriom7_external_connections WHERE org_id=$1::uuid ORDER BY created_at DESC""",org_id)
+ return {"connections":[dict(x) for x in rows]}
+
+@router.delete("/organisations/{org_id}/connections/{connection_id}")
+async def revoke(org_id:str,connection_id:str,request:Request,subject:str=Depends(authenticated_subject)):
+ async with _pool(request).acquire() as c:
+  await _member(c,org_id,subject,True)
+  row=await c.fetchrow("UPDATE oriom7_external_connections SET status='revoked',access_token_ciphertext='',refresh_token_ciphertext=NULL,updated_at=NOW() WHERE org_id=$1::uuid AND connection_id=$2::uuid AND status<>'revoked' RETURNING connection_id::text,provider",org_id,connection_id)
+ if not row: raise HTTPException(404,detail={"code":"active_connection_not_found"})
+ return {"revoked":True,"connection":dict(row)}
