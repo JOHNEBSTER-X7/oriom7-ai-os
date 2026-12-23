@@ -149,3 +149,15 @@ Indexing is explicit and user-triggered; no background sync is implied. Provider
 - Added company:read and company:write API scopes for API keys and OAuth clients.
 - This is preliminary intelligence, not a verified registry lookup, legal clearance, credit decision or complete due diligence. No dedicated corporate registry, sanctions, litigation or credit bureau feeds are included. Structured risk fields are reserved but not yet automatically extracted.
 - Migration 035 has not been applied. Tests, live provider access, build, CI and deployment have not been executed or verified.
+
+
+## Global Market and Industrial Intelligence
+- Added migration 036 for tenant-scoped market intelligence reports and immutable source evidence snapshots.
+- Added domain profiles for market, industry, supplier, trade, country, competitor, industrial capacity and investment research.
+- Added POST /v1/market-intelligence/organisations/{org_id}/reports, GET report history and GET report/evidence retrieval.
+- Research uses configured ORIOM7 retrieval providers and first-party indexed content, with source citations, dates, geographic and metric definition safeguards.
+- Restricted privacy mode suppresses external search and is passed to model routing.
+- Added market:read and market:write scopes for API keys and OAuth clients.
+- The domain profiles structure evidence synthesis; they do not imply proprietary datasets or official statistical feeds. No dedicated customs, national statistics, company registry, supplier audit, tariff or industrial census integrations are included.
+- Market sizing and capacity figures must be source-backed; absent data is explicitly reported as a gap. This is not a certified market study, customs declaration, supplier audit or investment recommendation.
+- Migration 036 has not been applied. Tests, live provider access, build, CI and deployment have not been executed or verified.
