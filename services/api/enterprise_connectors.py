@@ -316,8 +316,10 @@ async def federated_search(org_id:str,request:Request,q:str,limit:int=10,
         except HTTPException as exc:
             detail=exc.detail if isinstance(exc.detail,dict) else {"code":"provider_search_failed"}
             return {"connection_id":row["connection_id"],"provider":row["provider"],"account_label":row["account_label"],"count":0,"results":[],"status":"error","error":detail.get("code","provider_search_failed")}
-        except (asyncio.TimeoutError,httpx.HTTPError,ValueError) as exc:
+        except (asyncio.TimeoutError,httpx.HTTPError,ValueError):
             return {"connection_id":row["connection_id"],"provider":row["provider"],"account_label":row["account_label"],"count":0,"results":[],"status":"error","error":"provider_timeout_or_transport_error"}
+        except Exception:
+            return {"connection_id":row["connection_id"],"provider":row["provider"],"account_label":row["account_label"],"count":0,"results":[],"status":"error","error":"provider_unexpected_error"}
     outcomes=await asyncio.gather(*(run_one(row) for row in rows))
     total=sum(x["count"] for x in outcomes)
     return {"query":q,"organisation_id":org_id,"connections_checked":len(rows),"result_count":total,
