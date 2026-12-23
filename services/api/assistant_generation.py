@@ -29,6 +29,9 @@ class AssistantRequest(BaseModel):
     input: str = Field(min_length=1, max_length=12000)
     mode: str = Field(default="chat", pattern="^(chat|research|coding|business|education)$")
     max_output_tokens: int = Field(default=1200, ge=64, le=8192)
+    routing_profile: str = Field(default="balanced", pattern="^(economy|balanced|quality|low_latency)$")
+    max_cost_usd: float | None = Field(default=None, gt=0, le=100)
+    privacy_tier: str = Field(default="standard", pattern="^(standard|restricted)$")
     grounding: GroundingOptions = Field(default_factory=GroundingOptions)
 
 
@@ -137,10 +140,23 @@ async def create_response(
             "Graph relationships are evidence-linked assertions, not proof of causation or transitive truth. "
             "Do not infer an entity identity from name similarity alone. Distinguish source statements from graph-derived connections."
         )
+    ranked_providers = orchestrator.rank_providers(
+        prompt, instructions, payload.max_output_tokens,
+        profile=payload.routing_profile, mode=payload.mode,
+        max_cost_usd=payload.max_cost_usd, privacy_tier=payload.privacy_tier,
+    )
+    if not ranked_providers:
+        raise HTTPException(status_code=422, detail={
+            "code": "no_model_satisfies_routing_policy",
+            "message": "No configured model satisfies the requested budget and privacy constraints.",
+        })
+    routing_candidates = [provider.name for provider in ranked_providers]
     generation_started = time.perf_counter()
     try:
         result, fallback_used = await orchestrator.generate(
-            prompt, instructions, payload.max_output_tokens
+            prompt, instructions, payload.max_output_tokens,
+            profile=payload.routing_profile, mode=payload.mode,
+            max_cost_usd=payload.max_cost_usd, privacy_tier=payload.privacy_tier,
         )
     except ProviderUnavailable:
         raise HTTPException(status_code=502, detail={
@@ -213,6 +229,10 @@ async def create_response(
         "status": "completed",
         "output_text": result.text,
         "model": {"provider": result.provider, "name": result.model, "fallback_used": fallback_used},
+        "routing": {"profile": payload.routing_profile, "mode": payload.mode,
+                    "budget_cap_usd": payload.max_cost_usd, "privacy_tier": payload.privacy_tier,
+                    "eligible_provider_order": routing_candidates, "selected_provider": result.provider,
+                    "fallback_used": fallback_used},
         "usage": {
             "input_tokens": result.input_tokens, "output_tokens": result.output_tokens,
             "total_tokens": result.total_tokens, "estimated_cost_usd": result.estimated_cost_usd,
