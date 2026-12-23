@@ -15,6 +15,12 @@
 - `POST /v1/technology-intelligence/organisations/{org_id}/corporate-demand` (create demand/investor profile)
 - `GET /v1/technology-intelligence/organisations/{org_id}/corporate-demand` (list/filter demand profiles)
 - `GET /v1/technology-intelligence/organisations/{org_id}/candidate-matches` (explainable screening matches)
+- `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms` (create internal deal room)
+- `GET /v1/technology-intelligence/organisations/{org_id}/deal-rooms` (list deal rooms)
+- `GET /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}` (room, evidence and terms)
+- `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/evidence` (record evidence metadata)
+- `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/terms` (record proposed term)
+- `PUT /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/status` (advance workflow)
 
 Example request:
 
@@ -224,3 +230,27 @@ Endpoints:
 Candidate matching is deterministic and explainable. It awards 15 points per shared technology keyword (maximum 70), 20 for an exact sector match and 10 for an exact geography match. The maximum score is 100. Matching is limited to records in the same organisation tenant and excludes closed/withdrawn opportunities and closed/paused demand profiles. The response includes factor-level reasons and verification warnings.
 
 Scores are screening signals only. They do not verify IP ownership, licensing authority, commercial availability, investor mandates, capital availability, corporate authority or deal suitability. No external introductions, outreach or transaction actions are performed. Migration 039 must be applied before these endpoints can be used.
+
+
+## Global Technology Deal Room & Licensing Transaction Workflow
+
+Migration 040 adds an internal deal-room foundation linked to a tenant's opportunity and/or corporate demand profile. A room must reference at least one such record, and any supplied linked IDs are checked against the same organisation before creation.
+
+Deal types: `licence`, `research_collaboration`, `acquisition`, `investment`, `joint_venture`.
+
+Workflow states: `draft`, `nda_pending`, `diligence`, `term_negotiation`, `approval`, `completed`, `terminated`.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms`
+- `GET /v1/technology-intelligence/organisations/{org_id}/deal-rooms`
+- `GET /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}`
+- `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/evidence`
+- `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/terms`
+- `PUT /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/status`
+
+Evidence records support NDA, patent records, chain-of-title, assignments, licences, research agreements, financial, technical and regulatory evidence. Evidence metadata defaults to `unverified`; the API does not upload or validate document bytes. A storage reference is metadata only and does not imply that a document-storage service is configured.
+
+Commercial terms are versioned and typed (licence fee, royalty, milestone, territory, exclusivity, field of use, duration, equity or other). New terms default to `proposed`. They are internal draft terms, not accepted or binding offers.
+
+The deal room is tenant-scoped and is not yet an external collaboration portal: no counterparty invitations, external user access, NDA signing, e-signature, document upload, legal approval, payment, escrow or transaction execution is implemented. Migration 040 must be applied before these endpoints can be used. Access control currently follows the existing organisation-member write permission model; deployments should separately review whether highly restricted deal rooms require a stricter role/attribute policy before production use.
