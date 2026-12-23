@@ -232,3 +232,13 @@ def test_enterprise_knowledge_content_extraction_rejects_metadata_only():
     from enterprise_knowledge import _extract
     with pytest.raises(HTTPException):
         _extract({"resource":{"name":"metadata only"},"content":None})
+
+def test_enterprise_knowledge_graph_reviewed_entity_route_exists():
+    from enterprise_knowledge import router
+    assert any(route.path.endswith("/entities/{entity_id}") for route in router.routes)
+
+def test_enterprise_knowledge_relation_input_requires_evidence_excerpt():
+    from enterprise_knowledge import RelationInput
+    with pytest.raises(ValidationError):
+        RelationInput(subject_name="Alpha Company",subject_type="company",predicate="owns",
+                      object_name="Beta Company",object_type="company",evidence_excerpt="short",confidence=0.9)
