@@ -59,3 +59,24 @@ Migration 031 creates a tenant-scoped MCP server registry, discovered tool catal
 External tool calls are approval-gated: POST /v1/mcp/organisations/{org_id}/servers/{server_id}/actions creates a pending action without invoking the remote server. POST /v1/mcp/organisations/{org_id}/actions/{action_id}/approve executes the approved tool. GET /v1/mcp/organisations/{org_id}/actions lists action states. API tokens require mcp:read or mcp:write scopes.
 
 The initial transport accepts HTTPS endpoints only, rejects local/private address resolutions, disables HTTP redirects and bounds response size and request time. Bearer credentials are referenced by environment-variable name; secret values are not stored in Postgres. Configure the referenced environment variable in the API deployment. OAuth 2.0 authorization-code flows, refresh-token lifecycle, dynamic client registration, per-tool schema enforcement, connector-side credential vaulting, MCP sampling/elicitation and resource-content reads are not implemented in this slice. Endpoint DNS is checked before connecting; deployments should still use outbound network egress controls to prevent DNS-rebinding and metadata-service access.
+
+## Enterprise SaaS OAuth connections
+Migration 032 adds tenant-scoped external OAuth connections and short-lived OAuth state records. The connector API supports Google Workspace, Microsoft 365, Slack and Notion authorisation-code flows. Provider client IDs and secrets are read from deployment environment variables; tokens are encrypted using AES-GCM before persistence.
+
+Required environment:
+- ORIOM7_CONNECTOR_ENCRYPTION_KEY — base64url-encoded 32-byte key. Keep stable and back it up securely; rotating it requires a planned re-encryption process.
+- ORIOM7_CONNECTOR_REDIRECT_URI — HTTPS callback URL, for example the deployed API's /v1/connectors/oauth/callback.
+- ORIOM7_GOOGLE_OAUTH_CLIENT_ID and ORIOM7_GOOGLE_OAUTH_CLIENT_SECRET.
+- ORIOM7_MICROSOFT_OAUTH_CLIENT_ID and ORIOM7_MICROSOFT_OAUTH_CLIENT_SECRET.
+- ORIOM7_SLACK_OAUTH_CLIENT_ID and ORIOM7_SLACK_OAUTH_CLIENT_SECRET.
+- ORIOM7_NOTION_OAUTH_CLIENT_ID and ORIOM7_NOTION_OAUTH_CLIENT_SECRET.
+
+API:
+- GET /v1/connectors/providers — provider availability.
+- POST /v1/connectors/organisations/{org_id}/{provider}/connect — create a short-lived state and return the provider authorisation URL.
+- GET /v1/connectors/oauth/callback — exchange the authorisation code and persist encrypted tokens.
+- GET /v1/connectors/organisations/{org_id}/connections — list connected accounts without exposing tokens.
+- POST /v1/connectors/organisations/{org_id}/connections/{connection_id}/refresh — refresh supported provider tokens.
+- DELETE /v1/connectors/organisations/{org_id}/connections/{connection_id} — revoke locally and erase stored token ciphertext.
+
+The first connector release establishes OAuth connectivity and encrypted token lifecycle only. It does not yet import or modify provider data, and it does not claim full Google Drive, SharePoint, Teams, Slack messaging or Notion content APIs. Provider app registration, consent-screen verification, redirect URI registration and production secrets are operator responsibilities. Microsoft and Google permissions requested are read-oriented; Slack scopes are read-oriented. Notion's public OAuth integration does not expose a refresh-token flow in this implementation.
