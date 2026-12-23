@@ -129,4 +129,4 @@ The `/developer` dashboard now includes a read-only interactive API explorer for
 
 
 ### OAuth developer applications
-The developer console supports confidential OAuth 2.0 client registration, secret rotation and revocation, short-lived client-credentials tokens, and organisation security audit events. The current grant is machine-to-machine only and currently exposes the `prompt:read` scope. Interactive authorisation-code + PKCE and end-user consent are not yet implemented. Apply migration 019 before enabling.
+The developer console supports confidential OAuth 2.0 client registration, secret rotation and revocation, short-lived client-credentials tokens, and organisation security audit events. The platform supports confidential client_credentials and authorisation-code + PKCE grants, signed-in user consent, single-use authorisation codes, rotating refresh tokens and the `prompt:read` scope. It is not an OpenID Connect provider and public browser/mobile clients without a secret are not supported. Apply migration 019 before enabling.
