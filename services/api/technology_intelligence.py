@@ -2306,3 +2306,26 @@ async def list_innovation_consortia(org_id: str,request: Request,
             org_id,consortium_status,limit,offset)
         total=await conn.fetchval("SELECT count(*) FROM oriom7_innovation_consortia WHERE org_id=$1::uuid AND ($2::text IS NULL OR consortium_status=$2)",org_id,consortium_status)
     return {"consortia":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
+
+
+@router.get("/organisations/{org_id}/innovation-consortia/{consortium_id}/members")
+async def list_innovation_consortium_members(org_id: str,consortium_id: str,request: Request,
+                                             limit: int = Query(default=50,ge=1,le=100),
+                                             offset: int = Query(default=0,ge=0),
+                                             subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        exists=await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_innovation_consortia WHERE org_id=$1::uuid AND consortium_id=$2::uuid)",
+            org_id,consortium_id)
+        if not exists:
+            raise HTTPException(404,detail={"code":"consortium_not_found"})
+        rows=await conn.fetch(
+            """SELECT member_id::text,institution_profile_id::text,organisation_name,member_role,
+                      evidence_status,created_at FROM oriom7_innovation_consortium_members
+               WHERE org_id=$1::uuid AND consortium_id=$2::uuid
+               ORDER BY created_at LIMIT $3 OFFSET $4""",org_id,consortium_id,limit,offset)
+        total=await conn.fetchval(
+            "SELECT count(*) FROM oriom7_innovation_consortium_members WHERE org_id=$1::uuid AND consortium_id=$2::uuid",
+            org_id,consortium_id)
+    return {"members":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
