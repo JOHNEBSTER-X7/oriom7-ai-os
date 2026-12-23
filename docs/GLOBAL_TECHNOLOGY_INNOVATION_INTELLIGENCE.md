@@ -5,6 +5,7 @@
 - `GET /v1/technology-intelligence/providers`
 - `POST /v1/technology-intelligence/organisations/{org_id}/discover`
 - `POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-discovery`
+- `POST /v1/technology-intelligence/organisations/{org_id}/institution-network-discovery`
 
 Example request:
 
@@ -64,3 +65,20 @@ The endpoint provides documented candidate pathways (university technology-trans
 ## Validation status
 
 Tests are authored but have not been executed. The NIH and Simpler.Grants.gov adapters have not been live-tested in this repository workflow. Simpler.Grants.gov requires an operator-provisioned API key. No CI/build/deployment is claimed.
+
+
+## University and research-institution network discovery
+
+The institution-network endpoint searches the OpenAlex institution index, optionally filtered by a two-letter country code. It returns the institution's OpenAlex identifier, ROR identifier when available, country, type, homepage, and aggregate research indicators. Requests are tenant-checked and written to the existing public-data query ledger.
+
+Example request:
+
+```json
+{
+  "query": "materials science",
+  "country_code": "GB",
+  "limit": 25
+}
+```
+
+This creates a source-backed candidate institution network for subsequent due diligence. It does not claim that every result has a technology-transfer office or that any licensing, spinout, research partnership or investment opportunity is available. The workflow directs operators to verify official TTO contacts, licensing policies and rights-holder authority on each institution's own website. No arbitrary university-site scraping or unverified TTO contact directory is included.
