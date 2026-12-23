@@ -8,6 +8,7 @@
 - `POST /v1/technology-intelligence/organisations/{org_id}/institution-network-discovery`
 - `POST /v1/technology-intelligence/organisations/{org_id}/research-consortium-discovery`
 - `POST /v1/technology-intelligence/organisations/{org_id}/company-registry-discovery`
+- `POST /v1/technology-intelligence/organisations/{org_id}/ukri-research-discovery`
 
 Example request:
 
@@ -130,3 +131,26 @@ Example request:
 ```
 
 A Companies House match is only a UK registry identity candidate. It does not establish a university spinout relationship, beneficial ownership, current trading activity, IP ownership, investment readiness or licensing rights. A defensible spinout match needs corroboration from the university/institution, company filings and relevant rights holders. No automatic matching between OpenAlex institutions, CORDIS participants and Companies House companies is claimed.
+
+
+## UKRI Gateway to Research integration
+
+The UKRI Gateway to Research (GtR) API v3 is integrated as a public research and innovation evidence source:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/ukri-research-discovery`
+- Search resources: `awards`, `outcomes`, `organisations`, and `persons`.
+- Uses the public GtR API at `https://gtr.ukri.org/api/v3`; no API key is required.
+- Results and query metadata are recorded in the existing tenant-scoped public-data query ledger.
+- Requests are bounded to a maximum of 100 results.
+
+Example request:
+
+```json
+{
+  "query": "advanced materials",
+  "resource": "outcomes",
+  "limit": 40
+}
+```
+
+UKRI states that GtR exposes research and innovation it has funded, including awarded organisations, researchers, outcomes and publications. Its API is free and open; the v3 API reference was updated in November 2026. The GtR data is not a live spinout/licensing register. Records are evidence of funded research and reported outcomes, not proof of current IP ownership, commercialisation status, investment readiness or an open corporate partnership. GtR award data is refreshed quarterly, so record dates and update cadence must be considered.
