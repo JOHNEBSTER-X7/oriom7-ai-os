@@ -151,3 +151,27 @@ def test_institution_spinout_discovery_contract_and_guardrails():
         assert provider in source
     for guardrail in ("spinout status", "IP ownership", "licensing authority"):
         assert guardrail in source
+
+def test_researcher_inventor_discovery_contract_and_identity_guardrails():
+    from technology_intelligence import ResearcherInventorDiscoveryRequest, router
+
+    payload = ResearcherInventorDiscoveryRequest(
+        topic="solid state batteries",
+        institution_openalex_id="https://openalex.org/I123456789",
+        from_year=2020,
+        limit=25,
+    )
+    assert payload.institution_openalex_id.endswith("I123456789")
+    assert payload.from_year == 2020
+    assert payload.limit == 25
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/researcher-inventor-discovery"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "api.openalex.org/works" in source
+    assert "provider_author_record_unverified" in source
+    assert "inventorship" in source
+    assert "chain of title" in source
