@@ -272,6 +272,14 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
 
 
 
+
+class TTODiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=2, max_length=200)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    limit: int = Field(default=20, ge=1, le=50)
+
+
 class InstitutionTechnologyCapabilityRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     institution_openalex_id: str = Field(min_length=10, max_length=120)
@@ -4232,4 +4240,116 @@ async def discover_institution_technology_capabilities(
                 "This endpoint does not discover TTO contact details, verify research facilities, or contact the institution.",
             ],
         },
+    }
+
+@router.post("/organisations/{org_id}/technology-transfer-office-discovery", status_code=200)
+async def discover_technology_transfer_offices(
+    org_id: str,
+    payload: TTODiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Discover institutions and reconcile them with the tenant's manually verified TTO directory."""
+    pool = await _member(request, org_id, subject, True)
+    params: dict[str, str] = {
+        "search": payload.query,
+        "per_page": str(payload.limit),
+        "select": "id,display_name,ror,country_code,type,homepage_url,works_count,cited_by_count",
+    }
+    if payload.country_code:
+        params["filter"] = f"country_code:{payload.country_code.lower()}"
+    if os.getenv("OPENALEX_API_KEY"):
+        params["api_key"] = os.getenv("OPENALEX_API_KEY")
+    if os.getenv("ORIOM7_OPENALEX_MAILTO"):
+        params["mailto"] = os.getenv("ORIOM7_OPENALEX_MAILTO")
+    data, source_url = await _get_json("https://api.openalex.org/institutions", params)
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise HTTPException(502, detail={"code": "openalex_institutions_unexpected_response"})
+
+    candidates = []
+    for item in data["results"]:
+        if not isinstance(item, dict) or not item.get("display_name"):
+            continue
+        candidates.append({
+            "openalex_id": item.get("id"),
+            "institution_name": item.get("display_name"),
+            "ror": item.get("ror"),
+            "country_code": item.get("country_code"),
+            "institution_type": item.get("type"),
+            "official_homepage_url": item.get("homepage_url"),
+            "works_count": item.get("works_count"),
+            "cited_by_count": item.get("cited_by_count"),
+            "evidence_status": "openalex_institution_candidate",
+        })
+
+    async with pool.acquire() as conn:
+        directory = await conn.fetch(
+            """SELECT tto_id::text,institution_name,country_code,website_url,tto_url,contact_url,
+                      evidence_status,technology_focus
+               FROM oriom7_technology_transfer_offices
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR country_code=upper($2))
+               ORDER BY institution_name""",
+            org_id, payload.country_code,
+        )
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'openalex','technology_transfer_office_discovery',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id, subject,
+            json.dumps({"query": payload.query, "country_code": payload.country_code, "limit": payload.limit}),
+            json.dumps({"provider": "openalex", "total": data.get("meta", {}).get("count")
+                        if isinstance(data.get("meta"), dict) else None,
+                        "institutions_returned": len(candidates), "directory_records_checked": len(directory)}),
+            len(candidates), source_url,
+        )
+
+    def norm(value: Any) -> str:
+        return re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).strip()
+
+    directory_by_name = {norm(row["institution_name"]): row for row in directory}
+    results = []
+    for candidate in candidates:
+        record = directory_by_name.get(norm(candidate["institution_name"]))
+        if record:
+            candidate["tto_directory"] = {
+                "tto_id": record["tto_id"],
+                "evidence_status": record["evidence_status"],
+                "website_url": record["website_url"],
+                "tto_url": record["tto_url"],
+                "contact_url": record["contact_url"],
+                "technology_focus": record["technology_focus"],
+            }
+            candidate["tto_discovery_status"] = "tenant_directory_match"
+        else:
+            candidate["tto_directory"] = None
+            candidate["tto_discovery_status"] = "institution_candidate_tto_not_verified"
+        candidate["recommended_next_step"] = (
+            "Review the existing tenant directory entry and independently confirm the TTO details."
+            if record else
+            "Visit the institution's official homepage and locate its technology transfer, innovation, enterprise or knowledge exchange office; add only verified details to the tenant directory."
+        )
+        candidate["suggested_search_phrases"] = [
+            f"{candidate['institution_name']} technology transfer office",
+            f"{candidate['institution_name']} research commercialisation licensing",
+            f"{candidate['institution_name']} innovation enterprise knowledge exchange",
+        ]
+        results.append(candidate)
+
+    return {
+        "query": payload.query,
+        "institutions": results,
+        "count": len(results),
+        "directory_reconciliation": {
+            "tenant_directory_records_checked": len(directory),
+            "matched_institutions": sum(1 for item in results if item["tto_directory"]),
+            "unverified_tto_candidates": sum(1 for item in results if not item["tto_directory"]),
+        },
+        "source": {"provider": "OpenAlex", "source_url": source_url},
+        "guardrails": [
+            "OpenAlex institution records are discovery candidates, not TTO records.",
+            "No TTO website, email address, phone number or licensing contact is inferred from an institution homepage.",
+            "A directory match is a tenant-record match, not proof that the office is current or institution-authorised.",
+            "Confirm TTO identity, contact route, licensing authority and institutional mandate using official institutional sources before outreach or reliance.",
+        ],
     }
