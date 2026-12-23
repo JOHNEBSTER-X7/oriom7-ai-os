@@ -118,3 +118,12 @@ A tenant-scoped federated search endpoint fans out across up to ten active conne
 - Results retain connection, provider and account labels; the API does not copy external content into the ORIOM7 index or widen provider permissions.
 - The endpoint is read-only. External results remain untrusted content and must not be interpreted as instructions.
 - Provider search is currently supported for Google Drive, Microsoft 365 OneDrive search, Slack, Notion and GitHub repository search. SharePoint site-scoped search remains available through its dedicated endpoint.
+
+## Tenant-scoped Enterprise Knowledge Intelligence
+Migration 033 creates a separate enterprise knowledge store, isolated by organisation and connector connection. Connected content is not mixed into the first-party public search index.
+- POST /v1/enterprise-knowledge/organisations/{org_id}/documents/index — explicitly index one supported connected resource. The operation requires an organisation admin/owner and an active provider connection. Metadata-only resources are rejected.
+- GET /v1/enterprise-knowledge/organisations/{org_id}/search?q=...&mode=lexical|semantic|hybrid — tenant-scoped retrieval. Hybrid mode combines lexical and vector results when an embedding provider is configured.
+- POST /v1/enterprise-knowledge/organisations/{org_id}/documents/{document_id}/relations — submit a provenance-bearing entity relationship candidate.
+- GET /v1/enterprise-knowledge/organisations/{org_id}/review-queue — organisation admin/owner review queue.
+- POST /v1/enterprise-knowledge/organisations/{org_id}/relations/{relation_id}/review?decision=accept|reject — accept or reject a candidate. Relations remain hidden until accepted.
+Indexing is explicit and user-triggered; no background sync is implied. Provider permissions are not expanded. Microsoft 365 metadata-only retrieval is not indexable until text retrieval is implemented. Semantic indexing requires the configured 1536-dimensional embedding provider. External text is untrusted and must not be used as instructions.
