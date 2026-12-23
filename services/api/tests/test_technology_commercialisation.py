@@ -38,3 +38,21 @@ def test_institution_network_rejects_invalid_country_code():
 
     with pytest.raises(ValidationError):
         InstitutionNetworkDiscoveryRequest(query="materials science", country_code="United Kingdom")
+
+
+
+def test_consortium_discovery_request_bounds_and_country():
+    from technology_intelligence import ConsortiumDiscoveryRequest
+
+    request = ConsortiumDiscoveryRequest(topic="battery recycling", country_code="GB", limit=15)
+    assert request.country_code == "GB"
+    assert request.limit == 15
+
+
+def test_consortium_discovery_rejects_invalid_country():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import ConsortiumDiscoveryRequest
+
+    with pytest.raises(ValidationError):
+        ConsortiumDiscoveryRequest(topic="battery recycling", country_code="GBR")
