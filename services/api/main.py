@@ -21,6 +21,7 @@ from prompt_evaluation import router as prompt_evaluation_router
 from marketplace import router as marketplace_router
 from enterprise import router as enterprise_router
 from billing import router as billing_router
+from developer_console import router as developer_console_router
 from api_platform import api_platform_middleware
 
 
@@ -77,6 +78,7 @@ app.include_router(prompt_evaluation_router)
 app.include_router(marketplace_router)
 app.include_router(enterprise_router)
 app.include_router(billing_router)
+app.include_router(developer_console_router)
 app.middleware('http')(api_platform_middleware)
 
 
