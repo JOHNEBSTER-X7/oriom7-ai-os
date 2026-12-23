@@ -90,3 +90,5 @@ The connector search endpoint now performs provider-native read-only searches us
 - Notion: Notion Search API.
 
 Search results are returned as provider-native metadata and content snippets where the provider supplies them. Results are external, untrusted content. The endpoint does not create, edit, delete or send messages. Expired access tokens return a reauthorisation/refresh error; refresh is a separate explicit API operation. Provider API permission and tenant-admin consent requirements still apply.
+
+- GitHub: OAuth authorisation and read-only repository search through the GitHub Search API. Configure ORIOM7_GITHUB_OAUTH_CLIENT_ID and ORIOM7_GITHUB_OAUTH_CLIENT_SECRET. The initial permission requests read:user and public_repo; it does not grant write operations.
