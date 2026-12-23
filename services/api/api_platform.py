@@ -50,6 +50,7 @@ async def api_platform_middleware(request:Request,call_next):
         key_id=None; subject=row["created_by"]; org_id=row["org_id"]; raw_scopes=row["scopes"]; plan=row["plan_id"]
     request.state.user_id=subject
     request.state.api_org_id=org_id
+    request.state.oauth_client_credentials=is_oauth
     scopes=raw_scopes if isinstance(raw_scopes,list) else (json.loads(raw_scopes) if isinstance(raw_scopes,str) else [])
     required=_required_scope(request.url.path,request.method)
     if required and required not in scopes:
