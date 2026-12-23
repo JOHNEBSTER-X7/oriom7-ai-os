@@ -18,6 +18,7 @@ from prompt_sources import router as prompt_sources_router
 from prompt_discovery import router as prompt_discovery_router
 from prompt_catalogue import router as prompt_catalogue_router
 from prompt_evaluation import router as prompt_evaluation_router
+from marketplace import router as marketplace_router
 
 
 @asynccontextmanager
@@ -70,6 +71,7 @@ app.include_router(prompt_sources_router)
 app.include_router(prompt_discovery_router)
 app.include_router(prompt_catalogue_router)
 app.include_router(prompt_evaluation_router)
+app.include_router(marketplace_router)
 
 
 @app.get("/v1/status", tags=["system"])
