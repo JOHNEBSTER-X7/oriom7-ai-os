@@ -213,6 +213,12 @@ async def retrieve_connection_content(org_id:str,connection_id:str,request:Reque
     if not resource_id.strip() or len(resource_id)>1000:
         raise HTTPException(422,detail={"code":"resource_id_length_must_be_1_to_1000"})
     provider,token=await _connection(_pool(request),org_id,connection_id,subject)
+    if provider!="github" and any(ch in resource_id for ch in "/?#"):
+        raise HTTPException(422,detail={"code":"invalid_resource_id"})
+    if provider=="github":
+        github_parts=resource_id.strip("/").split("/",2)
+        if len(github_parts)<2 or any(not part or part in {".",".."} for part in github_parts):
+            raise HTTPException(422,detail={"code":"invalid_github_resource_id"})
     if provider=="google_workspace":
         meta=await _provider_get("https://www.googleapis.com/drive/v3/files/"+resource_id,token,
                                  {"fields":"id,name,mimeType,modifiedTime,webViewLink,size"})
