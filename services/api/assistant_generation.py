@@ -155,7 +155,18 @@ async def create_response(
     if org_id and pool is not None:
         try:
             cost_microusd = round(result.estimated_cost_usd * 1_000_000) if result.estimated_cost_usd is not None else 0
+            cost_source = "estimated" if result.estimated_cost_usd is not None else "unpriced"
             async with pool.acquire() as connection:
+                if result.estimated_cost_usd is None and result.input_tokens is not None and result.output_tokens is not None:
+                    rate = await connection.fetchrow("""SELECT currency,input_cost_per_million,output_cost_per_million
+                        FROM oriom7_ai_model_rate_cards
+                        WHERE org_id=$1::uuid AND provider_key=$2 AND model_id=$3 AND currency='USD'
+                          AND effective_from<=NOW() AND (effective_to IS NULL OR effective_to>NOW())
+                        ORDER BY effective_from DESC LIMIT 1""", org_id, result.provider, result.model)
+                    if rate:
+                        cost_microusd = round((result.input_tokens * float(rate["input_cost_per_million"])
+                            + result.output_tokens * float(rate["output_cost_per_million"])))
+                        cost_source = "estimated"
                 await connection.execute(
                     """INSERT INTO oriom7_ai_model_usage
                     (org_id,provider_key,model_id,task_type,request_count,successful_requests,
@@ -163,7 +174,7 @@ async def create_response(
                     VALUES($1::uuid,$2,$3,'text',1,1,$4,$5,$6,$7,$8)""",
                     org_id, result.provider, result.model, result.input_tokens or 0,
                     result.output_tokens or 0, generation_latency_ms, cost_microusd,
-                    "estimated" if result.estimated_cost_usd is not None else "manual",
+                    cost_source,
                 )
         except Exception:
             import logging
