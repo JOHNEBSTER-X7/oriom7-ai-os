@@ -208,3 +208,8 @@ def test_document_retrieval_providers_are_explicitly_read_only():
 def test_github_is_allowed_for_oauth_state_and_connection():
     from enterprise_connectors import PROVIDERS
     assert "github" in PROVIDERS
+
+def test_sharepoint_document_search_route_exists():
+    import inspect
+    from enterprise_connectors import search_sharepoint_documents
+    assert inspect.iscoroutinefunction(search_sharepoint_documents)
