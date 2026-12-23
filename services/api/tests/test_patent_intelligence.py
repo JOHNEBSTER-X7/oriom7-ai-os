@@ -48,3 +48,29 @@ def test_extract_assignment_bag_only_returns_objects():
         {"conveyanceText": "ASSIGNMENT"},
         {"conveyanceText": "MERGER"},
     ]
+
+
+
+def test_family_relationship_extraction_deduplicates_records():
+    from patent_intelligence import _walk_named_values, _unique_records
+
+    data = {
+        "parentContinuityData": [{"parentApplicationNumber": "11111111"}],
+        "childContinuityData": [{"childApplicationNumber": "22222222"}],
+    }
+    parents = _unique_records(_walk_named_values(data, ("parentcontinuity",)))
+    children = _unique_records(_walk_named_values(data, ("childcontinuity",)))
+    assert parents == [{"parentApplicationNumber": "11111111"}]
+    assert children == [{"childApplicationNumber": "22222222"}]
+
+
+def test_technology_profile_extracts_cpc_and_ipc_records():
+    from patent_intelligence import _classification_profile
+
+    data = {
+        "cpcClassificationBag": [{"classificationSymbol": "G06N"}],
+        "ipcClassificationBag": [{"classificationSymbol": "G06F"}],
+    }
+    profile = _classification_profile(data)
+    assert profile["cpc"] == [{"classificationSymbol": "G06N"}]
+    assert profile["ipc"] == [{"classificationSymbol": "G06F"}]
