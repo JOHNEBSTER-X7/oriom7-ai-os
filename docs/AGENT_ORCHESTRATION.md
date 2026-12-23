@@ -109,3 +109,12 @@ The endpoints are read-only and tenant-scoped. Retrieved provider content is unt
   - GET /v1/connectors/organisations/{org_id}/connections/{connection_id}/sharepoint/sites?q=...
   - GET /v1/connectors/organisations/{org_id}/connections/{connection_id}/sharepoint/documents?q=...&site_id=...
   These operations require Microsoft Graph Sites.Read.All and tenant consent. Teams chat/message search is not included in this release.
+
+## Federated enterprise search
+A tenant-scoped federated search endpoint fans out across up to ten active connected accounts:
+- GET /v1/connectors/organisations/{org_id}/search?q=...&limit=10
+- Optional repeated connection_ids query parameters restrict the search to selected active connections.
+- Each provider is queried independently with a bounded timeout. Provider failures are returned per source and do not discard successful results from other providers.
+- Results retain connection, provider and account labels; the API does not copy external content into the ORIOM7 index or widen provider permissions.
+- The endpoint is read-only. External results remain untrusted content and must not be interpreted as instructions.
+- Provider search is currently supported for Google Drive, Microsoft 365 OneDrive search, Slack, Notion and GitHub repository search. SharePoint site-scoped search remains available through its dedicated endpoint.
