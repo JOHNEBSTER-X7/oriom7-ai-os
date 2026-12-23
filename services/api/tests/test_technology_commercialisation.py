@@ -249,3 +249,50 @@ def test_ip_valuation_scenario_rejects_invalid_currency_and_rate():
             scenario_name="Invalid case", currency="POUNDS", forecast_revenue=100,
             royalty_rate=1.2, forecast_years=5, discount_rate=0.1, annual_growth_rate=0.02,
         )
+
+
+def test_tto_create_request_normalises_country_at_endpoint_and_bounds_fields():
+    from technology_intelligence import TTOCreateRequest
+
+    request = TTOCreateRequest(
+        institution_name="Example University",
+        institution_type="university",
+        country_code="gb",
+        technology_focus=["materials", "biotechnology"],
+    )
+    assert request.country_code == "gb"
+    assert request.institution_type == "university"
+
+
+def test_tto_request_rejects_invalid_country_code():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import TTOCreateRequest
+
+    with pytest.raises(ValidationError):
+        TTOCreateRequest(institution_name="Example University", country_code="GBR")
+
+
+def test_tto_listing_defaults_to_unverified_availability():
+    from technology_intelligence import TTOListingCreateRequest
+
+    listing = TTOListingCreateRequest(
+        title="Novel membrane separation process",
+        summary="Candidate university technology requiring direct rights-holder confirmation.",
+        technology_keywords=["membrane", "separation"],
+    )
+    assert listing.availability_status == "unverified"
+    assert listing.licensing_model == "unspecified"
+
+
+def test_tto_listing_rejects_unsupported_availability_status():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import TTOListingCreateRequest
+
+    with pytest.raises(ValidationError):
+        TTOListingCreateRequest(
+            title="Novel membrane process",
+            summary="Candidate listing with invalid availability classification.",
+            availability_status="guaranteed_for_sale",
+        )
