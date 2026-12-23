@@ -90,7 +90,7 @@ async def search_knowledge(org_id:str,request:Request,q:str=Query(min_length=2,m
               ts_headline('simple',content_text,websearch_to_tsquery('simple',$2),'MaxFragments=2,MaxWords=40,MinWords=10') AS snippet,
               ts_rank(search_vector,websearch_to_tsquery('simple',$2)) AS score,indexed_at
               FROM oriom7_enterprise_knowledge_documents WHERE org_id=$1::uuid
-              AND search_vector @@ websearch_to_tsquery('simple',$2) ORDER BY score DESC,indexed_at DESC LIMIT $3""",org_id,q,limit)
+              AND search_vector @@ websearch_to_tsquery('simple',$2) AND EXISTS(SELECT 1 FROM oriom7_external_connections c WHERE c.connection_id=oriom7_enterprise_knowledge_documents.connection_id AND c.org_id=oriom7_enterprise_knowledge_documents.org_id AND c.status='active') ORDER BY score DESC,indexed_at DESC LIMIT $3""",org_id,q,limit)
             lexical=[{"id":r["document_id"],"title":r["title"],"url":r["canonical_url"],"provider":r["provider"],
                       "connection_id":r["connection_id"],"snippet":r["snippet"],"score":float(r["score"]),"retrieval":"lexical"} for r in rows]
     semantic=[]
@@ -102,7 +102,7 @@ async def search_knowledge(org_id:str,request:Request,q:str=Query(min_length=2,m
                 rows=await conn.fetch("""SELECT d.document_id::text,d.title,d.canonical_url,d.provider,d.connection_id::text,
                   left(d.content_text,1200) AS snippet,1-(e.embedding <=> $2::vector) AS score,d.indexed_at
                   FROM oriom7_enterprise_knowledge_embeddings e JOIN oriom7_enterprise_knowledge_documents d USING(document_id)
-                  WHERE d.org_id=$1::uuid AND e.embedding_model=$3 ORDER BY e.embedding <=> $2::vector LIMIT $4""",org_id,literal,embedder.model,limit)
+                  WHERE d.org_id=$1::uuid AND e.embedding_model=$3 AND EXISTS(SELECT 1 FROM oriom7_external_connections c WHERE c.connection_id=d.connection_id AND c.org_id=d.org_id AND c.status='active') ORDER BY e.embedding <=> $2::vector LIMIT $4""",org_id,literal,embedder.model,limit)
             semantic=[{"id":r["document_id"],"title":r["title"],"url":r["canonical_url"],"provider":r["provider"],
                        "connection_id":r["connection_id"],"snippet":r["snippet"],"score":float(r["score"]),"retrieval":"semantic"} for r in rows]
         except Exception:
@@ -180,6 +180,6 @@ async def get_enterprise_entity(org_id:str,entity_id:UUID,request:Request,
           JOIN oriom7_enterprise_knowledge_entities s ON s.entity_id=r.subject_id
           JOIN oriom7_enterprise_knowledge_entities o ON o.entity_id=r.object_id
           JOIN oriom7_enterprise_knowledge_documents d ON d.document_id=r.document_id
-          WHERE r.org_id=$1::uuid AND r.status='accepted' AND (r.subject_id=$2 OR r.object_id=$2)
+          WHERE r.org_id=$1::uuid AND r.status='accepted' AND (r.subject_id=$2 OR r.object_id=$2) AND EXISTS(SELECT 1 FROM oriom7_external_connections c WHERE c.connection_id=d.connection_id AND c.org_id=d.org_id AND c.status='active')
           ORDER BY r.confidence DESC,r.created_at DESC LIMIT $3""",org_id,entity_id,limit)
     return {"entity":dict(entity),"relations":[dict(row) for row in rows],"only_reviewed_facts":True}
