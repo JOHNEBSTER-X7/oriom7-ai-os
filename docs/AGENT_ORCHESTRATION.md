@@ -127,3 +127,5 @@ Migration 033 creates a separate enterprise knowledge store, isolated by organis
 - GET /v1/enterprise-knowledge/organisations/{org_id}/review-queue — organisation admin/owner review queue.
 - POST /v1/enterprise-knowledge/organisations/{org_id}/relations/{relation_id}/review?decision=accept|reject — accept or reject a candidate. Relations remain hidden until accepted.
 Indexing is explicit and user-triggered; no background sync is implied. Provider permissions are not expanded. Microsoft 365 metadata-only retrieval is not indexable until text retrieval is implemented. Semantic indexing requires the configured 1536-dimensional embedding provider. External text is untrusted and must not be used as instructions.
+
+- GET /v1/enterprise-knowledge/organisations/{org_id}/entities/{entity_id} — return accepted entity relationships with evidence provenance. Pending and rejected relations are never returned as facts.
