@@ -34,6 +34,20 @@ class StepInput(BaseModel):
  required_tool:Literal["assistant.generate","knowledge.search","report.summarise"]="assistant.generate"
  requires_approval:bool=True
 
+class ScheduleCreate(BaseModel):
+ model_config=ConfigDict(extra="forbid")
+ name:str=Field(min_length=2,max_length=120)
+ objective:str=Field(min_length=8,max_length=6000)
+ steps:list[StepInput]=Field(min_length=1,max_length=20)
+ interval_minutes:int=Field(default=1440,ge=60,le=43200)
+ routing_profile:Literal["economy","balanced","quality","low_latency"]="balanced"
+ max_cost_usd:float|None=Field(default=None,gt=0,le=100)
+ privacy_tier:Literal["standard","restricted"]="standard"
+
+class ScheduleToggle(BaseModel):
+ model_config=ConfigDict(extra="forbid")
+ enabled:bool
+
 class RunCreate(BaseModel):
  model_config=ConfigDict(extra="forbid")
  objective:str=Field(min_length=8,max_length=6000)
@@ -174,6 +188,45 @@ async def execute_step(org_id:str,run_id:uuid.UUID,step_id:uuid.UUID,request:Req
    await conn.execute("""INSERT INTO oriom7_agent_jobs(run_id,step_id)
     VALUES($1,$2) ON CONFLICT(step_id) DO NOTHING""",run_id,step_id)
  return {"run_id":str(run_id),"step_id":str(step_id),"status":"queued","message":"Step queued for the ORIOM7 background worker."}
+
+@router.post("/organisations/{org_id}/schedules",status_code=201)
+async def create_schedule(org_id:str,payload:ScheduleCreate,request:Request,subject:str=Depends(authenticated_subject)):
+ pool=await _pool(request)
+ async with pool.acquire() as conn:
+  await _member(conn,org_id,subject,True)
+  for step in payload.steps:
+   if step.agent_id:
+    profile=await conn.fetchrow("SELECT allowed_tools,enabled FROM oriom7_agents WHERE org_id=$1::uuid AND agent_id=$2",org_id,step.agent_id)
+    if not profile or not profile["enabled"] or step.required_tool not in _json(profile["allowed_tools"]):
+     raise HTTPException(422,detail={"code":"agent_profile_or_tool_not_available"})
+  row=await conn.fetchrow("""INSERT INTO oriom7_agent_schedules(org_id,created_by,name,objective,steps,routing_profile,
+    budget_cap_microusd,privacy_tier,interval_minutes,next_run_at)
+    VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,NOW()+($9*INTERVAL '1 minute'))
+    RETURNING schedule_id::text,name,enabled,interval_minutes,next_run_at""",
+    org_id,subject,payload.name,payload.objective,json.dumps([s.model_dump(mode="json") for s in payload.steps]),
+    payload.routing_profile,round(payload.max_cost_usd*1_000_000) if payload.max_cost_usd else None,
+    payload.privacy_tier,payload.interval_minutes)
+ return {"schedule":dict(row),"note":"A worker must be running to dispatch due schedules."}
+
+@router.get("/organisations/{org_id}/schedules")
+async def list_schedules(org_id:str,request:Request,subject:str=Depends(authenticated_subject)):
+ pool=await _pool(request)
+ async with pool.acquire() as conn:
+  await _member(conn,org_id,subject)
+  rows=await conn.fetch("""SELECT schedule_id::text,name,objective,interval_minutes,enabled,next_run_at,
+    last_run_id::text,routing_profile,privacy_tier,created_at FROM oriom7_agent_schedules
+    WHERE org_id=$1::uuid ORDER BY created_at DESC""",org_id)
+ return {"schedules":[dict(r) for r in rows]}
+
+@router.patch("/organisations/{org_id}/schedules/{schedule_id}")
+async def toggle_schedule(org_id:str,schedule_id:uuid.UUID,payload:ScheduleToggle,request:Request,subject:str=Depends(authenticated_subject)):
+ pool=await _pool(request)
+ async with pool.acquire() as conn:
+  await _member(conn,org_id,subject,True)
+  row=await conn.fetchrow("""UPDATE oriom7_agent_schedules SET enabled=$3,updated_at=NOW()
+   WHERE org_id=$1::uuid AND schedule_id=$2 RETURNING schedule_id::text,enabled,next_run_at""",org_id,schedule_id,payload.enabled)
+ if not row: raise HTTPException(404,detail={"code":"agent_schedule_not_found"})
+ return {"schedule":dict(row)}
 
 @router.get("/organisations/{org_id}/jobs")
 async def list_jobs(org_id:str,request:Request,limit:int=50,subject:str=Depends(authenticated_subject)):
