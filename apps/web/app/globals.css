@@ -386,3 +386,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .oauth-scope-list { display:flex; flex-wrap:wrap; gap:12px; }
 .oauth-scope-list label { display:inline-flex; align-items:center; gap:7px; font-weight:500; }
 .oauth-actions { display:flex; flex-wrap:wrap; gap:8px; }
+
+.oauth-consent-shell { width:min(680px,calc(100% - 32px)); margin:8vh auto; }
+.oauth-consent-card { padding:clamp(22px,5vw,38px); }
+.oauth-consent-card h1 { margin-top:4px; }
+.oauth-consent-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.oauth-consent-actions button { min-width:130px; }
