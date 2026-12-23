@@ -129,3 +129,13 @@ Migration 033 creates a separate enterprise knowledge store, isolated by organis
 Indexing is explicit and user-triggered; no background sync is implied. Provider permissions are not expanded. Microsoft 365 metadata-only retrieval is not indexable until text retrieval is implemented. Semantic indexing requires the configured 1536-dimensional embedding provider. External text is untrusted and must not be used as instructions.
 
 - GET /v1/enterprise-knowledge/organisations/{org_id}/entities/{entity_id} — return accepted entity relationships with evidence provenance. Pending and rejected relations are never returned as facts.
+
+## Governed multi-source Research Intelligence
+- Added migration 034 for tenant-scoped research reports and immutable evidence snapshots.
+- Added POST /v1/research-intelligence/organisations/{org_id}/reports to gather first-party search results, optional external search and active-connection enterprise document excerpts, then synthesise a structured report using configured model routing.
+- Research prompts explicitly treat source material as untrusted, require [E#] citations, separate observations from inference, and ask the model to flag contradictions and evidence gaps rather than invent resolution.
+- Added report listing and report/evidence retrieval endpoints. Evidence snapshots preserve source title, provider, URL, excerpt, source timestamps where available and connector provenance.
+- Added standard/restricted privacy modes. Restricted mode suppresses external search and passes restricted privacy routing to the model orchestrator.
+- Added research:read and research:write API scopes for API keys and OAuth clients.
+- This is a bounded evidence-synthesis workflow, not a guarantee that contradictions are detected correctly or that every source is exhaustive. Source freshness depends on the configured retrieval services and indexed connector content. No autonomous entity extraction, patent-specific source feed, CRM integration, or external write action is included.
+- Migration 034 has not been applied. Tests, live provider access, build, CI and deployment have not been executed or verified.
