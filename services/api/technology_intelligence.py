@@ -140,6 +140,35 @@ class IPValuationScenarioRequest(BaseModel):
     assumptions: dict[str, Any] = Field(default_factory=dict)
 
 
+
+class TTOCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    institution_name: str = Field(min_length=2, max_length=240)
+    institution_type: str = Field(default="university", pattern="^(university|research_institute|hospital|government_lab|other)$")
+    jurisdiction: str | None = Field(default=None, max_length=120)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    website_url: str | None = Field(default=None, max_length=2000)
+    tto_url: str | None = Field(default=None, max_length=2000)
+    contact_url: str | None = Field(default=None, max_length=2000)
+    technology_focus: list[str] = Field(default_factory=list, max_length=40)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|institution_confirmed)$")
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class TTOListingCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=3, max_length=240)
+    summary: str = Field(min_length=10, max_length=10000)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=40)
+    sector: str | None = Field(default=None, max_length=120)
+    jurisdiction: str | None = Field(default=None, max_length=120)
+    patent_identifiers: list[str] = Field(default_factory=list, max_length=30)
+    licensing_model: str = Field(default="unspecified", pattern="^(exclusive|non_exclusive|field_limited|research_only|assignment|unspecified)$")
+    availability_status: str = Field(default="unverified", pattern="^(unverified|reported_available|institution_confirmed_available|under_discussion|unavailable|withdrawn)$")
+    source_url: str | None = Field(default=None, max_length=2000)
+    evidence_notes: str | None = Field(default=None, max_length=4000)
+
+
 class UkriResearchDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=2, max_length=200)
@@ -952,6 +981,119 @@ async def list_ip_valuation_scenarios(
                WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid
                ORDER BY created_at DESC LIMIT $3""", org_id, ip_asset_id, limit)
     return {"valuation_scenarios": [dict(x) for x in rows], "count": len(rows)}
+
+
+
+@router.post("/organisations/{org_id}/technology-transfer-offices", status_code=201)
+async def create_technology_transfer_office(
+    org_id: str, payload: TTOCreateRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    for url in (payload.website_url, payload.tto_url, payload.contact_url):
+        if url and not url.startswith(("https://", "http://")):
+            raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_technology_transfer_offices
+               (org_id,created_by,institution_name,institution_type,jurisdiction,country_code,
+                website_url,tto_url,contact_url,technology_focus,evidence_status,notes)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+               RETURNING tto_id::text,institution_name,institution_type,country_code,evidence_status,created_at""",
+            org_id, subject, payload.institution_name, payload.institution_type, payload.jurisdiction,
+            payload.country_code.upper() if payload.country_code else None, payload.website_url,
+            payload.tto_url, payload.contact_url, payload.technology_focus,
+            payload.evidence_status, payload.notes)
+    return {**dict(row), "note": "Directory entry recorded. Contact details and institutional authority require confirmation."}
+
+
+@router.get("/organisations/{org_id}/technology-transfer-offices")
+async def list_technology_transfer_offices(
+    org_id: str, request: Request,
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    country_code: str | None = Query(default=None, pattern="^[A-Za-z]{2}$"),
+    limit: int = Query(default=25, ge=1, le=100), offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT tto_id::text,institution_name,institution_type,jurisdiction,country_code,
+                      website_url,tto_url,contact_url,technology_focus,evidence_status,notes,created_at
+               FROM oriom7_technology_transfer_offices
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR country_code=upper($2))
+                 AND ($3::text IS NULL OR lower(institution_name) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_focus) x WHERE lower(x) LIKE '%'||lower($3)||'%'))
+               ORDER BY institution_name LIMIT $4 OFFSET $5""",
+            org_id, country_code, keyword, limit, offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_technology_transfer_offices
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR country_code=upper($2))
+                 AND ($3::text IS NULL OR lower(institution_name) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_focus) x WHERE lower(x) LIKE '%'||lower($3)||'%'))""",
+            org_id, country_code, keyword)
+    return {"technology_transfer_offices": [dict(x) for x in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.post("/organisations/{org_id}/technology-transfer-offices/{tto_id}/listings", status_code=201)
+async def create_tto_licensing_listing(
+    org_id: str, tto_id: str, payload: TTOListingCreateRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_technology_transfer_offices WHERE org_id=$1::uuid AND tto_id=$2::uuid)",
+            org_id, tto_id)
+        if not exists: raise HTTPException(404, detail={"code": "technology_transfer_office_not_found"})
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_technology_transfer_listings
+               (org_id,tto_id,created_by,title,summary,technology_keywords,sector,jurisdiction,
+                patent_identifiers,licensing_model,availability_status,source_url,evidence_notes)
+               VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+               RETURNING listing_id::text,title,licensing_model,availability_status,created_at""",
+            org_id, tto_id, subject, payload.title, payload.summary, payload.technology_keywords,
+            payload.sector, payload.jurisdiction, payload.patent_identifiers,
+            payload.licensing_model, payload.availability_status, payload.source_url, payload.evidence_notes)
+    return {**dict(row), "note": "Listing is a candidate record. Availability is not verified unless confirmed by the institution."}
+
+
+@router.get("/organisations/{org_id}/technology-transfer-listings")
+async def list_tto_licensing_listings(
+    org_id: str, request: Request,
+    availability_status: str | None = Query(default=None, pattern="^(unverified|reported_available|institution_confirmed_available|under_discussion|unavailable|withdrawn)$"),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    country_code: str | None = Query(default=None, pattern="^[A-Za-z]{2}$"),
+    limit: int = Query(default=25, ge=1, le=100), offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT l.listing_id::text,l.tto_id::text,t.institution_name,t.country_code,l.title,l.summary,
+                      l.technology_keywords,l.sector,l.jurisdiction,l.patent_identifiers,l.licensing_model,
+                      l.availability_status,l.source_url,l.evidence_notes,l.created_at,l.updated_at
+               FROM oriom7_technology_transfer_listings l
+               JOIN oriom7_technology_transfer_offices t ON t.tto_id=l.tto_id AND t.org_id=l.org_id
+               WHERE l.org_id=$1::uuid AND ($2::text IS NULL OR l.availability_status=$2)
+                 AND ($3::text IS NULL OR t.country_code=upper($3))
+                 AND ($4::text IS NULL OR lower(l.title) LIKE '%'||lower($4)||'%'
+                      OR lower(l.summary) LIKE '%'||lower($4)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(l.technology_keywords) x WHERE lower(x) LIKE '%'||lower($4)||'%'))
+               ORDER BY l.updated_at DESC LIMIT $5 OFFSET $6""",
+            org_id, availability_status, country_code, keyword, limit, offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_technology_transfer_listings l
+               JOIN oriom7_technology_transfer_offices t ON t.tto_id=l.tto_id AND t.org_id=l.org_id
+               WHERE l.org_id=$1::uuid AND ($2::text IS NULL OR l.availability_status=$2)
+                 AND ($3::text IS NULL OR t.country_code=upper($3))
+                 AND ($4::text IS NULL OR lower(l.title) LIKE '%'||lower($4)||'%'
+                      OR lower(l.summary) LIKE '%'||lower($4)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(l.technology_keywords) x WHERE lower(x) LIKE '%'||lower($4)||'%'))""",
+            org_id, availability_status, country_code, keyword)
+    return {"listings": [dict(x) for x in rows], "total": total, "limit": limit, "offset": offset}
 
 
 @router.post("/organisations/{org_id}/deal-rooms", status_code=201)
