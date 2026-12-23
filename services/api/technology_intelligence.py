@@ -270,6 +270,14 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
 
 
+class InstitutionSpinoutDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: str = Field(min_length=3, max_length=300)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    include_company_candidates: bool = False
+    limit: int = Field(default=20, ge=1, le=50)
+
+
 class CommercialisationDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: str = Field(min_length=3, max_length=300)
@@ -3235,3 +3243,93 @@ async def get_global_commercialisation_intelligence(
             ]
         }
     }
+
+@router.post("/organisations/{org_id}/institution-spinout-discovery", status_code=200)
+async def discover_institution_spinout_candidates(
+    org_id: str,
+    payload: InstitutionSpinoutDiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Discover research-to-commercialisation signals; never assert spinout status."""
+    pool = await _member(request, org_id, subject, True)
+    result: dict[str, Any] = {
+        "topic": payload.topic,
+        "research_organisations": [],
+        "research_outcomes": [],
+        "eu_project_participants": [],
+        "uk_company_candidates": [],
+        "limitations": [],
+    }
+
+    async def audit(provider: str, query_type: str, metadata: dict[str, Any],
+                    rows: list[dict[str, Any]], source_url: str) -> None:
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6::jsonb,$7,$8)""",
+                org_id, subject, provider, query_type,
+                json.dumps({"topic": payload.topic, "country_code": payload.country_code,
+                            "limit": payload.limit}),
+                json.dumps(metadata, default=str), len(rows), source_url)
+
+    for resource, output_key, query_type in (
+        ("organisations", "research_organisations", "research_organisation_discovery"),
+        ("outcomes", "research_outcomes", "research_outcome_discovery"),
+    ):
+        try:
+            rows, source_url, metadata = await _ukri_gtr_search(payload.topic, resource, payload.limit)
+            result[output_key] = rows
+            await audit("ukri_gtr_v3", query_type, metadata, rows, source_url)
+        except HTTPException as exc:
+            result["limitations"].append({
+                "provider": "ukri_gtr_v3", "resource": resource,
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error",
+            })
+
+    try:
+        rows, source_url, metadata = await _cordis_consortia(
+            payload.topic, payload.country_code, payload.limit)
+        result["eu_project_participants"] = rows
+        await audit("cordis_eurio", "eu_project_participant_discovery", metadata, rows, source_url)
+    except HTTPException as exc:
+        result["limitations"].append({
+            "provider": "cordis_eurio",
+            "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error",
+        })
+
+    if payload.include_company_candidates:
+        try:
+            rows, source_url, metadata = await _companies_house_search(payload.topic, payload.limit)
+            result["uk_company_candidates"] = rows
+            await audit("companies_house", "spinout_company_candidate_discovery", metadata, rows, source_url)
+        except HTTPException as exc:
+            result["limitations"].append({
+                "provider": "companies_house",
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error",
+            })
+
+    result["counts"] = {
+        "research_organisations": len(result["research_organisations"]),
+        "research_outcomes": len(result["research_outcomes"]),
+        "eu_project_participants": len(result["eu_project_participants"]),
+        "uk_company_candidates": len(result["uk_company_candidates"]),
+    }
+    result["interpretation"] = {
+        "status": "discovery_candidates_only",
+        "meaning": "Records indicate research organisations, reported outcomes, EU project participation or company-register matches.",
+        "not_established": [
+            "university spinout status or institutional endorsement",
+            "researcher employment or inventor identity",
+            "IP ownership, chain of title or licensing authority",
+            "current commercial availability, buyer intent or investor interest",
+        ],
+        "verification_required": [
+            "confirm institution and relevant technology-transfer office through official institutional channels",
+            "confirm spinout relationship and company identity with the institution and company",
+            "confirm inventorship, ownership, assignments and licensing authority from authoritative IP records",
+            "confirm commercialisation status and any active mandate directly with rights holders",
+        ],
+    }
+    return result
