@@ -169,7 +169,7 @@ def test_mcp_action_requires_tool_name_and_structured_arguments():
 from enterprise_connectors import PROVIDERS, _seal, _open
 
 def test_enterprise_connector_provider_catalogue():
-    assert {"google_workspace","microsoft_365","slack","notion"} == set(PROVIDERS)
+    assert {"google_workspace","microsoft_365","slack","notion","github"} == set(PROVIDERS)
     assert all(PROVIDERS[p]["authorize"].startswith("https://") for p in PROVIDERS)
 
 def test_external_connector_tokens_are_encrypted_at_rest(monkeypatch):
