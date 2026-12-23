@@ -126,3 +126,7 @@ The Next.js application includes an initial `/developer` console for organisatio
 ### Developer experience additions
 
 The `/developer` dashboard now includes a read-only interactive API explorer for selected catalogue and plan endpoints. A TypeScript SDK starter is available at `sdks/typescript`, alongside the JavaScript and Python starters. The explorer does not persist entered API keys; SDK packages remain unpublished and require release validation.
+
+
+### OAuth developer applications
+The developer console supports confidential OAuth 2.0 client registration, secret rotation and revocation, short-lived client-credentials tokens, and organisation security audit events. The current grant is machine-to-machine only and currently exposes the `prompt:read` scope. Interactive authorisation-code + PKCE and end-user consent are not yet implemented. Apply migration 019 before enabling.
