@@ -1,0 +1,64 @@
+# Global Technology Transfer, Licensing & Research Commercialisation Exchange
+
+## Purpose
+The exchange is the workflow layer connecting ORIOM7's existing research, patent, institutional, corporate-demand, licensing and deal-room capabilities. It creates a tenant-scoped commercialisation case that links existing source records instead of duplicating their underlying facts.
+
+## Unified workflow
+1. Discovery — identify publications, research outputs, patents, software, know-how and technology projects.
+2. Initial screening — capture technical domain, use cases, sector, geography and preliminary commercial fit.
+3. Rights review — collect patent/application records, assignments, inventor declarations, chain-of-title evidence and rights-holder identity.
+4. Institution review — identify the university, research institute, hospital, government laboratory or corporate research owner and record TTO/authorised representative confirmation.
+5. Market validation — document target applications, customer problems, competing approaches, regulatory constraints and evidence quality.
+6. Partner matching — connect candidate technologies with corporate R&D needs, industrial buyers, licensees, investors and research collaborators.
+7. Term development — capture proposed licence structure, field of use, territory, exclusivity, fees, royalties, milestones, sublicensing and support.
+8. Diligence and approvals — manage technical, legal, IP, regulatory, financial and institutional reviews.
+9. Contracting and execution — track external legal/contract steps and record evidence of completion; the platform does not itself execute legal agreements or transfer rights.
+10. Post-agreement — track milestones, reporting, royalty obligations, renewal/expiry dates and follow-on collaboration.
+
+## Migration 049: unified case orchestration
+The migration adds:
+- oriom7_commercialisation_cases: unified case records linked to existing opportunity, IP asset, TTO, institution, corporate demand, deal room and technology-readiness records.
+- oriom7_commercialisation_case_participants: researchers, inventors, universities, TTOs, rights holders, licensees, corporate buyers and advisers, with separate consent and authority states.
+- oriom7_commercialisation_case_evidence: provenance references, optional SHA-256 integrity hashes and explicit review states for IP, technical, market and legal evidence.
+- oriom7_commercialisation_case_events: append-only lifecycle and audit timeline.
+
+All records are tenant-scoped. Application handlers must verify that every linked record belongs to the same organisation before creating or changing a case. UUID foreign keys alone do not establish tenant ownership.
+
+## Proposed API surface
+The next implementation slice should expose these routes through the existing technology_intelligence router:
+- POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases
+- GET /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases
+- GET /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}
+- PATCH /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}
+- POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/participants
+- POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/evidence
+- POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/events
+- GET /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/timeline
+
+Use existing tenant membership and API-scope controls. Mutations must create corresponding event records transactionally. Stage changes should be validated against an explicit transition map; clients must not be able to mark rights confirmed, consent recorded, or a contract executed merely by changing a free-form status field.
+
+## Evidence and trust model
+Keep these dimensions separate:
+- Source evidence: a publication, patent-office record, registry entry or supplied document exists.
+- Institutional authority: the institution/TTO confirms its role and authority to discuss the technology.
+- Rights-holder authority: the relevant rights holder confirms ownership or authority to license.
+- Participant consent: each participant explicitly agrees to recorded participation or contact.
+- Commercial availability: the authorised party confirms availability for the proposed transaction.
+
+A bibliographic affiliation, patent assignee field, directory entry, public listing or corporate match is not by itself proof of current ownership, authority, consent or availability. New evidence and participant records default to unverified/not recorded.
+
+## Matching and commercialisation intelligence
+Combine explainable candidate matching across technology keywords, CPC/IPC classes and research topics; TRL and market readiness; institution capabilities and facilities; corporate innovation challenges and stated R&D demand; target application, geography and regulatory context; licensing model and proposed field of use. Every match must expose contributing signals, source records, missing evidence and uncertainty. Scores are triage aids, not proof of fit, legal clearance, willingness to transact or an investment recommendation.
+
+## Security and governance
+- Enforce organisation membership and same-tenant linkage checks on every read/write.
+- Keep confidential invention disclosures and unpublished research out of public discovery indexes by default.
+- Store document bytes in an approved private object store; database rows contain references and optional SHA-256 hashes only.
+- Do not expose participant contact references to unauthorised tenant members.
+- Apply least-privilege API scopes and audit all evidence reviews, authority changes and stage transitions.
+- Keep event history append-only at the database-role level.
+- Require explicit human approval before external invitations, disclosure, NDA exchange or other side effects.
+- Do not provide automated legal opinions, patent validity conclusions, freedom-to-operate clearance or valuation certification.
+
+## Validation and delivery status
+Migration 049 and this workflow specification establish the persistence model and implementation contract. API routes, UI, automated tests, migration execution, live provider validation, CI/build and deployment remain separate validation/delivery steps and must not be represented as complete until executed.

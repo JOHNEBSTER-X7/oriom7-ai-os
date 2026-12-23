@@ -20,6 +20,32 @@ def _required_scope(path:str,method:str)->str|None:
     if path.startswith("/v1/marketplace/"): return "marketplace:read"
     if path.startswith("/v1/assistant/"): return "prompt:read"
     if path.startswith("/v1/growth/"): return "growth:read" if method == "GET" else "growth:write"
+    if path.startswith("/v1/global-scale/"):
+        if "/business-units" in path or "/markets" in path or "/capacity-plans" in path or "/portfolio-overview" in path:
+            return "portfolio:read" if method == "GET" else "portfolio:write"
+        return "global-scale:read" if method == "GET" else "global-scale:write"
+    if path.startswith("/v1/ai-economics/"):
+        return "ai-economics:read" if method == "GET" else "ai-economics:write"
+    if path.startswith("/v1/agents/"):
+        return "agent:read" if method == "GET" else "agent:write"
+    if path.startswith("/v1/mcp/"):
+        return "mcp:read" if method == "GET" else "mcp:write"
+    if path.startswith("/v1/technology-intelligence/"):
+        return "technology:read" if method == "GET" else "technology:write"
+    if path.startswith("/v1/patent-intelligence/"):
+        return "patent:read" if method == "GET" else "patent:write"
+    if path.startswith("/v1/public-data/"):
+        return "data:read" if method == "GET" else "data:write"
+    if path.startswith("/v1/market-intelligence/"):
+        return "market:read" if method == "GET" else "market:write"
+    if path.startswith("/v1/company-intelligence/"):
+        return "company:read" if method == "GET" else "company:write"
+    if path.startswith("/v1/research-intelligence/"):
+        return "research:read" if method == "GET" else "research:write"
+    if path.startswith("/v1/enterprise-knowledge/"):
+        return "knowledge:read" if method == "GET" else "knowledge:write"
+    if path.startswith("/v1/connectors/"):
+        return "connector:read" if method == "GET" else "connector:write"
     return None
 async def api_platform_middleware(request:Request,call_next):
     auth=request.headers.get("authorization","")

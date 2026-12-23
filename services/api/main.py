@@ -24,6 +24,20 @@ from billing import router as billing_router
 from developer_console import router as developer_console_router
 from oauth import router as oauth_router
 from growth_engine import router as growth_engine_router
+from global_scale_engine import router as global_scale_engine_router
+from global_portfolio_engine import router as global_portfolio_engine_router
+from ai_model_economics import router as ai_model_economics_router
+from ai_billing import router as ai_billing_router
+from agent_orchestration import router as agent_orchestration_router
+from mcp_connectors import router as mcp_connectors_router
+from enterprise_connectors import router as enterprise_connectors_router
+from enterprise_knowledge import router as enterprise_knowledge_router
+from research_intelligence import router as research_intelligence_router
+from company_intelligence import router as company_intelligence_router
+from market_intelligence import router as market_intelligence_router
+from public_data_sources import router as public_data_sources_router
+from patent_intelligence import router as patent_intelligence_router
+from technology_intelligence import router as technology_intelligence_router
 from api_platform import api_platform_middleware
 
 
@@ -83,6 +97,20 @@ app.include_router(billing_router)
 app.include_router(developer_console_router)
 app.include_router(oauth_router)
 app.include_router(growth_engine_router)
+app.include_router(global_scale_engine_router)
+app.include_router(global_portfolio_engine_router)
+app.include_router(ai_model_economics_router)
+app.include_router(ai_billing_router)
+app.include_router(agent_orchestration_router)
+app.include_router(mcp_connectors_router)
+app.include_router(enterprise_connectors_router)
+app.include_router(enterprise_knowledge_router)
+app.include_router(research_intelligence_router)
+app.include_router(company_intelligence_router)
+app.include_router(market_intelligence_router)
+app.include_router(public_data_sources_router)
+app.include_router(patent_intelligence_router)
+app.include_router(technology_intelligence_router)
 app.middleware('http')(api_platform_middleware)
 
 
@@ -90,4 +118,3 @@ app.middleware('http')(api_platform_middleware)
 async def status() -> dict[str, str]:
     """Return a minimal liveness response without exposing infrastructure details."""
     return {"status": "ok"}
-
