@@ -175,6 +175,19 @@ async def execute_step(org_id:str,run_id:uuid.UUID,step_id:uuid.UUID,request:Req
     VALUES($1,$2) ON CONFLICT(step_id) DO NOTHING""",run_id,step_id)
  return {"run_id":str(run_id),"step_id":str(step_id),"status":"queued","message":"Step queued for the ORIOM7 background worker."}
 
+@router.get("/organisations/{org_id}/jobs")
+async def list_jobs(org_id:str,request:Request,limit:int=50,subject:str=Depends(authenticated_subject)):
+ if limit<1 or limit>200: raise HTTPException(422,detail={"code":"invalid_limit"})
+ pool=await _pool(request)
+ async with pool.acquire() as conn:
+  await _member(conn,org_id,subject)
+  rows=await conn.fetch("""SELECT j.job_id::text,j.status,j.attempts,j.max_attempts,j.available_at,
+    j.locked_at,j.last_error,j.created_at,s.step_id::text,s.agent_role,s.sequence_no,r.run_id::text,r.objective
+   FROM oriom7_agent_jobs j JOIN oriom7_agent_runs r ON r.run_id=j.run_id
+   JOIN oriom7_agent_steps s ON s.step_id=j.step_id
+   WHERE r.org_id=$1::uuid ORDER BY j.created_at DESC LIMIT $2""",org_id,limit)
+ return {"jobs":[dict(row) for row in rows],"limit":limit}
+
 @router.post("/organisations/{org_id}/runs/{run_id}/cancel")
 async def cancel_run(org_id:str,run_id:uuid.UUID,request:Request,subject:str=Depends(authenticated_subject)):
  pool=await _pool(request)
