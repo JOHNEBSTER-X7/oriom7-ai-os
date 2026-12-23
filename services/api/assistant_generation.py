@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from typing import Any
 
@@ -136,6 +137,7 @@ async def create_response(
             "Graph relationships are evidence-linked assertions, not proof of causation or transitive truth. "
             "Do not infer an entity identity from name similarity alone. Distinguish source statements from graph-derived connections."
         )
+    generation_started = time.perf_counter()
     try:
         result, fallback_used = await orchestrator.generate(
             prompt, instructions, payload.max_output_tokens
