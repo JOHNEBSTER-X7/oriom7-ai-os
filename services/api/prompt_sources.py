@@ -86,7 +86,7 @@ def normalise_prompt(item: dict[str, Any]) -> dict[str, Any]:
     content = item.get("originalContent") or item.get("content") or item.get("prompt") or ""
     if isinstance(content, list):
         content = "\n".join(str(part.get("text","")) for part in content if isinstance(part,dict))
-    content = str(content).strip()
+    content = str(content).strip()[:100000]
     if not prompt_id or not content:
         raise ValueError("Prompt record is missing a stable ID or content")
     raw_tags = item.get("tags") or []
@@ -96,7 +96,7 @@ def normalise_prompt(item: dict[str, Any]) -> dict[str, Any]:
         url = f"https://prompts.chat/prompts/{prompt_id}"
     return {
       "external_prompt_id":prompt_id, "title":title or "Untitled prompt",
-      "description":str(item.get("description") or "")[:2000], "content":content[:100000],
+      "description":str(item.get("description") or "")[:2000], "content":content,
       "content_hash":hashlib.sha256(content.encode("utf-8")).hexdigest(),
       "author":str(item.get("author") or "")[:200] or None,
       "category":str(item.get("category") or "")[:100] or None,
