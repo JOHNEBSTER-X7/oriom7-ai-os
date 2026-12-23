@@ -46,7 +46,7 @@ def _validate_redirects(uris:list[str]):
         p=urlparse(uri)
         if not p.scheme or not p.netloc or p.username or p.password or p.fragment:
             raise HTTPException(422,detail={"code":"invalid_redirect_uri"})
-        if p.scheme!="https" and not (p.scheme=="http" and p.hostname in {"localhost","127.0.0.1","[::1]"}):
+        if p.scheme!="https" and not (p.scheme=="http" and p.hostname in {"localhost","127.0.0.1","::1"}):
             raise HTTPException(422,detail={"code":"redirect_uri_must_use_https"})
 
 async def _audit(conn,org_id,subject,event,resource_type,resource_id,metadata=None):
