@@ -407,3 +407,25 @@ def test_tto_discovery_contract_reconciles_tenant_directory_without_inventing_co
     assert "tenant_directory_match" in source
     assert "No TTO website, email address, phone number or licensing contact is inferred" in source
     assert "technology_transfer_office_discovery" in source
+
+def test_institution_venture_portfolio_discovery_contract_and_spinout_caveats():
+    from technology_intelligence import InstitutionVenturePortfolioRequest, router
+
+    payload = InstitutionVenturePortfolioRequest(
+        institution_name="Example University",
+        country_code="GB",
+        include_company_candidates=True,
+        limit=20,
+    )
+    assert payload.institution_name == "Example University"
+    assert payload.include_company_candidates is True
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/institution-venture-portfolio-discovery"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "_companies_house_search" in source
+    assert "_ukri_gtr_search" in source
+    assert "institution_venture_portfolio_candidate_search" in source
+    assert "do not establish that a company is a university spinout" in source
