@@ -78,7 +78,7 @@ async def _execute(payload):
   if payload.query_type!="works_search" or not payload.query_text:
    raise HTTPException(422,detail={"code":"openalex_requires_search_text"})
   params={"search":payload.query_text,"per_page":str(min(payload.limit,100))}
-  if payload.api_key: params["api_key"]=payload.api_key
+  openalex_key=__import__("os").getenv("OPENALEX_API_KEY")\n  if openalex_key: params["api_key"]=openalex_key
   mailto=__import__("os").getenv("ORIOM7_OPENALEX_MAILTO")
   if mailto: params["mailto"]=mailto
   data,source_url=await _get_json("https://api.openalex.org/works",params)
