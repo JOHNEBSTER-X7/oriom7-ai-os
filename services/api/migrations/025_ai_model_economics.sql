@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS oriom7_ai_model_usage (
   video_seconds NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (video_seconds >= 0),
   latency_ms BIGINT CHECK (latency_ms IS NULL OR latency_ms >= 0),
   cost_microusd BIGINT NOT NULL DEFAULT 0 CHECK (cost_microusd >= 0),
-  cost_source TEXT NOT NULL DEFAULT 'estimated' CHECK (cost_source IN ('estimated','provider_reported','invoice_import','manual')),
+  cost_source TEXT NOT NULL DEFAULT 'estimated' CHECK (cost_source IN ('estimated','provider_reported','invoice_import','manual','unpriced')),
   occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
