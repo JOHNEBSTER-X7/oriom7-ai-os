@@ -23,7 +23,7 @@ SOURCES={
  "gleif":{"name":"Global Legal Entity Identifier Foundation","status":"live_adapter","base_url":"https://api.gleif.org/api/v1","auth":"none","coverage":"Legal Entity Identifier records and legal-name/country lookup"},
  "openalex":{"name":"OpenAlex","status":"live_adapter","base_url":"https://api.openalex.org","auth":"none_or_optional_api_key","coverage":"Scholarly works, authors, institutions, topics and funders"},
  "crossref":{"name":"Crossref REST API","status":"live_adapter","base_url":"https://api.crossref.org","auth":"none_or_optional_metadata_plus","coverage":"DOI-registered scholarly and publication metadata"},
- "uspto":{"name":"United States Patent and Trademark Office","status":"catalogued_adapter_pending","base_url":"https://api.patentsview.org","auth":"service_specific","coverage":"Patent and trademark datasets; current API product and access requirements pending"},
+ "uspto":{"name":"United States Patent and Trademark Office Open Data Portal","status":"live_adapter","base_url":"https://api.uspto.gov/api/v1/patent/applications/search","auth":"USPTO_ODP_API_KEY","coverage":"Patent application search through the dedicated patent-intelligence endpoint"},
  "epo":{"name":"European Patent Office OPS","status":"catalogued_adapter_pending","base_url":"https://ops.epo.org","auth":"oauth_client_credentials","coverage":"Patent bibliographic and legal event data; API credentials and quotas required"},
  "global_energy_monitor":{"name":"Global Energy Monitor","status":"catalogued_adapter_pending","base_url":"https://globalenergymonitor.org","auth":"dataset_specific","coverage":"Power, coal, oil, gas and other infrastructure datasets; licensed/API delivery to be assessed"}
 }
@@ -40,7 +40,10 @@ class PublicDataQuery(BaseModel):
  commodity_code:str=Field(default="TOTAL",pattern="^[A-Za-z0-9.]{1,20}$")
  flow_code:str=Field(default="X",pattern="^(X|M|RX|RM)$")
  period:str|None=Field(default=None,pattern="^[0-9,]{4,40}$")
- dataset_code:str|None=Field(default=None,pattern="^[A-Za-z0-9_.-]{2,80}$")\n query_text:str|None=Field(default=None,min_length=2,max_length=300)\n api_key:str|None=Field(default=None,min_length=8,max_length=300)\n country_filter:str|None=Field(default=None,pattern="^[A-Za-z]{2}$")
+ dataset_code:str|None=Field(default=None,pattern="^[A-Za-z0-9_.-]{2,80}$")
+ query_text:str|None=Field(default=None,min_length=2,max_length=300)
+ api_key:str|None=Field(default=None,min_length=8,max_length=300)
+ country_filter:str|None=Field(default=None,pattern="^[A-Za-z]{2}$")
  filters:dict[str,str]=Field(default_factory=dict)
  limit:int=Field(default=100,ge=1,le=500)
 
@@ -78,7 +81,8 @@ async def _execute(payload):
   if payload.query_type!="works_search" or not payload.query_text:
    raise HTTPException(422,detail={"code":"openalex_requires_search_text"})
   params={"search":payload.query_text,"per_page":str(min(payload.limit,100))}
-  openalex_key=__import__("os").getenv("OPENALEX_API_KEY")\n  if openalex_key: params["api_key"]=openalex_key
+  openalex_key=__import__("os").getenv("OPENALEX_API_KEY")
+  if openalex_key: params["api_key"]=openalex_key
   mailto=__import__("os").getenv("ORIOM7_OPENALEX_MAILTO")
   if mailto: params["mailto"]=mailto
   data,source_url=await _get_json("https://api.openalex.org/works",params)
@@ -157,7 +161,8 @@ async def query_public_data(org_id:str,payload:PublicDataQuery,request:Request,
  if payload.start_year and payload.end_year and payload.start_year>payload.end_year:
   raise HTTPException(422,detail={"code":"invalid_year_range"})
  rows,source_url,metadata=await _execute(payload)
- safe_params=payload.model_dump(exclude_none=True)\n safe_params.pop("api_key",None)
+ safe_params=payload.model_dump(exclude_none=True)
+ safe_params.pop("api_key",None)
  async with pool.acquire() as conn:
   row=await conn.fetchrow("""INSERT INTO oriom7_public_data_queries
    (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
