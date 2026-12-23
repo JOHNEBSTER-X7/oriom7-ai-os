@@ -121,3 +121,8 @@ Minimal dependency-free JavaScript and Python SDK starters are in `sdks/javascri
 ## Developer console
 
 The Next.js application includes an initial `/developer` console for organisation selection, plan and request metrics, daily usage visualisation, API key creation/revocation and webhook endpoint configuration. It uses a same-origin authenticated proxy to the FastAPI developer and enterprise APIs. The console depends on the developer-console endpoints and database migrations 016–018 being deployed. Webhook delivery is not active; the UI explicitly warns against relying on configured endpoints for production event delivery. See [Developer Console API](docs/DEVELOPER_CONSOLE_API.md).
+
+
+### Developer experience additions
+
+The `/developer` dashboard now includes a read-only interactive API explorer for selected catalogue and plan endpoints. A TypeScript SDK starter is available at `sdks/typescript`, alongside the JavaScript and Python starters. The explorer does not persist entered API keys; SDK packages remain unpublished and require release validation.
