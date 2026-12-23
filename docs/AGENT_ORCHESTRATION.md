@@ -1,0 +1,46 @@
+# ORIOM7 Agent Orchestration
+
+## Scope
+This release adds a tenant-scoped, auditable agent workflow foundation. It is not an unrestricted autonomous computer-use agent. Execution is limited to three allowlisted operations: model generation, read-only ORIOM7 knowledge search and report summarisation. Arbitrary shell execution, arbitrary HTTP requests, browser actions and external side effects are not exposed.
+
+## Agent roles
+Built-in roles: planner, researcher, analyst, engineer, reviewer and writer. Organisations can create named agent profiles with role-specific instructions and an explicit allowed-tool list.
+
+## Workflow lifecycle
+1. Create a workflow with an objective and ordered steps.
+2. Each step names a specialist role, a bounded tool and whether human approval is required.
+3. Approval-required steps start in pending_approval.
+4. An authorised organisation member approves a step.
+5. Execute approved steps in sequence. A later step cannot execute until earlier steps are complete.
+6. Outputs from completed steps are supplied as context to subsequent steps.
+7. The run records status, provider/model, token usage and fallback information in step results and an audit trail.
+8. A run can be cancelled while non-terminal.
+
+## API
+- GET /v1/agents/roles — built-in roles and safe tool inventory.
+- POST /v1/agents/organisations/{org_id}/agents — create a tenant agent profile.
+- GET /v1/agents/organisations/{org_id}/agents — list tenant agent profiles.
+- POST /v1/agents/organisations/{org_id}/runs — create an ordered workflow.
+- GET /v1/agents/organisations/{org_id}/runs — list runs.
+- GET /v1/agents/organisations/{org_id}/runs/{run_id} — inspect steps and audit events.
+- POST /v1/agents/organisations/{org_id}/runs/{run_id}/steps/{step_id}/approve — approve a step.
+- POST /v1/agents/organisations/{org_id}/runs/{run_id}/steps/{step_id}/execute — execute one ready step.
+- POST /v1/agents/organisations/{org_id}/runs/{run_id}/cancel — cancel a non-terminal run.
+
+API keys can be granted agent:read and agent:write scopes. Organisation membership is checked for every operation.
+
+## Budget and privacy
+A workflow can specify a routing profile, estimated USD budget cap and privacy tier. Completed step cost estimates are subtracted before the next step is routed. The remaining budget is passed to the model router; providers without known rates are excluded when a cap is present. This is estimated-cost control, not a hard provider billing ceiling. Restricted privacy mode only routes to providers marked private by an operator; the operator must verify deployment and contractual controls.
+
+## Security and operational limits
+- Human approval is enabled by default for each workflow step.
+- Steps execute in sequence; previous step outputs are passed as untrusted context.
+- Agent profile tool permissions are checked when a workflow is created.
+- Tenant isolation is enforced through organisation membership.
+- Audit events record run creation, approvals, execution starts, completions, failures and cancellation.
+- No arbitrary code execution, arbitrary network access, outbound actions, payment execution or production changes are implemented.
+- This release uses explicit API-driven step execution. A background worker, recurring scheduler, webhook/event trigger engine, retry queue, dead-letter queue and notifications are not yet implemented.
+- Results are model-generated and require appropriate human review. This foundation does not certify correctness or domain compliance.
+
+## Migration
+Apply migration 028 after migration 027 and the preceding migrations. It creates tenant agent profiles, workflow runs, ordered steps and audit events. No migration has been applied as part of this code change.
