@@ -234,3 +234,19 @@ The engine considers only researcher identity reviews with status `confirmed` an
 The score is a simple discovery indicator: 25 points per shared exact keyword, capped at 75. Each result includes the researcher review, commercial target, shared keyword basis and relationship evidence.
 
 This is tenant-local discovery, not a global marketplace or an assertion of researcher availability, interest, capacity, institutional endorsement, buyer intent or commercial fit. A tenant-confirmed identity review and tenant-reviewed edge are not independent verification. The endpoint does not contact parties, create partnerships, or generate new relationship edges.
+
+## Institution technology capability discovery
+
+The tenant-scoped endpoint
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institution-technology-capability-discovery`
+
+accepts:
+- `institution_openalex_id`: OpenAlex institution identifier.
+- `topic`: research or technology query.
+- `from_year`: optional earliest publication year.
+- `limit`: 1–50 returned works.
+
+It queries OpenAlex works filtered to the selected institution and topic, then groups observed publication topics into capability candidates. Each topic reports its publication count, distinct author-record count and sample work identifiers. The source query and result metadata are recorded in the tenant public-data audit table.
+
+These are bibliographic signals only. They do not establish current laboratory capability, researcher employment, institutional endorsement, technology readiness, patent ownership, licensing availability or authority to negotiate. OpenAlex coverage and affiliation metadata may be incomplete or stale. This endpoint does not discover TTO contact details or contact institutions.
