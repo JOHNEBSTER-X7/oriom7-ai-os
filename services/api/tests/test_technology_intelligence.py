@@ -175,3 +175,59 @@ def test_researcher_inventor_discovery_contract_and_identity_guardrails():
     assert "provider_author_record_unverified" in source
     assert "inventorship" in source
     assert "chain of title" in source
+
+def test_orcid_checksum_and_public_profile_extraction():
+    from technology_intelligence import _valid_orcid_checksum, _orcid_public_profile
+
+    assert _valid_orcid_checksum("0000-0002-1825-0097") is True
+    assert _valid_orcid_checksum("0000-0002-1825-0098") is False
+
+    profile = _orcid_public_profile({
+        "orcid-identifier": {"path": "0000-0002-1825-0097"},
+        "person": {
+            "name": {
+                "given-names": {"value": "Ada"},
+                "family-name": {"value": "Lovelace"},
+            },
+            "other-names": {"other-name": [{"content": "Augusta Ada King"}]},
+        },
+        "activities-summary": {
+            "employments": {"employment-summary": [{
+                "role-title": "Research Fellow",
+                "organization": {"name": "Example University",
+                                 "address": {"city": "London", "country": "GB"}},
+                "start-date": {"year": {"value": "2022"}},
+            }]},
+            "educations": {"education-summary": [{
+                "role-title": "Doctoral Researcher",
+                "organization": {"name": "Example Institute"},
+            }]},
+            "works": {"group": [{
+                "work-summary": [{
+                    "title": {"title": {"value": "Analytical Engines"}},
+                    "type": "journal-article",
+                    "put-code": 123,
+                }]
+            }]},
+        },
+    })
+    assert profile["name"] == "Ada Lovelace"
+    assert profile["employments"][0]["organization_name"] == "Example University"
+    assert profile["educations"][0]["organization_name"] == "Example Institute"
+    assert profile["works"][0]["title"] == "Analytical Engines"
+
+
+def test_orcid_profile_route_contract_and_token_guardrail():
+    from technology_intelligence import ORCIDProfileRequest, router
+
+    payload = ORCIDProfileRequest(orcid="0000-0002-1825-0097")
+    assert payload.orcid == "0000-0002-1825-0097"
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/orcid-public-profile"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "_valid_orcid_checksum" in source
+    assert "_fetch_orcid_public_record" in source
+    assert "identity_status" in source
