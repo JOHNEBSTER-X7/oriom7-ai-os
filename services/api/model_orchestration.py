@@ -166,12 +166,16 @@ class ChatCompletionsAPIProvider(ResponsesAPIProvider):
 COMPATIBLE_PROVIDER_DEFAULTS: dict[str, str] = {
     "mistral": "https://api.mistral.ai/v1",
     "groq": "https://api.groq.com/openai/v1",
-    "together": "https://api.together.xyz/v1",
-    "fireworks": "https://api.fireworks.ai/inference/v1",
+    "together_ai": "https://api.together.xyz/v1",
+    "fireworks_ai": "https://api.fireworks.ai/inference/v1",
     "openrouter": "https://openrouter.ai/api/v1",
     "perplexity": "https://api.perplexity.ai",
-    "nvidia": "https://integrate.api.nvidia.com/v1",
+    "nvidia_nim": "https://integrate.api.nvidia.com/v1",
     "ollama": "http://localhost:11434/v1",
+    "deepinfra": "https://api.deepinfra.com/v1/openai",
+    "cerebras": "https://api.cerebras.ai/v1",
+    "novita_ai": "https://api.novita.ai/v3/openai",
+    "cloudflare_workers_ai": "https://api.cloudflare.com/client/v4/accounts",
 }
 
 
