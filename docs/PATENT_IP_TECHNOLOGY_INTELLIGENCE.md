@@ -141,3 +141,19 @@ A USPTO application-level endpoint is available:
 It reads the existing USPTO ODP application bibliographic response, extracts records under inventor-labelled fields when present, preserves each source record, and audits the extraction. The response labels records as `provider_record_unverified`.
 
 This is not a legal inventorship determination. Provider response coverage and field naming may vary; an empty result does not establish that an application has no inventors. The endpoint does not automatically match patent inventor names to OpenAlex or ORCID author records, and it does not create relationship-graph edges. Identity, inventorship, affiliation, ownership and licensing authority must be reviewed independently. Assignment history remains a separate source of ownership evidence.
+
+## Researcher-to-patent-inventor candidate comparison
+
+A comparison endpoint is available:
+
+`POST /v1/patent-intelligence/organisations/{org_id}/researcher-inventor-comparison`
+
+Request fields:
+- `application_number`: USPTO application identifier.
+- `researcher_name`: supplied researcher name.
+- `openalex_author_id` (optional): source identifier for the researcher candidate.
+- `orcid` (optional): syntactically validated ORCID identifier.
+
+The endpoint retrieves USPTO inventor-labelled records and compares their names with the supplied researcher name using normalised exact full-name equality. It reports candidate matches separately from non-matches and audits the comparison. It does not use fuzzy matching, retrieve or validate the ORCID record, or create graph edges.
+
+An exact name match is not identity resolution and does not prove inventorship, employment, affiliation, ownership or licensing authority. Homonyms and name changes can create false positives or false negatives. A qualified reviewer must inspect authoritative identity, institutional and patent prosecution evidence before confirming any relationship.
