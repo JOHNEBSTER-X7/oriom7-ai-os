@@ -272,7 +272,7 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
 
 class ORCIDProfileRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    orcid: str = Field(pattern=r"^(\\d{4}-){3}\\d{3}[\\dX]$", max_length=19)
+    orcid: str = Field(pattern=r"^(\d{4}-){3}\d{3}[\dX]$", max_length=19)
 
 
 
@@ -283,7 +283,7 @@ def _normalise_orcid(value: str) -> str:
 
 def _valid_orcid_checksum(value: str) -> bool:
     compact = _normalise_orcid(value).replace("-", "")
-    if not re.fullmatch(r"\\d{15}[\\dX]", compact):
+    if not re.fullmatch(r"\d{15}[\dX]", compact):
         return False
     total = 0
     for char in compact[:15]:
@@ -308,12 +308,16 @@ def _orcid_public_profile(record: dict[str, Any]) -> dict[str, Any]:
 
     def groups(key: str) -> list[dict[str, Any]]:
         container = activities.get(key) if isinstance(activities.get(key), dict) else {}
-        group_key = "employment-group" if key == "employments" else "education-summary" if key == "educations" else "group"
+        group_key = "employment-summary" if key == "employments" else "education-summary"
         raw = container.get(group_key, []) if isinstance(container, dict) else []
         output = []
-        for group in raw if isinstance(raw, list) else []:
-            summary = group.get("summaries", [{}])[0] if isinstance(group, dict) and group.get("summaries") else {}
-            item = summary.get("employment-summary" if key == "employments" else "education-summary", {}) if isinstance(summary, dict) else {}
+        for entry in raw if isinstance(raw, list) else []:
+            if not isinstance(entry, dict):
+                continue
+            item = entry
+            if "summaries" in entry and isinstance(entry.get("summaries"), list) and entry["summaries"]:
+                summary = entry["summaries"][0]
+                item = summary.get(group_key, {}) if isinstance(summary, dict) else {}
             org = item.get("organization") if isinstance(item, dict) and isinstance(item.get("organization"), dict) else {}
             if item:
                 output.append({
