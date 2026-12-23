@@ -21,6 +21,10 @@
 - `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/evidence` (record evidence metadata)
 - `POST /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/terms` (record proposed term)
 - `PUT /v1/technology-intelligence/organisations/{org_id}/deal-rooms/{deal_room_id}/status` (advance workflow)
+- `POST /v1/technology-intelligence/organisations/{org_id}/ip-assets` (create IP asset record)
+- `GET /v1/technology-intelligence/organisations/{org_id}/ip-assets` (filter/search IP assets and expiry dates)
+- `POST /v1/technology-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios` (create valuation scenario)
+- `GET /v1/technology-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios` (list valuation scenarios)
 
 Example request:
 
@@ -254,3 +258,28 @@ Evidence records support NDA, patent records, chain-of-title, assignments, licen
 Commercial terms are versioned and typed (licence fee, royalty, milestone, territory, exclusivity, field of use, duration, equity or other). New terms default to `proposed`. They are internal draft terms, not accepted or binding offers.
 
 The deal room is tenant-scoped and is not yet an external collaboration portal: no counterparty invitations, external user access, NDA signing, e-signature, document upload, legal approval, payment, escrow or transaction execution is implemented. Migration 040 must be applied before these endpoints can be used. Access control currently follows the existing organisation-member write permission model; deployments should separately review whether highly restricted deal rooms require a stricter role/attribute policy before production use.
+
+
+## Global IP asset register and valuation scenarios
+
+Migration 041 adds a tenant-scoped IP asset register for patent applications, granted patents, trademarks, designs, copyright, trade secrets, software, know-how and other assets. Records can store jurisdiction, application/publication/registration numbers, filing/publication/grant/expiry dates, reported owner, inventor names, technology tags, source URL, legal status and a separate ownership-evidence status.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/ip-assets`
+- `GET /v1/technology-intelligence/organisations/{org_id}/ip-assets`
+
+The list endpoint filters by asset type, legal status, keyword and an expiry window of up to 3,650 days. This is a user-maintained register and expiry-date filter; it is not a global legal-event monitoring feed and does not calculate statutory deadlines. Dates and ownership claims require verification against the relevant official register and qualified counsel.
+
+### Illustrative valuation scenarios
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios`
+- `GET /v1/technology-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios`
+
+The scenario uses a transparent relief-from-royalty screening calculation. User-supplied year-one revenue is grown annually; the royalty stream is discounted over the selected forecast horizon. Currency, royalty rate, growth, discount rate and forecast horizon are explicit stored inputs.
+
+The result is an illustrative model output, not a professional IP appraisal, fair-market-value opinion, tax valuation or investment recommendation. It does not independently verify ownership, enforceability, legal status, remaining useful life, market comparables, tax or commercial demand. No automated patent valuation or market-data calibration is claimed.
+
+Migration 041 must be applied before these endpoints can be used. The register and scenario records are organisation-tenant scoped.
