@@ -275,6 +275,25 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
 
 
 
+
+class InstitutionalVentureEntityCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    institution_name: str = Field(min_length=2, max_length=240)
+    entity_name: str = Field(min_length=2, max_length=240)
+    entity_type: str = Field(pattern="^(university_venture_fund|institutional_investment_programme|corporate_venture_relationship|accelerator|incubator|venture_studio|endowment_investment_vehicle|spinout_portfolio)$")
+    jurisdiction: str | None = Field(default=None, max_length=160)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    website_url: str | None = Field(default=None, max_length=2000)
+    investment_stage: list[str] = Field(default_factory=list, max_length=20)
+    sector_focus: list[str] = Field(default_factory=list, max_length=40)
+    geography_focus: list[str] = Field(default_factory=list, max_length=30)
+    mandate_summary: str | None = Field(default=None, max_length=8000)
+    source_url: str | None = Field(default=None, max_length=2000)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|institution_confirmed)$")
+    evidence_notes: str | None = Field(default=None, max_length=4000)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class InstitutionInnovationEcosystemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     institution_name: str = Field(min_length=2, max_length=200)
@@ -4553,3 +4572,89 @@ async def discover_institution_innovation_ecosystem(
         ],
     }
     return result
+
+@router.post("/organisations/{org_id}/institutional-venture-entities", status_code=201)
+async def create_institutional_venture_entity(
+    org_id: str,
+    payload: InstitutionalVentureEntityCreateRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Record a sourced institutional venture entity; confirmation remains evidence-governed."""
+    pool = await _member(request, org_id, subject, True)
+    for url in (payload.website_url, payload.source_url):
+        if url and not url.startswith(("https://", "http://")):
+            raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    def clean(values: list[str], maximum: int) -> list[str]:
+        result = list(dict.fromkeys(item.strip() for item in values if item.strip()))
+        if any(len(item) > maximum for item in result):
+            raise HTTPException(422, detail={"code": "directory_value_too_long"})
+        return result
+    stages = clean(payload.investment_stage, 80)
+    sectors = clean(payload.sector_focus, 120)
+    geographies = clean(payload.geography_focus, 120)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_institutional_venture_entities
+               (org_id,created_by,institution_name,entity_name,entity_type,jurisdiction,country_code,
+                website_url,investment_stage,sector_focus,geography_focus,mandate_summary,
+                source_url,evidence_status,evidence_notes,metadata,source_checked_at)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,
+                      CASE WHEN $13::text IS NOT NULL THEN now() ELSE NULL END)
+               RETURNING entity_id::text,institution_name,entity_name,entity_type,country_code,
+                         evidence_status,source_checked_at,created_at""",
+            org_id, subject, payload.institution_name, payload.entity_name, payload.entity_type,
+            payload.jurisdiction, payload.country_code.upper() if payload.country_code else None,
+            payload.website_url, stages, sectors, geographies, payload.mandate_summary,
+            payload.source_url, payload.evidence_status, payload.evidence_notes,
+            json.dumps(payload.metadata),
+        )
+    return {**dict(row), "note": "Directory record saved. Evidence status is a tenant-entered assertion, not independent verification."}
+
+
+@router.get("/organisations/{org_id}/institutional-venture-entities")
+async def list_institutional_venture_entities(
+    org_id: str,
+    request: Request,
+    institution_name: str | None = Query(default=None, min_length=2, max_length=240),
+    entity_type: str | None = Query(default=None, pattern="^(university_venture_fund|institutional_investment_programme|corporate_venture_relationship|accelerator|incubator|venture_studio|endowment_investment_vehicle|spinout_portfolio)$"),
+    country_code: str | None = Query(default=None, pattern="^[A-Za-z]{2}$"),
+    evidence_status: str | None = Query(default=None, pattern="^(unverified|source_recorded|institution_confirmed)$"),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT entity_id::text,institution_name,entity_name,entity_type,jurisdiction,country_code,
+                      website_url,investment_stage,sector_focus,geography_focus,mandate_summary,
+                      source_url,source_checked_at,evidence_status,evidence_notes,metadata,created_at,updated_at
+               FROM oriom7_institutional_venture_entities
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR lower(institution_name)=lower($2))
+                 AND ($3::text IS NULL OR entity_type=$3)
+                 AND ($4::text IS NULL OR country_code=upper($4))
+                 AND ($5::text IS NULL OR evidence_status=$5)
+                 AND ($6::text IS NULL OR lower(entity_name) LIKE '%'||lower($6)||'%'
+                      OR lower(coalesce(mandate_summary,'')) LIKE '%'||lower($6)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(sector_focus) x WHERE lower(x) LIKE '%'||lower($6)||'%'))
+               ORDER BY institution_name,entity_name LIMIT $7 OFFSET $8""",
+            org_id, institution_name, entity_type, country_code, evidence_status, keyword, limit, offset,
+        )
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_institutional_venture_entities
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR lower(institution_name)=lower($2))
+                 AND ($3::text IS NULL OR entity_type=$3)
+                 AND ($4::text IS NULL OR country_code=upper($4))
+                 AND ($5::text IS NULL OR evidence_status=$5)
+                 AND ($6::text IS NULL OR lower(entity_name) LIKE '%'||lower($6)||'%'
+                      OR lower(coalesce(mandate_summary,'')) LIKE '%'||lower($6)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(sector_focus) x WHERE lower(x) LIKE '%'||lower($6)||'%'))""",
+            org_id, institution_name, entity_type, country_code, evidence_status, keyword,
+        )
+    return {"institutional_venture_entities": [dict(row) for row in rows],
+            "total": total, "limit": limit, "offset": offset,
+            "evidence_note": "institution_confirmed is a tenant-recorded status and is not independently authenticated by this API."}
