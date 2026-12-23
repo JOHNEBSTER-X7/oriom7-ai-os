@@ -5,6 +5,7 @@ import json
 from datetime import date
 import os
 import re
+from urllib.parse import quote
 from difflib import SequenceMatcher
 from typing import Any
 from uuid import UUID
@@ -352,7 +353,7 @@ def _orcid_public_profile(record: dict[str, Any]) -> dict[str, Any]:
                     "source": "ORCID public record",
                 })
     return {
-        "orcid": _normalise_orcid(str(record.get("orcid-identifier", {}).get("path") or "")),
+        "orcid": _normalise_orcid(str((record.get("orcid-identifier") or {}).get("path") or "")) if isinstance(record.get("orcid-identifier"), dict) else None,
         "name": " ".join(x for x in [given.get("value"), family.get("value")] if x),
         "other_names": other_names,
         "biography": (person.get("biography") or {}).get("content") if isinstance(person.get("biography"), dict) else None,
