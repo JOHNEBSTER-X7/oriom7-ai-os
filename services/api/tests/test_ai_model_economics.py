@@ -144,3 +144,24 @@ def test_recurring_schedule_rejects_too_frequent_runs():
     with pytest.raises(ValidationError):
         ScheduleCreate(name="Fast schedule",objective="Research the current market opportunity",
             interval_minutes=5,steps=[StepInput(agent_role="researcher",objective="Collect market evidence.")])
+
+from mcp_connectors import ServerCreate, ActionCreate, _validate_endpoint
+
+def test_mcp_server_requires_https_and_rejects_local_hosts():
+    with pytest.raises(Exception):
+        _validate_endpoint("http://example.com/mcp")
+    with pytest.raises(Exception):
+        _validate_endpoint("https://localhost/mcp")
+    with pytest.raises(Exception):
+        _validate_endpoint("https://127.0.0.1/mcp")
+
+def test_mcp_server_credential_reference_is_not_a_secret_value():
+    payload=ServerCreate(name="Example MCP",endpoint_url="https://example.com/mcp",
+        auth_type="bearer_env",credential_env_name="ORIOM7_EXAMPLE_MCP_TOKEN")
+    assert payload.credential_env_name=="ORIOM7_EXAMPLE_MCP_TOKEN"
+
+def test_mcp_action_requires_tool_name_and_structured_arguments():
+    payload=ActionCreate(tool_name="search",arguments={"query":"public information"})
+    assert payload.arguments["query"]=="public information"
+    with pytest.raises(ValidationError):
+        ActionCreate(tool_name="",arguments={})
