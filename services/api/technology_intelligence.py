@@ -277,6 +277,23 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
 
 
 
+
+class InstitutionalFundingMatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    founder_country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    founder_nationality_country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    incorporation_country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    company_stage: str | None = Field(default=None, max_length=80)
+    sector: str | None = Field(default=None, max_length=120)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=30)
+    funding_amount: float | None = Field(default=None, ge=0, le=1_000_000_000_000)
+    funding_currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    preferred_instruments: list[str] = Field(default_factory=list, max_length=20)
+    programme_commitment: str | None = Field(default=None, max_length=80)
+    include_closed: bool = False
+    limit: int = Field(default=50, ge=1, le=100)
+
+
 class InstitutionalInvestmentMandateCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mandate_name: str = Field(min_length=2, max_length=240)
@@ -4775,3 +4792,173 @@ async def list_institutional_investment_mandates(
         )
     return {"mandates": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset,
             "evidence_note": "Application status and evidence classifications are recorded assertions; confirm current terms with the fund or institution."}
+
+@router.post("/organisations/{org_id}/institutional-funding-matches")
+async def match_institutional_funding_opportunities(
+    org_id: str,
+    payload: InstitutionalFundingMatchRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Rank tenant-recorded institutional mandates against explicit founder/company criteria."""
+    pool = await _member(request, org_id, subject, False)
+    criteria = {
+        "founder_country_code": payload.founder_country_code.upper() if payload.founder_country_code else None,
+        "founder_nationality_country_code": payload.founder_nationality_country_code.upper() if payload.founder_nationality_country_code else None,
+        "incorporation_country_code": payload.incorporation_country_code.upper() if payload.incorporation_country_code else None,
+        "company_stage": payload.company_stage.strip().casefold() if payload.company_stage else None,
+        "sector": payload.sector.strip().casefold() if payload.sector else None,
+        "technology_keywords": [x.strip().casefold() for x in payload.technology_keywords if x.strip()],
+        "funding_amount": payload.funding_amount,
+        "funding_currency": payload.funding_currency,
+        "preferred_instruments": [x.strip().casefold() for x in payload.preferred_instruments if x.strip()],
+        "programme_commitment": payload.programme_commitment.strip().casefold() if payload.programme_commitment else None,
+    }
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT m.mandate_id::text,m.entity_id::text,m.mandate_name,m.investment_instruments,
+                      m.investment_stages,m.sector_restrictions,m.geography_restrictions,
+                      m.ticket_min,m.ticket_max,m.ticket_currency,m.eligibility_summary,
+                      m.application_url,m.application_status,m.application_deadline,
+                      m.funding_window_summary,m.decision_process_summary,m.source_url,
+                      m.source_checked_at,m.evidence_status,m.evidence_notes,
+                      e.entity_name,e.entity_type,e.institution_name,e.country_code AS entity_country_code,
+                      e.website_url AS entity_website_url
+               FROM oriom7_institutional_investment_mandates m
+               JOIN oriom7_institutional_venture_entities e
+                 ON e.entity_id=m.entity_id AND e.org_id=m.org_id
+               WHERE m.org_id=$1::uuid
+                 AND ($2::boolean OR m.application_status NOT IN ('closed'))
+               ORDER BY m.source_checked_at DESC NULLS LAST,m.created_at DESC
+               LIMIT 1000""",
+            org_id, payload.include_closed,
+        )
+
+    def values(items: Any) -> set[str]:
+        return {str(x).strip().casefold() for x in (items or []) if str(x).strip()}
+
+    matches = []
+    for row in rows:
+        mandate = dict(row)
+        reasons: list[str] = []
+        unknowns: list[str] = []
+        hard_mismatches: list[str] = []
+        score = 0
+        stages = values(mandate.get("investment_stages"))
+        sectors = values(mandate.get("sector_restrictions"))
+        geographies = values(mandate.get("geography_restrictions"))
+        instruments = values(mandate.get("investment_instruments"))
+
+        if criteria["company_stage"]:
+            if not stages:
+                unknowns.append("Investment stage is not specified by the mandate.")
+            elif criteria["company_stage"] in stages:
+                score += 20; reasons.append("Company stage exactly matches a recorded investment stage.")
+            else:
+                hard_mismatches.append("Company stage is not listed in the recorded investment stages.")
+
+        if criteria["sector"]:
+            if not sectors:
+                unknowns.append("Sector restrictions/focus are not specified.")
+            elif criteria["sector"] in sectors:
+                score += 15; reasons.append("Sector exactly matches a recorded sector.")
+            elif any(criteria["sector"] in item or item in criteria["sector"] for item in sectors):
+                score += 8; reasons.append("Sector has a partial text match.")
+            else:
+                hard_mismatches.append("Sector does not match the recorded sector restrictions.")
+
+        if criteria["technology_keywords"]:
+            shared = sorted(set(criteria["technology_keywords"]) & sectors)
+            if shared:
+                score += min(15, 5 * len(shared))
+                reasons.append("Shared exact mandate focus terms: " + ", ".join(shared))
+            else:
+                unknowns.append("No exact technology keyword overlap with the mandate's sector restrictions.")
+
+        geo_codes = geographies
+        geo_match = any(code in geo_codes for code in (
+            criteria["founder_country_code"], criteria["incorporation_country_code"]
+        ) if code)
+        if geo_codes:
+            if geo_match:
+                score += 15; reasons.append("Founder or incorporation country matches a recorded geographic focus.")
+            else:
+                hard_mismatches.append("Founder/incorporation country does not match recorded geographic restrictions.")
+        elif criteria["founder_country_code"] or criteria["incorporation_country_code"]:
+            unknowns.append("Geographic eligibility is not specified in the mandate.")
+
+        if criteria["funding_amount"] is not None:
+            currency = mandate.get("ticket_currency")
+            minimum, maximum = mandate.get("ticket_min"), mandate.get("ticket_max")
+            if not currency or (minimum is None and maximum is None):
+                unknowns.append("Ticket range or currency is incomplete.")
+            elif criteria["funding_currency"] != currency:
+                unknowns.append("Funding currency differs or is not supplied; no foreign-exchange conversion is performed.")
+            elif (minimum is None or criteria["funding_amount"] >= float(minimum)) and (maximum is None or criteria["funding_amount"] <= float(maximum)):
+                score += 20; reasons.append("Requested amount falls within the recorded ticket range.")
+            else:
+                hard_mismatches.append("Requested amount falls outside the recorded ticket range.")
+
+        if criteria["preferred_instruments"]:
+            shared = sorted(set(criteria["preferred_instruments"]) & instruments)
+            if shared:
+                score += 10; reasons.append("Preferred instrument matches: " + ", ".join(shared))
+            elif instruments:
+                hard_mismatches.append("No preferred instrument matches the recorded instruments.")
+            else:
+                unknowns.append("Investment instruments are not specified.")
+
+        if criteria["programme_commitment"]:
+            eligibility = str(mandate.get("eligibility_summary") or "").casefold()
+            if criteria["programme_commitment"] in eligibility:
+                score += 5; reasons.append("Commitment wording appears in the recorded eligibility summary.")
+            else:
+                unknowns.append("Programme commitment compatibility is not established by structured mandate fields.")
+
+        status = mandate.get("application_status")
+        deadline = mandate.get("application_deadline")
+        if status == "closed" or (deadline and deadline < date.today()):
+            hard_mismatches.append("Recorded application status is closed or its recorded deadline has passed.")
+        elif status in ("open", "rolling"):
+            score += 5; reasons.append("Mandate is recorded as open or rolling; confirm this remains current.")
+        else:
+            unknowns.append("Application availability is not stated.")
+
+        score = min(score, 100)
+        if hard_mismatches:
+            fit = "mismatch"
+        elif unknowns:
+            fit = "provisional"
+        else:
+            fit = "potential_fit"
+        matches.append({
+            "mandate": mandate,
+            "fit_score": score,
+            "fit_status": fit,
+            "matching_reasons": reasons,
+            "hard_mismatches": hard_mismatches,
+            "unknown_or_unverified_criteria": unknowns,
+        })
+
+    matches.sort(key=lambda item: (item["fit_status"] != "potential_fit",
+                                   item["fit_status"] == "mismatch",
+                                   -item["fit_score"]))
+    return {
+        "criteria": criteria,
+        "matches": matches[:payload.limit],
+        "total_evaluated": len(rows),
+        "returned": min(len(matches), payload.limit),
+        "methodology": {
+            "score_maximum": 100,
+            "weights": {"stage": 20, "sector": 15, "technology_terms": 15,
+                        "geography": 15, "ticket_range": 20, "instrument": 10,
+                        "commitment_text": 5, "open_or_rolling_status": 5},
+            "note": "The listed weights are indicative and may sum above 100; final score is capped at 100. Missing fields are unknown, not matches. Exact text comparison is used; no semantic or FX inference is performed.",
+        },
+        "guardrails": [
+            "This is a tenant-recorded mandate matching aid, not an eligibility determination, funding offer, investment recommendation or approval.",
+            "Nationality, founder residence, incorporation, visa/work authorisation and programme rules may be distinct; only recorded geography focus is compared.",
+            "Application status, deadlines, ticket sizes, portfolio disclosures and evidence labels may be stale or user-entered; verify with the official fund or institution.",
+            "No fund or programme is contacted and no application is submitted.",
+        ],
+    }
