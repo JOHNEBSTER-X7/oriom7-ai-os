@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS oriom7_agent_steps (
   step_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   run_id UUID NOT NULL REFERENCES oriom7_agent_runs(run_id) ON DELETE CASCADE,
   sequence_no INTEGER NOT NULL CHECK(sequence_no BETWEEN 1 AND 20),
+  agent_id UUID REFERENCES oriom7_agents(agent_id) ON DELETE SET NULL,
   agent_role TEXT NOT NULL,
   objective TEXT NOT NULL,
   required_tool TEXT NOT NULL CHECK(required_tool IN ('assistant.generate','knowledge.search','report.summarise')),
