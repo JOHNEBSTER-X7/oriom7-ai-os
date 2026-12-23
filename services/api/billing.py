@@ -32,7 +32,6 @@ async def create_checkout(payload:Checkout,request:Request,subject:str=Depends(a
           "success_url":success,"cancel_url":cancel,"metadata[org_id]":payload.org_id,
           "metadata[plan_id]":payload.plan_id}
     if org and org["stripe_customer_id"]: form["customer"]=org["stripe_customer_id"]
-    else: form["customer_creation"]="always"
     async with httpx.AsyncClient(timeout=20) as client:
         response=await client.post("https://api.stripe.com/v1/checkout/sessions",auth=(secret,""),data=form)
     if response.status_code>=400: raise HTTPException(502,detail={"code":"stripe_checkout_failed"})
