@@ -19,12 +19,18 @@ SOURCES={
  "oecd":{"name":"OECD Data Explorer","status":"catalogued_adapter_pending","base_url":"https://sdmx.oecd.org/public/rest/v1","auth":"none_for_public_datasets","coverage":"SDMX datasets; dataset-specific dimension mapping pending"},
  "ons":{"name":"UK Office for National Statistics","status":"catalogued_adapter_pending","base_url":"https://api.beta.ons.gov.uk/v1","auth":"none","coverage":"UK datasets and publications; dataset search mapping pending"},
  "us_census":{"name":"US Census Bureau","status":"catalogued_adapter_pending","base_url":"https://api.census.gov/data","auth":"key_optional_for_some_endpoints","coverage":"US demographic, economic and trade datasets; dataset-specific query mapping pending"},
- "wto":{"name":"World Trade Organization","status":"catalogued_adapter_pending","base_url":"https://api.wto.org","auth":"api_key_required_for_some_services","coverage":"Trade policy and tariff datasets; service entitlement and API key configuration pending"}
+ "wto":{"name":"World Trade Organization","status":"catalogued_adapter_pending","base_url":"https://api.wto.org","auth":"api_key_required_for_some_services","coverage":"Trade policy and tariff datasets; service entitlement and API key configuration pending"},
+ "gleif":{"name":"Global Legal Entity Identifier Foundation","status":"live_adapter","base_url":"https://api.gleif.org/api/v1","auth":"none","coverage":"Legal Entity Identifier records and legal-name/country lookup"},
+ "openalex":{"name":"OpenAlex","status":"live_adapter","base_url":"https://api.openalex.org","auth":"none_or_optional_api_key","coverage":"Scholarly works, authors, institutions, topics and funders"},
+ "crossref":{"name":"Crossref REST API","status":"live_adapter","base_url":"https://api.crossref.org","auth":"none_or_optional_metadata_plus","coverage":"DOI-registered scholarly and publication metadata"},
+ "uspto":{"name":"United States Patent and Trademark Office","status":"catalogued_adapter_pending","base_url":"https://api.patentsview.org","auth":"service_specific","coverage":"Patent and trademark datasets; current API product and access requirements pending"},
+ "epo":{"name":"European Patent Office OPS","status":"catalogued_adapter_pending","base_url":"https://ops.epo.org","auth":"oauth_client_credentials","coverage":"Patent bibliographic and legal event data; API credentials and quotas required"},
+ "global_energy_monitor":{"name":"Global Energy Monitor","status":"catalogued_adapter_pending","base_url":"https://globalenergymonitor.org","auth":"dataset_specific","coverage":"Power, coal, oil, gas and other infrastructure datasets; licensed/API delivery to be assessed"}
 }
 class PublicDataQuery(BaseModel):
  model_config=ConfigDict(extra="forbid")
- provider:str=Field(pattern="^(world_bank|un_comtrade|eurostat)$")
- query_type:str=Field(pattern="^(indicator|trade_preview|dataset)$")
+ provider:str=Field(pattern="^(world_bank|un_comtrade|eurostat|gleif|openalex|crossref)$")
+ query_type:str=Field(pattern="^(indicator|trade_preview|dataset|entity_search|works_search)$")
  country_code:str|None=Field(default=None,pattern="^[A-Za-z0-9]{2,3}$")
  indicator_code:str|None=Field(default=None,pattern="^[A-Za-z0-9._-]{2,80}$")
  start_year:int|None=Field(default=None,ge=1960,le=2100)
@@ -34,7 +40,7 @@ class PublicDataQuery(BaseModel):
  commodity_code:str=Field(default="TOTAL",pattern="^[A-Za-z0-9.]{1,20}$")
  flow_code:str=Field(default="X",pattern="^(X|M|RX|RM)$")
  period:str|None=Field(default=None,pattern="^[0-9,]{4,40}$")
- dataset_code:str|None=Field(default=None,pattern="^[A-Za-z0-9_.-]{2,80}$")
+ dataset_code:str|None=Field(default=None,pattern="^[A-Za-z0-9_.-]{2,80}$")\n query_text:str|None=Field(default=None,min_length=2,max_length=300)\n api_key:str|None=Field(default=None,min_length=8,max_length=300)\n country_filter:str|None=Field(default=None,pattern="^[A-Za-z]{2}$")
  filters:dict[str,str]=Field(default_factory=dict)
  limit:int=Field(default=100,ge=1,le=500)
 
@@ -59,6 +65,47 @@ async def _get_json(url,params):
   raise HTTPException(502,detail={"code":"public_data_provider_unavailable","provider_url":url,"failure_type":type(exc).__name__}) from exc
 
 async def _execute(payload):
+ if payload.provider=="gleif":
+  if payload.query_type!="entity_search" or not payload.query_text:
+   raise HTTPException(422,detail={"code":"gleif_requires_entity_name"})
+  params={"filter[entity.legalName]":payload.query_text,"page[number]":"1","page[size]":str(min(payload.limit,200))}
+  if payload.country_filter: params["filter[entity.legalAddress.country]"]=payload.country_filter.upper()
+  data,source_url=await _get_json("https://api.gleif.org/api/v1/lei-records",params)
+  if not isinstance(data,dict) or not isinstance(data.get("data"),list):
+   raise HTTPException(502,detail={"code":"gleif_unexpected_response"})
+  return data["data"],source_url,{"provider":"gleif","pagination":data.get("links",{}),"matching_warning":"Name matches require manual verification against jurisdiction, registration number and address."}
+ if payload.provider=="openalex":
+  if payload.query_type!="works_search" or not payload.query_text:
+   raise HTTPException(422,detail={"code":"openalex_requires_search_text"})
+  params={"search":payload.query_text,"per_page":str(min(payload.limit,100))}
+  if payload.api_key: params["api_key"]=payload.api_key
+  mailto=__import__("os").getenv("ORIOM7_OPENALEX_MAILTO")
+  if mailto: params["mailto"]=mailto
+  data,source_url=await _get_json("https://api.openalex.org/works",params)
+  if not isinstance(data,dict) or not isinstance(data.get("results"),list):
+   raise HTTPException(502,detail={"code":"openalex_unexpected_response"})
+  return data["results"],source_url,{"provider":"openalex","meta":data.get("meta")}
+ if payload.provider=="crossref":
+  if payload.query_type!="works_search" or not payload.query_text:
+   raise HTTPException(422,detail={"code":"crossref_requires_search_text"})
+  params={"query":payload.query_text,"rows":str(min(payload.limit,1000))}
+  if payload.api_key:
+   # Crossref Metadata Plus keys belong in a header, never in query history or URLs.
+   try:
+    async with httpx.AsyncClient(timeout=TIMEOUT,follow_redirects=False,headers={"User-Agent":"ORIOM7-PublicData/1.0","crossref-api-key":f"Bearer {payload.api_key}"}) as client:
+     response=await client.get("https://api.crossref.org/works",params=params)
+     response.raise_for_status()
+     if len(response.content)>MAX_RESPONSE_BYTES: raise HTTPException(502,detail={"code":"public_data_response_too_large"})
+     data=response.json(); source_url=str(response.url)
+   except HTTPException: raise
+   except (httpx.HTTPError,ValueError) as exc:
+    raise HTTPException(502,detail={"code":"public_data_provider_unavailable","provider_url":"https://api.crossref.org/works","failure_type":type(exc).__name__}) from exc
+  else:
+   data,source_url=await _get_json("https://api.crossref.org/works",params)
+  message=data.get("message",{}) if isinstance(data,dict) else {}
+  if not isinstance(message,dict) or not isinstance(message.get("items"),list):
+   raise HTTPException(502,detail={"code":"crossref_unexpected_response"})
+  return message["items"],source_url,{"provider":"crossref","total_results":message.get("total-results"),"items_per_page":message.get("items-per-page")}
  if payload.provider=="world_bank":
   if payload.query_type!="indicator" or not payload.country_code or not payload.indicator_code:
    raise HTTPException(422,detail={"code":"world_bank_requires_country_and_indicator"})
@@ -110,7 +157,7 @@ async def query_public_data(org_id:str,payload:PublicDataQuery,request:Request,
  if payload.start_year and payload.end_year and payload.start_year>payload.end_year:
   raise HTTPException(422,detail={"code":"invalid_year_range"})
  rows,source_url,metadata=await _execute(payload)
- safe_params=payload.model_dump(exclude_none=True)
+ safe_params=payload.model_dump(exclude_none=True)\n safe_params.pop("api_key",None)
  async with pool.acquire() as conn:
   row=await conn.fetchrow("""INSERT INTO oriom7_public_data_queries
    (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
