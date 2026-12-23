@@ -99,3 +99,11 @@ def test_institution_identity_discovery_route_and_input_contract():
 def test_institution_identity_name_normalization():
     from technology_intelligence import _identity_normalize
     assert _identity_normalize("The University of Example") == "example"
+
+
+def test_institution_identity_review_route_is_registered():
+    from technology_intelligence import InstitutionIdentityReviewRequest, router
+    review = InstitutionIdentityReviewRequest(decision="confirmed", review_notes="Verified against official institution registry.")
+    assert review.decision == "confirmed"
+    paths = {route.path for route in router.routes}
+    assert "/v1/technology-intelligence/organisations/{org_id}/institution-identity-candidates/{candidate_id}" in paths
