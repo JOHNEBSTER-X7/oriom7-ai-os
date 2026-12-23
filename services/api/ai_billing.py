@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from accessibility import authenticated_subject
 
 router=APIRouter(prefix="/v1/ai-economics",tags=["AI Model Economics"])
@@ -40,6 +40,14 @@ class InvoiceImport(BaseModel):
     invoice_period_end:date|None=None
     invoice_date:date|None=None
     lines:list[InvoiceLineInput]=Field(min_length=1,max_length=2000)
+
+    @model_validator(mode="after")
+    def validate_invoice_totals(self):
+        if sum(line.amount_minor for line in self.lines) != self.invoice_total_minor:
+            raise ValueError("invoice line totals must equal invoice_total_minor")
+        if self.invoice_period_start and self.invoice_period_end and self.invoice_period_end < self.invoice_period_start:
+            raise ValueError("invoice_period_end cannot precede invoice_period_start")
+        return self
 
 def pool_for(request:Request):
     pool=getattr(request.app.state,"database_pool",None)
