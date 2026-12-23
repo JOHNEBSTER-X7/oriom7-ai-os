@@ -216,3 +216,14 @@ def test_patent_monitoring_schema_tracks_source_changes_and_acknowledgement():
     for event in ("family_members_added","family_members_removed","legal_event_added","assignment_records_changed","provider_check_failed"):
         assert event in migration
     assert "acknowledged_at" in migration
+
+
+def test_patent_monitoring_docdb_normalisation_accepts_embedded_whitespace():
+    from patent_intelligence import _normalise_docdb_publication_number
+    assert _normalise_docdb_publication_number("EP 1000000 A1") == "EP.1000000.A1"
+
+
+def test_patent_monitoring_json_column_decoder_handles_asyncpg_json_text():
+    from patent_intelligence import _decode_json_column
+    assert _decode_json_column('[{"country":"EP"}]') == [{"country":"EP"}]
+    assert _decode_json_column([{"country":"EP"}]) == [{"country":"EP"}]
