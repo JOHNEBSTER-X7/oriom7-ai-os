@@ -8,8 +8,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!path?.length || path.some(part => part === "." || part === "..")) {
     return NextResponse.json({ error: "Invalid API path." }, { status: 400 });
   }
-  const namespace = path[0] === "enterprise" ? "enterprise" : path[0] === "catalogue" ? "prompt-catalogue" : path[0] === "oauth" ? "oauth" : path[0] === "global-scale" ? "global-scale" : path[0] === "ai-economics" ? "ai-economics" : path[0] === "agents" ? "agents" : path[0] === "mcp" ? "mcp" : path[0] === "connectors" ? "connectors" : "developer";
-  const resourcePath = namespace === "enterprise" || namespace === "prompt-catalogue" || namespace === "oauth" || namespace === "ai-economics" || namespace === "agents" || namespace === "mcp" || namespace === "connectors" ? path.slice(1) : namespace === "global-scale" ? path.slice(1) : path;
+  const namespace = path[0] === "enterprise" ? "enterprise" : path[0] === "catalogue" ? "prompt-catalogue" : path[0] === "oauth" ? "oauth" : path[0] === "global-scale" ? "global-scale" : path[0] === "ai-economics" ? "ai-economics" : path[0] === "agents" ? "agents" : path[0] === "mcp" ? "mcp" : path[0] === "connectors" ? "connectors" : path[0] === "technology-intelligence" ? "technology-intelligence" : "developer";
+  const resourcePath = namespace === "enterprise" || namespace === "prompt-catalogue" || namespace === "oauth" || namespace === "ai-economics" || namespace === "agents" || namespace === "mcp" || namespace === "connectors" || namespace === "technology-intelligence" ? path.slice(1) : namespace === "global-scale" ? path.slice(1) : path;
   if (!resourcePath.length) return NextResponse.json({ error: "Invalid API path." }, { status: 400 });
   const upstreamPath = "/v1/" + namespace + "/" + resourcePath.map(part => encodeURIComponent(part)).join("/");
   const target = new URL(upstreamPath, apiOrigin);
