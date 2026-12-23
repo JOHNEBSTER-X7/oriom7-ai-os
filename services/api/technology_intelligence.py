@@ -2762,7 +2762,7 @@ async def discover_institution_identity_candidates(
             f"SELECT EXISTS(SELECT 1 FROM {table} WHERE org_id=$1::uuid AND {id_column}=$2::uuid)",
             org_id,payload.local_entity_id)
     if not exists: raise HTTPException(404,detail={"code":"institution_record_not_found"})
-    params = {"query":payload.institution_name,"page":"1"}
+    params = {"query":payload.institution_name,"page":"1","page_size":str(payload.limit)}
     if payload.country_code: params["filter"] = f"locations.geonames_details.country_code:{payload.country_code.lower()}"
     data,source_url = await _get_json("https://api.ror.org/v2/organizations",params)
     if not isinstance(data,dict) or not isinstance(data.get("items"),list):
@@ -2842,7 +2842,7 @@ async def review_institution_identity_candidate(
             table = "oriom7_technology_transfer_offices" if row["entity_type"] == "tto" else "oriom7_institution_partnership_profiles"
             id_column = "tto_id" if row["entity_type"] == "tto" else "institution_profile_id"
             status = payload.decision
-            ror_id = row["external_id"] if status == "confirmed" else None
+            ror_id = row["external_id"] if status == "confirmed" else None\n            identity_status = "confirmed" if status == "confirmed" else "candidate"
             await conn.execute(
                 """UPDATE oriom7_institution_identity_candidates
                    SET candidate_status=$3,reviewed_by=$4,reviewed_at=now(),review_notes=$5,updated_at=now()
@@ -2851,6 +2851,6 @@ async def review_institution_identity_candidate(
             await conn.execute(
                 f"""UPDATE {table} SET ror_id=$3,identity_status=$4
                     WHERE org_id=$1::uuid AND {id_column}=$2::uuid""",
-                org_id,row["local_entity_id"],ror_id,status)
+                org_id,row["local_entity_id"],ror_id,identity_status)
     return {"candidate_id":str(candidate_id),"decision":status,
             "ror_id":ror_id,"note":"Human review decision recorded. This does not establish IP ownership, licensing rights or institutional authority."}
