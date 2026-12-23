@@ -56,18 +56,18 @@ async def create_company_profile(org_id:str,payload:CompanyProfileRequest,reques
         except Exception:
             limitations.append("One or more retrieval sources could not be queried.")
     async with pool.acquire() as conn:
-            rows=await conn.fetch("""SELECT d.document_id::text,d.provider,d.title,d.canonical_url,
-                ts_headline('simple',d.content_text,websearch_to_tsquery('simple',$2),
-                'MaxFragments=3,MaxWords=55,MinWords=12') AS excerpt
-                FROM oriom7_enterprise_knowledge_documents d
-                JOIN oriom7_external_connections c ON c.connection_id=d.connection_id AND c.org_id=d.org_id
-                WHERE d.org_id=$1::uuid AND c.status='active'
-                  AND (d.search_vector @@ websearch_to_tsquery('simple',$2) OR ($3::text IS NOT NULL AND lower(coalesce(d.canonical_url,'')) LIKE '%'||lower($3)||'%'))
-                ORDER BY ts_rank(d.search_vector,websearch_to_tsquery('simple',$2)) DESC LIMIT $4""",
-                org_id,payload.company_name,payload.primary_domain,payload.max_sources)
-        for row in rows:
-            evidence.append({"kind":"enterprise_connector","provider":row["provider"],"source_id":row["document_id"],
-                "title":row["title"],"url":row["canonical_url"],"excerpt":row["excerpt"]})
+        rows=await conn.fetch("""SELECT d.document_id::text,d.provider,d.title,d.canonical_url,
+            ts_headline('simple',d.content_text,websearch_to_tsquery('simple',$2),
+            'MaxFragments=3,MaxWords=55,MinWords=12') AS excerpt
+            FROM oriom7_enterprise_knowledge_documents d
+            JOIN oriom7_external_connections c ON c.connection_id=d.connection_id AND c.org_id=d.org_id
+            WHERE d.org_id=$1::uuid AND c.status='active'
+              AND (d.search_vector @@ websearch_to_tsquery('simple',$2) OR ($3::text IS NOT NULL AND lower(coalesce(d.canonical_url,'')) LIKE '%'||lower($3)||'%'))
+            ORDER BY ts_rank(d.search_vector,websearch_to_tsquery('simple',$2)) DESC LIMIT $4""",
+            org_id,payload.company_name,payload.primary_domain,payload.max_sources)
+    for row in rows:
+        evidence.append({"kind":"enterprise_connector","provider":row["provider"],"source_id":row["document_id"],
+            "title":row["title"],"url":row["canonical_url"],"excerpt":row["excerpt"]})
     evidence=evidence[:payload.max_sources]
     for i,item in enumerate(evidence,1): item["citation"]=f"[C{i}]"
     evidence_text="\n\n".join(f"{x['citation']} {x['title']} | {x['provider']} | {x['url'] or 'No URL'}\n{x['excerpt']}" for x in evidence)
