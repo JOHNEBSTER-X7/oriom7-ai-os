@@ -1620,6 +1620,16 @@ async def list_technology_readiness_assessments(
 
 
 
+
+def _acquisition_weighted_score(payload: TechnologyAcquisitionScreenRequest) -> float:
+    weights = {
+        "strategic_fit": 20, "technology_maturity": 10, "ip_position": 20,
+        "market_potential": 15, "commercial_evidence": 10, "team_and_execution": 10,
+        "regulatory_and_compliance": 10, "integration_feasibility": 5,
+    }
+    return round(sum(getattr(payload, key) * weight / 5 for key, weight in weights.items()), 2)
+
+
 @router.post("/organisations/{org_id}/acquisition-screens", status_code=201)
 async def create_technology_acquisition_screen(
     org_id: str,
@@ -1638,7 +1648,7 @@ async def create_technology_acquisition_screen(
         "market_potential": 15, "commercial_evidence": 10, "team_and_execution": 10,
         "regulatory_and_compliance": 10, "integration_feasibility": 5,
     }
-    weighted_score = round(sum(getattr(payload, key) * weight / 5 for key, weight in weights.items()), 2)
+    weighted_score = _acquisition_weighted_score(payload)
     async with pool.acquire() as conn:
         async with conn.transaction():
             if payload.opportunity_id:
