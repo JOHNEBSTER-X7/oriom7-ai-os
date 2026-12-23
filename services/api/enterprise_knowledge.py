@@ -124,8 +124,10 @@ async def submit_relation(org_id:str,document_id:UUID,payload:RelationInput,requ
     async with pool.acquire() as conn:
         await _member(conn,org_id,subject,True)
         async with conn.transaction():
-            doc=await conn.fetchrow("SELECT document_id FROM oriom7_enterprise_knowledge_documents WHERE org_id=$1::uuid AND document_id=$2",org_id,document_id)
+            doc=await conn.fetchrow("SELECT document_id,content_text FROM oriom7_enterprise_knowledge_documents WHERE org_id=$1::uuid AND document_id=$2",org_id,document_id)
             if not doc: raise HTTPException(404,detail={"code":"enterprise_document_not_found"})
+            if _normalise(payload.evidence_excerpt) not in _normalise(doc["content_text"]):
+                raise HTTPException(422,detail={"code":"evidence_excerpt_not_found_in_document"})
             ids=[]
             for name,kind in ((payload.subject_name,payload.subject_type),(payload.object_name,payload.object_type)):
                 row=await conn.fetchrow("""INSERT INTO oriom7_enterprise_knowledge_entities(org_id,entity_type,canonical_name,normalised_name)
