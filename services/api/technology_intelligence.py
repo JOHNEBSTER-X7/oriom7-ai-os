@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 import os
 import re
 from typing import Any
@@ -102,6 +103,41 @@ class DealTermCreateRequest(BaseModel):
 class DealRoomStatusRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: str = Field(pattern="^(draft|nda_pending|diligence|term_negotiation|approval|completed|terminated)$")
+
+
+
+class IPAssetCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    asset_type: str = Field(pattern="^(patent_application|granted_patent|trademark|design|copyright|trade_secret|software|know_how|other)$")
+    title: str = Field(min_length=3, max_length=240)
+    jurisdiction: str | None = Field(default=None, max_length=120)
+    application_number: str | None = Field(default=None, max_length=80)
+    publication_number: str | None = Field(default=None, max_length=80)
+    registration_number: str | None = Field(default=None, max_length=80)
+    filing_date: date | None = None
+    publication_date: date | None = None
+    grant_date: date | None = None
+    expiry_date: date | None = None
+    recorded_owner: str | None = Field(default=None, max_length=240)
+    inventor_names: list[str] = Field(default_factory=list, max_length=50)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=40)
+    source_url: str | None = Field(default=None, max_length=2000)
+    legal_status: str = Field(default="unverified", pattern="^(unverified|pending|granted|expired|lapsed|withdrawn|disputed|not_applicable)$")
+    ownership_status: str = Field(default="unverified", pattern="^(unverified|reported|documents_reviewed|independently_verified|disputed)$")
+    notes: str | None = Field(default=None, max_length=6000)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class IPValuationScenarioRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scenario_name: str = Field(min_length=2, max_length=120)
+    currency: str = Field(pattern="^[A-Z]{3}$")
+    forecast_revenue: float = Field(ge=0, le=1_000_000_000_000)
+    royalty_rate: float = Field(ge=0, le=1)
+    forecast_years: int = Field(ge=1, le=30)
+    discount_rate: float = Field(ge=0, le=1)
+    annual_growth_rate: float = Field(ge=-1, le=5)
+    assumptions: dict[str, Any] = Field(default_factory=dict)
 
 
 class UkriResearchDiscoveryRequest(BaseModel):
@@ -793,6 +829,129 @@ async def find_candidate_technology_matches(
                             "No rights ownership, licensing authority, investment mandate, available capital or willingness to transact is verified.",
                             "Profiles are matched only within this organisation tenant."]}
 
+
+
+
+@router.post("/organisations/{org_id}/ip-assets", status_code=201)
+async def create_ip_asset(
+    org_id: str, payload: IPAssetCreateRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    if payload.expiry_date and payload.filing_date and payload.expiry_date < payload.filing_date:
+        raise HTTPException(422, detail={"code": "expiry_date_precedes_filing_date"})
+    if payload.grant_date and payload.filing_date and payload.grant_date < payload.filing_date:
+        raise HTTPException(422, detail={"code": "grant_date_precedes_filing_date"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_ip_assets
+               (org_id,created_by,asset_type,title,jurisdiction,application_number,publication_number,
+                registration_number,filing_date,publication_date,grant_date,expiry_date,recorded_owner,
+                inventor_names,technology_keywords,source_url,legal_status,ownership_status,notes,metadata)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb)
+               RETURNING ip_asset_id::text,asset_type,title,legal_status,ownership_status,created_at""",
+            org_id, subject, payload.asset_type, payload.title, payload.jurisdiction,
+            payload.application_number, payload.publication_number, payload.registration_number,
+            payload.filing_date, payload.publication_date, payload.grant_date, payload.expiry_date,
+            payload.recorded_owner, payload.inventor_names, payload.technology_keywords,
+            payload.source_url, payload.legal_status, payload.ownership_status, payload.notes,
+            json.dumps(payload.metadata))
+    return {**dict(row), "note": "IP asset record created. Register data and ownership have not been independently verified."}
+
+
+@router.get("/organisations/{org_id}/ip-assets")
+async def list_ip_assets(
+    org_id: str, request: Request,
+    asset_type: str | None = Query(default=None, pattern="^(patent_application|granted_patent|trademark|design|copyright|trade_secret|software|know_how|other)$"),
+    legal_status: str | None = Query(default=None, pattern="^(unverified|pending|granted|expired|lapsed|withdrawn|disputed|not_applicable)$"),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    expiring_within_days: int | None = Query(default=None, ge=0, le=3650),
+    limit: int = Query(default=25, ge=1, le=100), offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT ip_asset_id::text,asset_type,title,jurisdiction,application_number,publication_number,
+                      registration_number,filing_date,publication_date,grant_date,expiry_date,recorded_owner,
+                      inventor_names,technology_keywords,source_url,legal_status,ownership_status,notes,metadata,
+                      created_at,updated_at
+               FROM oriom7_ip_assets
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR asset_type=$2)
+                 AND ($3::text IS NULL OR legal_status=$3)
+                 AND ($4::text IS NULL OR lower(title) LIKE '%'||lower($4)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($4)||'%')
+                      OR lower(coalesce(recorded_owner,'')) LIKE '%'||lower($4)||'%')
+                 AND ($5::int IS NULL OR (expiry_date IS NOT NULL AND expiry_date BETWEEN CURRENT_DATE AND CURRENT_DATE+$5))
+               ORDER BY expiry_date NULLS LAST,updated_at DESC LIMIT $6 OFFSET $7""",
+            org_id, asset_type, legal_status, keyword, expiring_within_days, limit, offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_ip_assets
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR asset_type=$2)
+                 AND ($3::text IS NULL OR legal_status=$3)
+                 AND ($4::text IS NULL OR lower(title) LIKE '%'||lower($4)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($4)||'%')
+                      OR lower(coalesce(recorded_owner,'')) LIKE '%'||lower($4)||'%')
+                 AND ($5::int IS NULL OR (expiry_date IS NOT NULL AND expiry_date BETWEEN CURRENT_DATE AND CURRENT_DATE+$5))""",
+            org_id, asset_type, legal_status, keyword, expiring_within_days)
+    return {"ip_assets": [dict(x) for x in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.post("/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios", status_code=201)
+async def create_ip_valuation_scenario(
+    org_id: str, ip_asset_id: str, payload: IPValuationScenarioRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    # Relief-from-royalty screening model: forecast revenue is year-one revenue.
+    value = 0.0
+    annual_revenue = payload.forecast_revenue
+    for year in range(1, payload.forecast_years + 1):
+        value += (annual_revenue * payload.royalty_rate) / ((1 + payload.discount_rate) ** year)
+        annual_revenue *= (1 + payload.annual_growth_rate)
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid)",
+            org_id, ip_asset_id)
+        if not exists:
+            raise HTTPException(404, detail={"code": "ip_asset_not_found"})
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_ip_valuation_scenarios
+               (org_id,ip_asset_id,created_by,scenario_name,currency,forecast_revenue,royalty_rate,
+                forecast_years,discount_rate,annual_growth_rate,calculated_value,assumptions)
+               VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)
+               RETURNING valuation_id::text,scenario_name,currency,forecast_years,calculated_value,created_at""",
+            org_id, ip_asset_id, subject, payload.scenario_name, payload.currency,
+            payload.forecast_revenue, payload.royalty_rate, payload.forecast_years,
+            payload.discount_rate, payload.annual_growth_rate, round(value, 2),
+            json.dumps(payload.assumptions))
+    return {**dict(row), "method": "relief_from_royalty_screening",
+            "limitations": ["Illustrative scenario only; not an appraisal or fair-market-value opinion.",
+                            "User-supplied assumptions are not independently validated.",
+                            "No legal status, ownership, remaining useful life, tax, market comparables or enforceability adjustment is applied."]}
+
+
+@router.get("/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios")
+async def list_ip_valuation_scenarios(
+    org_id: str, ip_asset_id: str, request: Request,
+    limit: int = Query(default=25, ge=1, le=100),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid)",
+            org_id, ip_asset_id)
+        if not exists: raise HTTPException(404, detail={"code": "ip_asset_not_found"})
+        rows = await conn.fetch(
+            """SELECT valuation_id::text,scenario_name,currency,forecast_revenue,royalty_rate,
+                      forecast_years,discount_rate,annual_growth_rate,calculated_value,assumptions,created_at
+               FROM oriom7_ip_valuation_scenarios
+               WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid
+               ORDER BY created_at DESC LIMIT $3""", org_id, ip_asset_id, limit)
+    return {"valuation_scenarios": [dict(x) for x in rows], "count": len(rows)}
 
 
 @router.post("/organisations/{org_id}/deal-rooms", status_code=201)
