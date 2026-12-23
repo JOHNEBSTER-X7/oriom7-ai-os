@@ -250,3 +250,14 @@ def test_enterprise_knowledge_search_rechecks_active_connector_permissions():
     import pathlib
     source=pathlib.Path(__file__).resolve().parents[1].joinpath("enterprise_knowledge.py").read_text()
     assert "c.status='active'" in source
+
+def test_research_intelligence_request_rejects_invalid_privacy_tier():
+    from research_intelligence import ResearchRequest
+    with pytest.raises(ValidationError):
+        ResearchRequest(question="Assess this market and identify key risks",privacy_tier="public")
+
+def test_research_intelligence_routes_are_registered():
+    from research_intelligence import router
+    paths={route.path for route in router.routes}
+    assert "/v1/research-intelligence/organisations/{org_id}/reports" in paths
+    assert "/v1/research-intelligence/organisations/{org_id}/reports/{report_id}" in paths
