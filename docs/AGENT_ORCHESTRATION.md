@@ -139,3 +139,13 @@ Indexing is explicit and user-triggered; no background sync is implied. Provider
 - Added research:read and research:write API scopes for API keys and OAuth clients.
 - This is a bounded evidence-synthesis workflow, not a guarantee that contradictions are detected correctly or that every source is exhaustive. Source freshness depends on the configured retrieval services and indexed connector content. No autonomous entity extraction, patent-specific source feed, CRM integration, or external write action is included.
 - Migration 034 has not been applied. Tests, live provider access, build, CI and deployment have not been executed or verified.
+
+## Company and Counterparty Intelligence
+- Added migration 035 for tenant-scoped company profiles and source evidence snapshots.
+- Added POST /v1/company-intelligence/organisations/{org_id}/profiles to create evidence-backed company, supplier, competitor, customer, investor or partner profiles.
+- Research combines configured ORIOM7 retrieval with active-connection enterprise documents when a domain is supplied.
+- The analysis prompt requires identity-match ambiguity checks, citations, separation of evidence from inference, and cautious treatment of financial, ownership, legal and regulatory claims.
+- Added profile history and profile/evidence retrieval endpoints.
+- Added company:read and company:write API scopes for API keys and OAuth clients.
+- This is preliminary intelligence, not a verified registry lookup, legal clearance, credit decision or complete due diligence. No dedicated corporate registry, sanctions, litigation or credit bureau feeds are included. Structured risk fields are reserved but not yet automatically extracted.
+- Migration 035 has not been applied. Tests, live provider access, build, CI and deployment have not been executed or verified.
