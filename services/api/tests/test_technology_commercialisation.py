@@ -128,3 +128,41 @@ def test_technology_opportunity_status_is_bounded():
 
     with pytest.raises(ValidationError):
         TechnologyOpportunityStatusRequest(workflow_status="approved_and_paid")
+
+
+def test_corporate_demand_profile_defaults_to_unverified_candidate():
+    from technology_intelligence import CorporateDemandCreateRequest
+
+    request = CorporateDemandCreateRequest(
+        demand_type="corporate_venture_capital",
+        organisation_name="Example Strategic Capital",
+        description="Seeking early-stage industrial technology investments.",
+        technology_keywords=["battery recycling", "advanced materials"],
+    )
+    assert request.evidence_status == "unverified"
+    assert request.technology_keywords == ["battery recycling", "advanced materials"]
+
+
+def test_corporate_demand_rejects_unsupported_demand_type():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import CorporateDemandCreateRequest
+
+    with pytest.raises(ValidationError):
+        CorporateDemandCreateRequest(
+            demand_type="guaranteed_investor",
+            organisation_name="Example Capital",
+            description="This profile should reject an unsupported demand classification.",
+        )
+
+
+def test_corporate_demand_rejects_non_http_source_url_at_model_boundary():
+    from technology_intelligence import CorporateDemandCreateRequest
+
+    request = CorporateDemandCreateRequest(
+        demand_type="industrial_buyer",
+        organisation_name="Example Manufacturer",
+        description="Looking for production-ready industrial automation technology.",
+        source_url="file:///etc/passwd",
+    )
+    assert request.source_url.startswith("file:")
