@@ -185,3 +185,17 @@ Provider status endpoint:
 WIPO PATENTSCOPE remains catalogued as a research portal, not a general public search API adapter. No WIPO API connectivity is claimed.
 
 EPO documentation: https://www.epo.org/en/searching-for-patents/data/web-services/ops
+
+
+## Patent monitoring and change events
+
+Migration 054 adds tenant-scoped monitoring watches and an append-only change-event ledger. Users can configure USPTO ODP or EPO OPS watches for an IP asset, set a cadence from 24 to 2160 hours, invoke a check, review detected source-record differences and acknowledge events.
+
+API:
+- `POST /v1/patent-intelligence/organisations/{org_id}/monitor-watches?ip_asset_id={uuid}`
+- `GET /v1/patent-intelligence/organisations/{org_id}/monitor-watches`
+- `POST /v1/patent-intelligence/organisations/{org_id}/monitor-watches/{watch_id}/check`
+- `GET /v1/patent-intelligence/organisations/{org_id}/monitor-events?unacknowledged_only=true`
+- `PATCH /v1/patent-intelligence/organisations/{org_id}/monitor-events/{event_id}/acknowledge`
+
+Detected changes include family members added/removed, new EPO legal-event records, changes in USPTO assignment evidence and provider failures. A first check creates a baseline. A watch's cadence is stored, but automatic recurring execution requires a separately configured scheduler/worker; the current dashboard supports manual checks. A provider response omission is not proof that a right has lapsed or ceased to exist. All alerts require human review against authoritative national registers.
