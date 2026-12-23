@@ -320,3 +320,32 @@ def test_researcher_identity_review_decision_is_audited_transactionally():
     assert "FOR UPDATE" in source
     assert "oriom7_researcher_identity_review_events" in source
     assert "reviewer_subject" in source
+
+def test_researcher_relationship_graph_api_contract_and_review_gate():
+    from technology_intelligence import ResearcherRelationshipCreateRequest, router
+
+    payload = ResearcherRelationshipCreateRequest(
+        researcher_review_id="00000000-0000-0000-0000-000000000001",
+        subject_identifier="https://openalex.org/A123456789",
+        relationship_type="affiliated_with",
+        object_type="institution",
+        object_identifier="https://ror.org/03yrm5c26",
+        source_provider="openalex",
+        source_url="https://openalex.org/A123456789",
+    )
+    assert payload.relationship_type == "affiliated_with"
+    expected = {
+        "/v1/technology-intelligence/organisations/{org_id}/researcher-relationships": {"POST", "GET"},
+    }
+    for path, methods in expected.items():
+        route = next(item for item in router.routes if getattr(item, "path", "") == path)
+        assert methods.issubset(route.methods)
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/researcher-relationships"
+        and "POST" in item.methods
+    )
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "researcher_identifier_not_linked_to_review" in source
+    assert "rejected_researcher_candidate_cannot_be_linked" in source
+    assert 'status = "tenant_reviewed" if review["review_status"] == "confirmed" else "review_candidate"' in source
