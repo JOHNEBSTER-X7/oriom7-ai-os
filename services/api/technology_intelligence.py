@@ -5,6 +5,7 @@ import json
 from datetime import date
 import os
 import re
+from difflib import SequenceMatcher
 from typing import Any
 
 import httpx
@@ -2729,3 +2730,86 @@ async def discover_research_for_commercialisation_case(
         "enforceability, current ownership or freedom to operate. Verify source records and rights with the institution and rights holders."
     )
     return results
+
+
+
+class InstitutionIdentityDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entity_type: str = Field(pattern="^(tto|institution_profile)$")
+    local_entity_id: str = Field(min_length=36, max_length=36)
+    institution_name: str = Field(min_length=2, max_length=240)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    limit: int = Field(default=10, ge=1, le=25)
+
+
+def _identity_normalize(value: str) -> str:
+    value = re.sub(r"[^a-z0-9]+", " ", value.lower())
+    return re.sub(r"\\b(the|of|and|for|university|universities|college)\\b", " ", value).strip()
+
+
+@router.post("/organisations/{org_id}/institution-identity-discovery")
+async def discover_institution_identity_candidates(
+    org_id: str, payload: InstitutionIdentityDiscoveryRequest,
+    request: Request, subject: str = Depends(authenticated_subject)
+):
+    """Resolve tenant-owned institution/TTO records to candidate ROR registry identities."""
+    pool = await _member(request,org_id,subject,True)
+    table = "oriom7_technology_transfer_offices" if payload.entity_type == "tto" else "oriom7_institution_partnership_profiles"
+    id_column = "tto_id" if payload.entity_type == "tto" else "institution_profile_id"
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            f"SELECT EXISTS(SELECT 1 FROM {table} WHERE org_id=$1::uuid AND {id_column}=$2::uuid)",
+            org_id,payload.local_entity_id)
+    if not exists: raise HTTPException(404,detail={"code":"institution_record_not_found"})
+    params = {"query":payload.institution_name,"page":"1"}
+    if payload.country_code: params["filter"] = f"locations.geonames_details.country_code:{payload.country_code.lower()}"
+    data,source_url = await _get_json("https://api.ror.org/v2/organizations",params)
+    if not isinstance(data,dict) or not isinstance(data.get("items"),list):
+        raise HTTPException(502,detail={"code":"ror_unexpected_response"})
+    local_name = _identity_normalize(payload.institution_name)
+    candidates = []
+    for row in data["items"][:payload.limit]:
+        if not isinstance(row,dict) or not row.get("id"): continue
+        names = row.get("names") or []
+        primary = next((x.get("value") for x in names if isinstance(x,dict) and "ror_display" in (x.get("types") or [])),None)
+        if not primary:
+            primary = next((x.get("value") for x in names if isinstance(x,dict) and x.get("value")),None)
+        if not primary: continue
+        similarity = SequenceMatcher(None,local_name,_identity_normalize(primary)).ratio()
+        country = next((x.get("geonames_details",{}).get("country_code") for x in (row.get("locations") or [])
+                        if isinstance(x,dict) and isinstance(x.get("geonames_details"),dict)),None)
+        candidate = {"external_id":row["id"],"candidate_name":primary,"country_code":country,
+                     "name_similarity":round(similarity,4),"evidence_url":row["id"],
+                     "types":row.get("types",[]),"status":"candidate"}
+        candidates.append(candidate)
+    async with pool.acquire() as conn:
+        for item in candidates:
+            await conn.execute(
+                """INSERT INTO oriom7_institution_identity_candidates
+                   (org_id,entity_type,local_entity_id,provider,external_id,candidate_name,candidate_country_code,
+                    name_similarity,evidence_url,source_payload)
+                   VALUES($1::uuid,$2,$3::uuid,'ror',$4,$5,$6,$7,$8,$9::jsonb)
+                   ON CONFLICT(org_id,entity_type,local_entity_id,provider,external_id)
+                   DO UPDATE SET candidate_name=EXCLUDED.candidate_name,candidate_country_code=EXCLUDED.candidate_country_code,
+                     name_similarity=EXCLUDED.name_similarity,evidence_url=EXCLUDED.evidence_url,
+                     source_payload=EXCLUDED.source_payload,updated_at=now()
+                   WHERE oriom7_institution_identity_candidates.candidate_status='candidate'""",
+                org_id,payload.entity_type,payload.local_entity_id,item["external_id"],item["candidate_name"],
+                item["country_code"],item["name_similarity"],item["evidence_url"],json.dumps(item))
+        rows = await conn.fetch(
+            """SELECT candidate_id::text,external_id,candidate_name,candidate_country_code,
+                      name_similarity,candidate_status,evidence_url
+               FROM oriom7_institution_identity_candidates
+               WHERE org_id=$1::uuid AND entity_type=$2 AND local_entity_id=$3::uuid
+               ORDER BY name_similarity DESC, candidate_name LIMIT $4""",
+            org_id,payload.entity_type,payload.local_entity_id,payload.limit)
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'ror','institution_identity_search',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id,subject,json.dumps({"entity_type":payload.entity_type,"local_entity_id":payload.local_entity_id,
+                                      "institution_name":payload.institution_name,"country_code":payload.country_code}),
+            json.dumps({"provider":"ror","records_returned":len(candidates)}),len(candidates),source_url)
+    return {"entity_type":payload.entity_type,"local_entity_id":payload.local_entity_id,
+            "candidates":[dict(row) for row in rows],"count":len(rows),
+            "warning":"ROR matches are identity candidates only. Similarity is name-based and does not prove legal identity, ownership, institutional authority or a technology-transfer relationship. Human review is required."}
