@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 type Org = { org_id: string; name: string };
 type DiscoveryResult = { counts: { publications: number; research_institutions: number; ukri_research_records: number; patent_applications: number }; limitations?: { provider: string; code: string }[]; publications: { title?: string; doi?: string; url?: string }[]; research_institutions: { name?: string; id?: string }[]; };
 type MatchItem = { candidate_id: string; candidate_name: string; category: string; score: number; evidence_status: string; signals: { shared_technology_keywords: string[]; sector_match: boolean; geography_match: boolean; title_term_hits: string[] }; };
+type Institution = { ror_id: string; institution_name: string; country_code?: string; city?: string; website_url?: string; institution_types: string[]; };
 type CaseItem = {
   case_id: string; case_reference: string; title: string; summary: string;
   case_type: string; lifecycle_stage: string; evidence_status: string;
@@ -41,6 +42,10 @@ export default function TechnologyTransferExchange() {
   const [busy, setBusy] = useState(false);
   const [matchResults, setMatchResults] = useState<Record<string, MatchItem[]>>({});
   const [matchingCase, setMatchingCase] = useState("");
+  const [directoryQuery, setDirectoryQuery] = useState("");
+  const [directoryCountry, setDirectoryCountry] = useState("GB");
+  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [directoryBusy, setDirectoryBusy] = useState(false);
   const [discoveryResults, setDiscoveryResults] = useState<Record<string, DiscoveryResult>>({});
   const [discoveringCase, setDiscoveringCase] = useState("");
 
@@ -65,6 +70,13 @@ export default function TechnologyTransferExchange() {
   useEffect(() => {
     if (orgId) load(orgId).then(() => setMessage("Commercialisation workspace loaded.")).catch(error => setMessage(error.message));
   }, [orgId]);
+
+  async function searchDirectory(event: React.FormEvent) {
+    event.preventDefault(); if (!orgId || directoryQuery.trim().length < 2) return;
+    setDirectoryBusy(true);
+    try { const result = await api<{ institutions: Institution[] }>(`/api/developer/technology-intelligence/organisations/${orgId}/global-institution-directory/search`, { method: "POST", body: JSON.stringify({ query: directoryQuery, country_code: directoryCountry || null, limit: 20 }) }); setInstitutions(result.institutions || []); setMessage(`Found ${result.institutions.length} institution records from ROR. TTO authority is not implied.`); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Directory search failed."); } finally { setDirectoryBusy(false); }
+  }
 
   async function discoverResearch(caseId: string) {
     if (!orgId) return;
@@ -160,6 +172,15 @@ export default function TechnologyTransferExchange() {
             </div>}
           </div>
         ))}</div> : <p className="muted">No cases match this view. Register a research discovery or clear the stage filter.</p>}
+      </section>
+      <section className="developer-panel">
+        <div className="section-heading"><div><h2>Global research institution directory</h2><p>Search public research organisation identities and official websites.</p></div></div>
+        <form className="developer-form" onSubmit={searchDirectory}>
+          <label>Institution, city or research topic<input value={directoryQuery} onChange={event => setDirectoryQuery(event.target.value)} placeholder="e.g. University of Sheffield" minLength={2} /></label>
+          <label>Country code<input value={directoryCountry} onChange={event => setDirectoryCountry(event.target.value.toUpperCase().slice(0,2))} maxLength={2} /></label>
+          <button type="submit" disabled={directoryBusy || directoryQuery.trim().length < 2}>{directoryBusy ? "Searching…" : "Search global directory"}</button>
+        </form>
+        {institutions.length > 0 && <div className="developer-list">{institutions.map(item => <div className="developer-list-row" key={item.ror_id}><div><strong>{item.institution_name}</strong><small>{item.city || "Location not supplied"}{item.country_code ? ` · ${item.country_code}` : ""} · {item.institution_types.join(", ")}</small><small>ROR: {item.ror_id}</small>{item.website_url && <a href={item.website_url} target="_blank" rel="noreferrer">Institution website</a>}</div></div>)}</div>}
       </section>
       <p className="note">Candidate records are not verified licensing offers. Publication affiliations and patent register entries do not establish current ownership or authority to license. Evidence review, participant consent and institutional confirmation must be recorded before disclosure or transaction steps.</p>
     </div>
