@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS oriom7_external_connections (
  connection_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
  org_id UUID NOT NULL REFERENCES oriom7_organisations(org_id) ON DELETE CASCADE,
- provider TEXT NOT NULL CHECK(provider IN ('google_workspace','microsoft_365','slack','notion')),
+ provider TEXT NOT NULL CHECK(provider IN ('google_workspace','microsoft_365','slack','notion','github')),
  provider_account_id TEXT,
  account_label TEXT,
  access_token_ciphertext TEXT NOT NULL,
