@@ -166,3 +166,31 @@ def test_developer_proxy_routes_patent_intelligence_namespace():
     if source.exists():
         content = source.read_text()
         assert 'path[0] === "patent-intelligence" ? "patent-intelligence"' in content
+
+
+def test_epo_ops_provider_contract_and_publication_number_normalisation():
+    from patent_intelligence import _normalise_docdb_publication_number, router
+    assert _normalise_docdb_publication_number("EP1000000A1") == "EP.1000000.A1"
+    assert _normalise_docdb_publication_number("EP.1000000.A1") == "EP.1000000.A1"
+    with pytest.raises(Exception):
+        _normalise_docdb_publication_number("not-a-publication-id")
+    paths = {route.path for route in router.routes}
+    assert "/v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/epo-ops/refresh" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/providers" in paths
+
+
+def test_epo_ops_family_legal_xml_parser_extracts_family_and_events():
+    from patent_intelligence import _parse_epo_family_legal
+    xml = """<ops:world-patent-data xmlns:ops="http://ops.epo.org"><ops:patent-family><ops:family-member><publication-reference><document-id document-id-type="docdb"><country>EP</country><doc-number>1000000</doc-number><kind>A1</kind></document-id></publication-reference><ops:legal code="GRANT" dateMigr="20240101">Granted</ops:legal></ops:family-member></ops:patent-family></ops:world-patent-data>"""
+    family, events = _parse_epo_family_legal(xml)
+    assert family == [{"country":"EP","doc-number":"1000000","kind":"A1"}]
+    assert events and events[0]["code"] == "GRANT"
+
+
+def test_epo_ops_credentials_fail_closed_when_missing(monkeypatch):
+    from patent_intelligence import _epo_ops_access_token
+    monkeypatch.delenv("EPO_OPS_KEY", raising=False)
+    monkeypatch.delenv("EPO_OPS_SECRET", raising=False)
+    with pytest.raises(Exception):
+        import asyncio
+        asyncio.run(_epo_ops_access_token())
