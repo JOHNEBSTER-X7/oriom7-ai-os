@@ -8,7 +8,10 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!path?.length || path.some(part => part === "." || part === "..")) {
     return NextResponse.json({ error: "Invalid API path." }, { status: 400 });
   }
-  const upstreamPath = "/v1/" + path.map(part => encodeURIComponent(part)).join("/");
+  const namespace = path[0] === "enterprise" ? "enterprise" : "developer";
+  const resourcePath = namespace === "enterprise" ? path.slice(1) : path;
+  if (!resourcePath.length) return NextResponse.json({ error: "Invalid API path." }, { status: 400 });
+  const upstreamPath = "/v1/" + namespace + "/" + resourcePath.map(part => encodeURIComponent(part)).join("/");
   const target = new URL(upstreamPath, apiOrigin);
   target.search = request.nextUrl.search;
   const headers = new Headers({ Accept: "application/json" });
