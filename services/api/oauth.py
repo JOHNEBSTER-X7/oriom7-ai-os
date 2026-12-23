@@ -89,6 +89,8 @@ async def create_client(org_id:str,payload:ClientCreate,request:Request,subject:
         raise HTTPException(422,detail={"code":"unsupported_grant_type"})
     if "authorization_code" in payload.grant_types and not payload.redirect_uris:
         raise HTTPException(422,detail={"code":"authorization_code_requires_redirect_uri"})
+    if "refresh_token" in payload.grant_types and "authorization_code" not in payload.grant_types:
+        raise HTTPException(422,detail={"code":"refresh_token_requires_authorization_code"})
     _validate_redirects(payload.redirect_uris)
     cid="oriom7_client_"+secrets.token_urlsafe(18); secret="oriom7_secret_"+secrets.token_urlsafe(36)
     pool=_pool(request)
