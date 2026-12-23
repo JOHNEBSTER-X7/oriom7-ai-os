@@ -182,9 +182,7 @@ async def approve_action(org_id:str,action_id:uuid.UUID,request:Request,subject:
    if not row: raise HTTPException(404,detail={"code":"mcp_action_not_found"})
    if row["status"]!="pending_approval": raise HTTPException(409,detail={"code":"mcp_action_not_pending"})
    if not row["enabled"]: raise HTTPException(409,detail={"code":"mcp_server_disabled"})
-   await conn.execute("UPDATE oriom7_mcp_actions SET status='approved',approved_by=$2,approved_at=NOW() WHERE action_id=$1",action_id,subject)
-   await conn.execute("INSERT INTO oriom7_mcp_actions(org_id,server_id,requested_by,tool_name,arguments,status,approved_by,approved_at) VALUES($1::uuid,$2,$3,$4,$5::jsonb,'executing',$6,NOW())",org_id,row["server_id"],row["requested_by"],row["tool_name"],json.dumps(row["arguments"]) if isinstance(row["arguments"],dict) else row["arguments"],subject)
-   await conn.execute("UPDATE oriom7_mcp_actions SET status='executing' WHERE action_id=$1",action_id)
+   await conn.execute("UPDATE oriom7_mcp_actions SET status='executing',approved_by=$2,approved_at=NOW() WHERE action_id=$1",action_id,subject)
    server=dict(row); args=row["arguments"] if isinstance(row["arguments"],dict) else json.loads(row["arguments"])
  try:
   result=await _rpc(server,"tools/call",{"name":row["tool_name"],"arguments":args})
