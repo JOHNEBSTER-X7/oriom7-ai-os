@@ -366,3 +366,26 @@ def test_researcher_commercialisation_match_route_contract_and_evidence_gates():
     assert "oriom7_technology_opportunities" in source
     assert "shared_exact_keywords" in source
     assert "does not contact researchers" in source
+
+def test_institution_technology_capability_discovery_contract():
+    from technology_intelligence import InstitutionTechnologyCapabilityRequest, router
+
+    payload = InstitutionTechnologyCapabilityRequest(
+        institution_openalex_id="https://openalex.org/I123456789",
+        topic="battery storage",
+        from_year=2021,
+        limit=30,
+    )
+    assert payload.institution_openalex_id.endswith("I123456789")
+    assert payload.from_year == 2021
+    assert payload.limit == 30
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/institution-technology-capability-discovery"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "api.openalex.org/works" in source
+    assert "institution_technology_capability_discovery" in source
+    assert "research_capability_candidates" in source
+    assert "not a verified current laboratory capability inventory" in source
