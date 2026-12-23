@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from accessibility import authenticated_subject
 
 router=APIRouter(prefix="/v1/oauth",tags=["oauth"])
-SCOPES={"prompt:read","mcp:read","mcp:write","connector:read","connector:write","knowledge:read","knowledge:write","research:read","research:write"}
+SCOPES={"prompt:read","mcp:read","mcp:write","connector:read","connector:write","knowledge:read","knowledge:write","research:read","research:write","company:read","company:write"}
 ACCESS_TTL=900
 REFRESH_TTL_DAYS=30
 CODE_TTL_SECONDS=300
