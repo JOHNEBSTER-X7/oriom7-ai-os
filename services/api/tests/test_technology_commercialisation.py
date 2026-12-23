@@ -296,3 +296,55 @@ def test_tto_listing_rejects_unsupported_availability_status():
             summary="Candidate listing with invalid availability classification.",
             availability_status="guaranteed_for_sale",
         )
+
+
+def test_readiness_project_request_enforces_trl_and_market_readiness_bounds():
+    from technology_intelligence import TechnologyReadinessProjectCreateRequest
+
+    project = TechnologyReadinessProjectCreateRequest(
+        title="Advanced battery recycling process",
+        description="Pilot-scale process for recovering battery materials.",
+        technology_readiness_level=6,
+        market_readiness_level=3,
+        development_stage="pilot",
+    )
+    assert project.technology_readiness_level == 6
+    assert project.market_readiness_level == 3
+    assert project.evidence_status == "unverified"
+
+
+def test_readiness_project_rejects_out_of_range_trl():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import TechnologyReadinessProjectCreateRequest
+
+    with pytest.raises(ValidationError):
+        TechnologyReadinessProjectCreateRequest(
+            title="Advanced battery recycling process",
+            description="Pilot-scale process for recovering battery materials.",
+            technology_readiness_level=10,
+        )
+
+
+def test_readiness_assessment_requires_rationale_and_valid_evidence():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import TechnologyReadinessAssessmentRequest
+
+    with pytest.raises(ValidationError):
+        TechnologyReadinessAssessmentRequest(
+            technology_readiness_level=5,
+            market_readiness_level=4,
+            development_stage="prototype",
+            evidence_status="guaranteed",
+            rationale="Assessment",
+        )
+
+    assessment = TechnologyReadinessAssessmentRequest(
+        technology_readiness_level=5,
+        market_readiness_level=4,
+        development_stage="prototype",
+        evidence_status="source_recorded",
+        rationale="Prototype demonstrated in a controlled laboratory environment.",
+    )
+    assert assessment.evidence_status == "source_recorded"
