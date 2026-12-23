@@ -3155,7 +3155,7 @@ async def get_global_commercialisation_intelligence(
                       OR EXISTS(SELECT 1 FROM unnest(a.technology_keywords) k WHERE lower(k) LIKE '%'||lower($3)||'%'))
                ORDER BY a.updated_at DESC LIMIT $4""", org_id, sector, keyword, limit)
         screens = await conn.fetch(
-            """SELECT s.screen_id::text,s.target_name,s.target_type,s.weighted_score,s.status,
+            """SELECT s.screen_id::text,s.target_name,s.target_type,s.weighted_score,s.screening_status,
                       s.ip_asset_id::text,s.created_at,
                       p.risk_score AS linked_ip_risk_score,p.risk_band AS linked_ip_risk_band,
                       p.commercial_readiness_score AS linked_ip_commercial_readiness_score,
