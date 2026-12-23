@@ -195,7 +195,6 @@ async def discover_commercialisation_and_funding(
             rows, source_url, metadata = await _simpler_grants(payload.topic, payload.limit, payload.applicant_types)
             result["funding_opportunities"] = rows
             async with pool.acquire() as conn:
-                conn.execute  # Keep audit writes in the same awaited tenant ledger operation.
                 await conn.execute(
                     """INSERT INTO oriom7_public_data_queries
                        (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
@@ -228,6 +227,8 @@ async def technology_providers():
             {"id": "crossref", "status": "live_adapter", "coverage": "DOI metadata, publication and publisher records"},
             {"id": "uspto_odp", "status": "live_adapter", "coverage": "US patent application discovery; requires USPTO_ODP_API_KEY"},
             {"id": "epo_ops", "status": "catalogued_adapter_pending", "coverage": "International patent family and legal-event data"},
+            {"id": "nih_reporter", "status": "live_adapter", "coverage": "US NIH and participating federal research awards; historical funded-project records"},
+            {"id": "simpler_grants", "status": "live_adapter_requires_key", "coverage": "US federal grant opportunity search; requires SIMPLER_GRANTS_API_KEY"},
             {"id": "gleif", "status": "separate_live_adapter", "coverage": "Legal entity reference data; no automatic institution-to-company identity match"},
         ],
         "status_note": "Results are source-backed discovery candidates. Cross-source identity, ownership and commercial relationships are not automatically verified.",
