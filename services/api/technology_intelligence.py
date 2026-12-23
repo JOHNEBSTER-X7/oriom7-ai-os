@@ -2075,3 +2075,234 @@ async def match_institutions_to_challenge(org_id: str,challenge_id: str,request:
     matches.sort(key=lambda x:x["fit_score"],reverse=True)
     return {"challenge_id":challenge_id,"matches":matches[:limit],"total_candidates":len(matches),
             "scoring_method":"15 points per shared capability up to 60; exact sector 20; collaboration model 10; geography 10."}
+
+
+class FundingProgrammeCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    funder_name: str = Field(min_length=2,max_length=240)
+    programme_name: str = Field(min_length=3,max_length=240)
+    programme_type: str = Field(pattern="^(grant|prize|challenge_fund|research_contract|equity_free_support|development_finance|other)$")
+    description: str = Field(min_length=10,max_length=12000)
+    source_url: str | None = Field(default=None,max_length=2000)
+    countries: list[str] = Field(default_factory=list,max_length=100)
+    eligible_applicant_types: list[str] = Field(default_factory=list,max_length=20)
+    eligible_sectors: list[str] = Field(default_factory=list,max_length=40)
+    technology_keywords: list[str] = Field(default_factory=list,max_length=50)
+    funding_currency: str | None = Field(default=None,pattern="^[A-Z]{3}$")
+    funding_min: float | None = Field(default=None,ge=0)
+    funding_max: float | None = Field(default=None,ge=0)
+    deadline: date | None = None
+    programme_status: str = Field(default="unverified",pattern="^(unverified|open_reported|confirmed_open|closed|forecasted|withdrawn)$")
+    evidence_status: str = Field(default="unverified",pattern="^(unverified|source_recorded|funder_confirmed|independently_reviewed)$")
+    terms_notes: str | None = Field(default=None,max_length=6000)
+
+
+class FundingApplicantProfileRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    applicant_name: str = Field(min_length=2,max_length=240)
+    applicant_type: str = Field(pattern="^(individual|startup|sme|large_company|university|research_institute|nonprofit|public_body|consortium|other)$")
+    country_code: str | None = Field(default=None,pattern="^[A-Za-z]{2}$")
+    incorporation_status: str = Field(default="unknown",pattern="^(unknown|unincorporated|incorporated)$")
+    company_age_years: int | None = Field(default=None,ge=0,le=200)
+    sectors: list[str] = Field(default_factory=list,max_length=40)
+    technology_keywords: list[str] = Field(default_factory=list,max_length=50)
+    project_summary: str = Field(min_length=10,max_length=8000)
+    evidence_status: str = Field(default="unverified",pattern="^(unverified|source_recorded|applicant_confirmed|independently_reviewed)$")
+
+
+class InnovationConsortiumCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    programme_id: str | None = None
+    challenge_id: str | None = None
+    consortium_name: str = Field(min_length=3,max_length=240)
+    objective: str = Field(min_length=10,max_length=8000)
+    lead_organisation: str = Field(min_length=2,max_length=240)
+    consortium_status: str = Field(default="forming",pattern="^(forming|partner_identification|drafting|submitted|awarded|declined|closed)$")
+
+
+class InnovationConsortiumMemberRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    institution_profile_id: str | None = None
+    organisation_name: str = Field(min_length=2,max_length=240)
+    member_role: str = Field(pattern="^(coordinator|research_partner|industry_partner|technology_provider|end_user|investor|other)$")
+    evidence_status: str = Field(default="unverified",pattern="^(unverified|invited|interest_reported|confirmed)$")
+
+
+def _funding_eligibility_fit(programme: dict[str, Any], applicant: dict[str, Any]) -> dict[str, Any]:
+    reasons=[]
+    score=0
+    allowed_types={str(x).lower() for x in programme.get("eligible_applicant_types",[])}
+    type_match=not allowed_types or applicant.get("applicant_type","").lower() in allowed_types
+    reasons.append({"factor":"applicant_type","match":type_match,"points":30 if type_match else 0})
+    if type_match: score+=30
+    countries={str(x).lower() for x in programme.get("countries",[])}
+    country_match=not countries or (applicant.get("country_code") or "").lower() in countries
+    reasons.append({"factor":"country","match":country_match,"points":25 if country_match else 0})
+    if country_match: score+=25
+    programme_sectors={str(x).lower() for x in programme.get("eligible_sectors",[])}
+    shared_sectors=sorted(programme_sectors & {str(x).lower() for x in applicant.get("sectors",[])})
+    sector_match=not programme_sectors or bool(shared_sectors)
+    reasons.append({"factor":"sector","match":sector_match,"points":20 if sector_match else 0,"matched":shared_sectors})
+    if sector_match: score+=20
+    shared_keywords=sorted({str(x).lower() for x in programme.get("technology_keywords",[])} & {str(x).lower() for x in applicant.get("technology_keywords",[])})
+    keyword_points=min(25,len(shared_keywords)*5)
+    score+=keyword_points
+    reasons.append({"factor":"technology_keywords","match":bool(shared_keywords) or not programme.get("technology_keywords"),"points":keyword_points,"matched":shared_keywords})
+    return {"fit_score":score,"potential_mismatch":not (type_match and country_match and sector_match),
+            "reasons":reasons,"warning":"Indicative screening only. Official programme rules, incorporation date, co-funding, state-aid, geography and applicant eligibility must be checked with the funder."}
+
+
+@router.post("/organisations/{org_id}/funding-programmes",status_code=201)
+async def create_funding_programme(org_id: str,payload: FundingProgrammeCreateRequest,request: Request,
+                                   subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    if payload.funding_min is not None and payload.funding_max is not None and payload.funding_max<payload.funding_min:
+        raise HTTPException(422,detail={"code":"funding_max_below_funding_min"})
+    if payload.source_url and not payload.source_url.startswith(("https://","http://")):
+        raise HTTPException(422,detail={"code":"source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        row=await conn.fetchrow(
+            """INSERT INTO oriom7_funding_programmes
+               (org_id,created_by,funder_name,programme_name,programme_type,description,source_url,countries,
+                eligible_applicant_types,eligible_sectors,technology_keywords,funding_currency,funding_min,
+                funding_max,deadline,programme_status,evidence_status,terms_notes)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+               RETURNING programme_id::text,funder_name,programme_name,programme_type,programme_status,evidence_status,deadline,created_at""",
+            org_id,subject,payload.funder_name,payload.programme_name,payload.programme_type,payload.description,
+            payload.source_url,payload.countries,payload.eligible_applicant_types,payload.eligible_sectors,
+            payload.technology_keywords,payload.funding_currency,payload.funding_min,payload.funding_max,
+            payload.deadline,payload.programme_status,payload.evidence_status,payload.terms_notes)
+    return {**dict(row),"warning":"Programme information is user-entered unless separately verified. This record is not a funder endorsement or eligibility decision."}
+
+
+@router.get("/organisations/{org_id}/funding-programmes")
+async def list_funding_programmes(org_id: str,request: Request,
+                                  programme_status: str | None = Query(default=None,pattern="^(unverified|open_reported|confirmed_open|closed|forecasted|withdrawn)$"),
+                                  keyword: str | None = Query(default=None,min_length=2,max_length=80),
+                                  limit: int = Query(default=25,ge=1,le=100),offset: int = Query(default=0,ge=0),
+                                  subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        rows=await conn.fetch(
+            """SELECT programme_id::text,funder_name,programme_name,programme_type,description,source_url,countries,
+                      eligible_applicant_types,eligible_sectors,technology_keywords,funding_currency,funding_min,
+                      funding_max,deadline,programme_status,evidence_status,terms_notes,created_at,updated_at
+               FROM oriom7_funding_programmes WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR programme_status=$2)
+                 AND ($3::text IS NULL OR lower(funder_name) LIKE '%'||lower($3)||'%'
+                      OR lower(programme_name) LIKE '%'||lower($3)||'%'
+                      OR lower(description) LIKE '%'||lower($3)||'%')
+               ORDER BY deadline NULLS LAST,updated_at DESC LIMIT $4 OFFSET $5""",
+            org_id,programme_status,keyword,limit,offset)
+        total=await conn.fetchval("SELECT count(*) FROM oriom7_funding_programmes WHERE org_id=$1::uuid AND ($2::text IS NULL OR programme_status=$2)",org_id,programme_status)
+    return {"programmes":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
+
+
+@router.post("/organisations/{org_id}/funding-applicants",status_code=201)
+async def create_funding_applicant_profile(org_id: str,payload: FundingApplicantProfileRequest,request: Request,
+                                           subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        row=await conn.fetchrow(
+            """INSERT INTO oriom7_funding_applicant_profiles
+               (org_id,created_by,applicant_name,applicant_type,country_code,incorporation_status,
+                company_age_years,sectors,technology_keywords,project_summary,evidence_status)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+               RETURNING applicant_profile_id::text,applicant_name,applicant_type,country_code,
+                         incorporation_status,evidence_status,created_at""",
+            org_id,subject,payload.applicant_name,payload.applicant_type,
+            payload.country_code.upper() if payload.country_code else None,payload.incorporation_status,
+            payload.company_age_years,payload.sectors,payload.technology_keywords,payload.project_summary,
+            payload.evidence_status)
+    return {**dict(row),"warning":"Applicant details are self-reported. No legal entity, incorporation date or eligibility has been independently verified."}
+
+
+@router.get("/organisations/{org_id}/funding-applicants/{applicant_id}/matches")
+async def match_funding_programmes(org_id: str,applicant_id: str,request: Request,
+                                   minimum_score: int = Query(default=0,ge=0,le=100),
+                                   limit: int = Query(default=25,ge=1,le=100),
+                                   subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        applicant=await conn.fetchrow(
+            """SELECT applicant_profile_id::text,applicant_name,applicant_type,country_code,sectors,
+                      technology_keywords,incorporation_status,company_age_years
+               FROM oriom7_funding_applicant_profiles WHERE org_id=$1::uuid AND applicant_profile_id=$2::uuid""",
+            org_id,applicant_id)
+        if not applicant: raise HTTPException(404,detail={"code":"funding_applicant_not_found"})
+        programmes=await conn.fetch(
+            """SELECT programme_id::text,funder_name,programme_name,programme_type,countries,
+                      eligible_applicant_types,eligible_sectors,technology_keywords,deadline,
+                      programme_status,evidence_status,source_url
+               FROM oriom7_funding_programmes WHERE org_id=$1::uuid
+                 AND programme_status IN ('unverified','open_reported','confirmed_open','forecasted')""",org_id)
+    matches=[]
+    for programme in programmes:
+        result=_funding_eligibility_fit(dict(programme),dict(applicant))
+        if result["fit_score"]>=minimum_score:
+            matches.append({"programme":dict(programme),**result})
+    matches.sort(key=lambda x:x["fit_score"],reverse=True)
+    return {"applicant_id":applicant_id,"matches":matches[:limit],"total_candidates":len(matches),
+            "scoring_method":"applicant type 30; country 25; sector 20; shared technology keywords 5 each up to 25."}
+
+
+@router.post("/organisations/{org_id}/innovation-consortia",status_code=201)
+async def create_innovation_consortium(org_id: str,payload: InnovationConsortiumCreateRequest,request: Request,
+                                       subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            if payload.programme_id and not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_funding_programmes WHERE org_id=$1::uuid AND programme_id=$2::uuid)",org_id,payload.programme_id):
+                raise HTTPException(404,detail={"code":"funding_programme_not_found"})
+            if payload.challenge_id and not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_innovation_challenges WHERE org_id=$1::uuid AND challenge_id=$2::uuid)",org_id,payload.challenge_id):
+                raise HTTPException(404,detail={"code":"innovation_challenge_not_found"})
+            row=await conn.fetchrow(
+                """INSERT INTO oriom7_innovation_consortia
+                   (org_id,created_by,programme_id,challenge_id,consortium_name,objective,lead_organisation,consortium_status)
+                   VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5,$6,$7,$8)
+                   RETURNING consortium_id::text,programme_id::text,challenge_id::text,consortium_name,
+                             lead_organisation,consortium_status,created_at""",
+                org_id,subject,payload.programme_id,payload.challenge_id,payload.consortium_name,
+                payload.objective,payload.lead_organisation,payload.consortium_status)
+    return dict(row)
+
+
+@router.post("/organisations/{org_id}/innovation-consortia/{consortium_id}/members",status_code=201)
+async def add_innovation_consortium_member(org_id: str,consortium_id: str,payload: InnovationConsortiumMemberRequest,
+                                           request: Request,subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            if not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_innovation_consortia WHERE org_id=$1::uuid AND consortium_id=$2::uuid)",org_id,consortium_id):
+                raise HTTPException(404,detail={"code":"consortium_not_found"})
+            if payload.institution_profile_id and not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_institution_partnership_profiles WHERE org_id=$1::uuid AND institution_profile_id=$2::uuid)",org_id,payload.institution_profile_id):
+                raise HTTPException(404,detail={"code":"institution_profile_not_found"})
+            row=await conn.fetchrow(
+                """INSERT INTO oriom7_innovation_consortium_members
+                   (org_id,consortium_id,institution_profile_id,organisation_name,member_role,evidence_status)
+                   VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)
+                   RETURNING member_id::text,consortium_id::text,institution_profile_id::text,
+                             organisation_name,member_role,evidence_status,created_at""",
+                org_id,consortium_id,payload.institution_profile_id,payload.organisation_name,
+                payload.member_role,payload.evidence_status)
+    return dict(row)
+
+
+@router.get("/organisations/{org_id}/innovation-consortia")
+async def list_innovation_consortia(org_id: str,request: Request,
+                                    consortium_status: str | None = Query(default=None,pattern="^(forming|partner_identification|drafting|submitted|awarded|declined|closed)$"),
+                                    limit: int = Query(default=25,ge=1,le=100),offset: int = Query(default=0,ge=0),
+                                    subject: str = Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        rows=await conn.fetch(
+            """SELECT c.consortium_id::text,c.programme_id::text,c.challenge_id::text,c.consortium_name,
+                      c.objective,c.lead_organisation,c.consortium_status,c.created_at,c.updated_at,
+                      count(m.member_id)::int AS member_count
+               FROM oriom7_innovation_consortia c LEFT JOIN oriom7_innovation_consortium_members m
+                 ON m.org_id=c.org_id AND m.consortium_id=c.consortium_id
+               WHERE c.org_id=$1::uuid AND ($2::text IS NULL OR c.consortium_status=$2)
+               GROUP BY c.consortium_id ORDER BY c.updated_at DESC LIMIT $3 OFFSET $4""",
+            org_id,consortium_status,limit,offset)
+        total=await conn.fetchval("SELECT count(*) FROM oriom7_innovation_consortia WHERE org_id=$1::uuid AND ($2::text IS NULL OR consortium_status=$2)",org_id,consortium_status)
+    return {"consortia":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
