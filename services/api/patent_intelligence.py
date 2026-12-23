@@ -20,6 +20,24 @@ TIMEOUT = 25.0
 MAX_RESPONSE_BYTES = 5_000_000
 
 
+
+class PatentRelationshipCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subject_type: str = Field(pattern="^(patent|company|institution|technology)$")
+    subject_identifier: str = Field(min_length=1, max_length=240)
+    subject_label: str | None = Field(default=None, max_length=240)
+    relationship_type: str = Field(pattern="^(cites|cited_by|priority_of|continuation_of|assigned_to|owned_by_reported|developed_by|commercialised_by|related_technology|licensed_to)$")
+    object_type: str = Field(pattern="^(patent|company|institution|technology)$")
+    object_identifier: str = Field(min_length=1, max_length=240)
+    object_label: str | None = Field(default=None, max_length=240)
+    jurisdiction: str | None = Field(default=None, max_length=120)
+    source_provider: str = Field(default="user_supplied", pattern="^(user_supplied|uspto_odp|epo_ops|wipo|institution|company_registry|other)$")
+    source_url: str | None = Field(default=None, max_length=2000)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|independently_reviewed|rights_holder_confirmed)$")
+    notes: str | None = Field(default=None, max_length=4000)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class PatentSearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=3, max_length=500, description="USPTO ODP query syntax; see official API syntax documentation.")
@@ -152,6 +170,80 @@ def _classification_profile(data: Any) -> dict[str, list[dict[str, Any]]]:
     cpc = _unique_records(_walk_named_values(data, ("cpcclassification", "cpcclassifications", "cpc")))
     ipc = _unique_records(_walk_named_values(data, ("ipcclassification", "ipcclassifications", "internationalclassification")))
     return {"cpc": cpc, "ipc": ipc}
+
+
+
+@router.post("/organisations/{org_id}/relationship-edges", status_code=201)
+async def create_patent_relationship_edge(
+    org_id: str,
+    payload: PatentRelationshipCreateRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if payload.subject_type == payload.object_type and payload.subject_identifier == payload.object_identifier:
+        raise HTTPException(422, detail={"code": "self_relationship_not_allowed"})
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_patent_relationship_edges
+               (org_id,created_by,subject_type,subject_identifier,subject_label,relationship_type,
+                object_type,object_identifier,object_label,jurisdiction,source_provider,source_url,
+                evidence_status,notes,metadata)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb)
+               ON CONFLICT(org_id,subject_type,subject_identifier,relationship_type,object_type,object_identifier)
+               DO UPDATE SET subject_label=EXCLUDED.subject_label,object_label=EXCLUDED.object_label,
+                 jurisdiction=EXCLUDED.jurisdiction,source_provider=EXCLUDED.source_provider,
+                 source_url=EXCLUDED.source_url,evidence_status=EXCLUDED.evidence_status,
+                 notes=EXCLUDED.notes,metadata=EXCLUDED.metadata
+               RETURNING edge_id::text,subject_type,subject_identifier,relationship_type,
+                         object_type,object_identifier,source_provider,evidence_status,created_at""",
+            org_id, subject, payload.subject_type, payload.subject_identifier, payload.subject_label,
+            payload.relationship_type, payload.object_type, payload.object_identifier,
+            payload.object_label, payload.jurisdiction, payload.source_provider, payload.source_url,
+            payload.evidence_status, payload.notes, json.dumps(payload.metadata))
+    return {**dict(row), "warning": "Relationship is an evidence record, not a legal conclusion. Confirm citations, title, ownership and commercial rights against authoritative records."}
+
+
+@router.get("/organisations/{org_id}/relationship-graph")
+async def get_patent_relationship_graph(
+    org_id: str,
+    request: Request,
+    node_type: str | None = Query(default=None, pattern="^(patent|company|institution|technology)$"),
+    node_identifier: str | None = Query(default=None, min_length=1, max_length=240),
+    relationship_type: str | None = Query(default=None, pattern="^(cites|cited_by|priority_of|continuation_of|assigned_to|owned_by_reported|developed_by|commercialised_by|related_technology|licensed_to)$"),
+    evidence_status: str | None = Query(default=None, pattern="^(unverified|source_recorded|independently_reviewed|rights_holder_confirmed)$"),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT edge_id::text,subject_type,subject_identifier,subject_label,relationship_type,
+                      object_type,object_identifier,object_label,jurisdiction,source_provider,source_url,
+                      evidence_status,observed_at,notes,metadata,created_at
+               FROM oriom7_patent_relationship_edges
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR subject_type=$2 OR object_type=$2)
+                 AND ($3::text IS NULL OR (subject_identifier=$3 OR object_identifier=$3))
+                 AND ($4::text IS NULL OR relationship_type=$4)
+                 AND ($5::text IS NULL OR evidence_status=$5)
+               ORDER BY created_at DESC LIMIT $6 OFFSET $7""",
+            org_id, node_type, node_identifier, relationship_type, evidence_status, limit, offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_patent_relationship_edges
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR subject_type=$2 OR object_type=$2)
+                 AND ($3::text IS NULL OR subject_identifier=$3 OR object_identifier=$3)
+                 AND ($4::text IS NULL OR relationship_type=$4)
+                 AND ($5::text IS NULL OR evidence_status=$5)""",
+            org_id, node_type, node_identifier, relationship_type, evidence_status)
+    return {
+        "edges": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset,
+        "warning": "Graph coverage depends on recorded source evidence. Missing edges do not prove that no relationship exists; unverified edges must not be treated as confirmed ownership, citations or licensing rights.",
+    }
 
 
 @router.get("/providers")
