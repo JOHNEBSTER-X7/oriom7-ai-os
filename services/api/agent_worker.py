@@ -43,13 +43,15 @@ async def claim_job(pool):
 async def execute_job(pool,job,orchestrator,retrieval):
  async with pool.acquire() as conn:
   row=await conn.fetchrow("""SELECT s.*,r.objective AS run_objective,r.routing_profile,r.budget_cap_microusd,r.privacy_tier,
-    COALESCE(a.instructions,'') AS agent_instructions
+    COALESCE(a.instructions,'') AS agent_instructions,a.enabled AS agent_enabled,a.allowed_tools AS agent_allowed_tools
    FROM oriom7_agent_steps s JOIN oriom7_agent_runs r ON r.run_id=s.run_id
    LEFT JOIN oriom7_agents a ON a.agent_id=s.agent_id
    WHERE s.step_id=$1 AND r.status<>'cancelled'""",job["step_id"])
   if not row:
    await conn.execute("UPDATE oriom7_agent_jobs SET status='cancelled',updated_at=NOW() WHERE job_id=$1",job["job_id"])
    return
+  if row["agent_id"] and (not row["agent_enabled"] or row["required_tool"] not in (json.loads(row["agent_allowed_tools"]) if isinstance(row["agent_allowed_tools"],str) else row["agent_allowed_tools"])):
+   raise RuntimeError("agent_profile_disabled_or_tool_not_allowed")
   prior=await conn.fetch("""SELECT result FROM oriom7_agent_steps WHERE run_id=$1 AND sequence_no<$2
     AND status='completed' ORDER BY sequence_no""",job["run_id"],row["sequence_no"])
   budget=row["budget_cap_microusd"]/1_000_000 if row["budget_cap_microusd"] is not None else None
