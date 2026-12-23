@@ -28,6 +28,13 @@ class TechnologyDiscoveryRequest(BaseModel):
     limit_per_source: int = Field(default=10, ge=1, le=50)
 
 
+class UkriResearchDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=2, max_length=200)
+    resource: str = Field(default="awards", pattern="^(awards|outcomes|organisations|persons)$")
+    limit: int = Field(default=20, ge=1, le=100)
+
+
 class CompanyRegistryDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     company_query: str = Field(min_length=2, max_length=100)
@@ -238,6 +245,47 @@ async def discover_commercialisation_and_funding(
         "eligibility, award terms and IP rights with the funding agency and rights holders."
     )
     return result
+
+
+async def _ukri_gtr_search(query: str, resource: str, limit: int):
+    # UKRI Gateway to Research API v3 is public and does not require credentials.
+    url = f"https://gtr.ukri.org/api/v3/{resource}"
+    params = {"query": query, "page": 1, "size": min(limit, 100)}
+    try:
+        async with httpx.AsyncClient(
+            timeout=HTTP_TIMEOUT, follow_redirects=False,
+            headers={"User-Agent": "ORIOM7-TechnologyIntelligence/1.0", "Accept": "application/json"},
+        ) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            if len(response.content) > MAX_RESPONSE_BYTES:
+                raise HTTPException(502, detail={"code": "ukri_gtr_response_too_large"})
+            data = response.json()
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, detail={"code": "ukri_gtr_unavailable",
+                                         "failure_type": type(exc).__name__}) from exc
+    if not isinstance(data, (dict, list)):
+        raise HTTPException(502, detail={"code": "ukri_gtr_unexpected_response"})
+    # Preserve source fields, but standardise list extraction across v3 resource envelopes.
+    rows = []
+    if isinstance(data, list):
+        rows = data
+    else:
+        for key in ("items", "results", "awards", "outcomes", "organisations", "persons", "data"):
+            value = data.get(key)
+            if isinstance(value, list):
+                rows = value
+                break
+        if not rows and any(k in data for k in ("id", "identifier", "title", "name")):
+            rows = [data]
+    return [row for row in rows if isinstance(row, dict)][:limit], str(response.url), {
+        "provider": "ukri_gtr_v3",
+        "resource": resource,
+        "records_returned": len(rows),
+        "response_keys": list(data.keys())[:30] if isinstance(data, dict) else [],
+    }
 
 
 async def _companies_house_search(query: str, limit: int):
@@ -492,6 +540,49 @@ async def discover_company_registry_records(
         }
 
 
+@router.post("/organisations/{org_id}/ukri-research-discovery", status_code=200)
+async def discover_ukri_research(
+    org_id: str,
+    payload: UkriResearchDiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Search UKRI-funded research awards, outcomes, organisations or people."""
+    pool = await _member(request, org_id, subject, True)
+    try:
+        rows, source_url, metadata = await _ukri_gtr_search(
+            payload.query, payload.resource, payload.limit
+        )
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,'ukri_gtr_v3','research_innovation_search',$3::jsonb,$4::jsonb,$5,$6)""",
+                org_id, subject, json.dumps({"query": payload.query, "resource": payload.resource,
+                                             "limit": payload.limit}),
+                json.dumps(metadata), len(rows), source_url,
+            )
+        return {
+            "query": payload.query,
+            "resource": payload.resource,
+            "records": rows,
+            "count": len(rows),
+            "source_url": source_url,
+            "warning": (
+                "UKRI Gateway to Research records describe publicly funded research and reported outcomes. "
+                "They do not by themselves establish current commercialisation status, spinout ownership, "
+                "licensing availability, IP chain of title, or that a listed person or organisation is seeking "
+                "investment or a corporate partner."
+            ),
+        }
+    except HTTPException as exc:
+        return {
+            "query": payload.query, "resource": payload.resource, "records": [], "count": 0,
+            "limitations": [{"provider": "ukri_gtr_v3",
+                             "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"}],
+        }
+
+
 @router.get("/providers")
 async def technology_providers():
     return {
@@ -500,6 +591,7 @@ async def technology_providers():
             {"id": "crossref", "status": "live_adapter", "coverage": "DOI metadata, publication and publisher records"},
             {"id": "uspto_odp", "status": "live_adapter", "coverage": "US patent application discovery; requires USPTO_ODP_API_KEY"},
             {"id": "epo_ops", "status": "catalogued_adapter_pending", "coverage": "International patent family and legal-event data"},
+            {"id": "ukri_gtr_v3", "status": "live_adapter", "coverage": "UKRI-funded research awards, outcomes, organisations and people; public API, no key required"},
             {"id": "companies_house", "status": "live_adapter_requires_key", "coverage": "UK company register advanced search; requires COMPANIES_HOUSE_API_KEY"},
             {"id": "cordis_eurio", "status": "adapter_operational_status_unverified", "coverage": "EU-funded project and consortium participant discovery via public EURIO SPARQL endpoint"},
             {"id": "nih_reporter", "status": "live_adapter", "coverage": "US NIH and participating federal research awards; historical funded-project records"},
