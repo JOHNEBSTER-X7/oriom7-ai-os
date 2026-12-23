@@ -42,7 +42,7 @@ async def api_platform_middleware(request:Request,call_next):
         digest=_oauth_digest(token)
         if not digest: return Response('{"detail":{"code":"oauth_auth_not_configured"}}',status_code=503,media_type="application/json")
         async with pool.acquire() as c:
-            row=await c.fetchrow("""SELECT t.token_id::text,t.scopes,c.org_id::text,c.created_by,o.plan_id
+            row=await c.fetchrow("""SELECT t.token_id::text,t.scopes,c.org_id::text,COALESCE(t.subject_id,c.created_by) AS created_by,o.plan_id
                 FROM oriom7_oauth_access_tokens t JOIN oriom7_oauth_clients c USING(client_id)
                 JOIN oriom7_organisations o USING(org_id)
                 WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at>NOW() AND c.status='active'""",digest)
