@@ -13,7 +13,7 @@ router=APIRouter(prefix="/v1/connectors",tags=["enterprise-connectors"])
 PROVIDERS={
  "google_workspace":{"authorize":"https://accounts.google.com/o/oauth2/v2/auth","token":"https://oauth2.googleapis.com/token","scopes":["openid","email","profile","https://www.googleapis.com/auth/drive.readonly"],"client_env":"ORIOM7_GOOGLE_OAUTH_CLIENT_ID","secret_env":"ORIOM7_GOOGLE_OAUTH_CLIENT_SECRET","extra":{"access_type":"offline","prompt":"consent"}},
  "microsoft_365":{"authorize":"https://login.microsoftonline.com/common/oauth2/v2.0/authorize","token":"https://login.microsoftonline.com/common/oauth2/v2.0/token","scopes":["openid","profile","email","offline_access","User.Read","Files.Read.All","Sites.Read.All"],"client_env":"ORIOM7_MICROSOFT_OAUTH_CLIENT_ID","secret_env":"ORIOM7_MICROSOFT_OAUTH_CLIENT_SECRET","extra":{}},
- "slack":{"authorize":"https://slack.com/oauth/v2/authorize","token":"https://slack.com/api/oauth.v2.access","scopes":["users:read","channels:read","groups:read","team:read","search:read"],"client_env":"ORIOM7_SLACK_OAUTH_CLIENT_ID","secret_env":"ORIOM7_SLACK_OAUTH_CLIENT_SECRET","extra":{}},
+ "slack":{"authorize":"https://slack.com/oauth/v2/authorize","token":"https://slack.com/api/oauth.v2.access","scopes":["users:read","channels:read","groups:read","team:read","search:read"],"client_env":"ORIOM7_SLACK_OAUTH_CLIENT_ID","secret_env":"ORIOM7_SLACK_OAUTH_CLIENT_SECRET","extra":{"user_scope":"search:read,users:read"}},
  "notion":{"authorize":"https://api.notion.com/v1/oauth/authorize","token":"https://api.notion.com/v1/oauth/token","scopes":[],"client_env":"ORIOM7_NOTION_OAUTH_CLIENT_ID","secret_env":"ORIOM7_NOTION_OAUTH_CLIENT_SECRET","extra":{}}
 }
 def _pool(req):
@@ -90,12 +90,13 @@ async def callback(provider:str,request:Request,code:str|None=None,state:str|Non
   if response.status_code>=400: raise HTTPException(502,detail={"code":"provider_token_exchange_failed","provider":provider})
   token=response.json()
  if provider=="slack" and not token.get("ok"): raise HTTPException(502,detail={"code":"slack_oauth_failed"})
- access=token.get("access_token"); refresh=token.get("refresh_token")
+ access=token.get("authed_user",{}).get("access_token") if provider=="slack" else token.get("access_token")
+ refresh=token.get("authed_user",{}).get("refresh_token") if provider=="slack" else token.get("refresh_token")
  if not access: raise HTTPException(502,detail={"code":"provider_access_token_missing"})
  owner=token.get("owner") or {}
  account=(token.get("team") or {}).get("id") or token.get("workspace_id") or owner.get("user",{}).get("id") or token.get("workspace_name") or "default"
  label=(token.get("team") or {}).get("name") or token.get("workspace_name") or owner.get("workspace",{}).get("name") or provider
- expires=datetime.now(timezone.utc)+timedelta(seconds=int(token.get("expires_in",3600)))
+ expires=datetime.now(timezone.utc)+timedelta(seconds=int(token.get("authed_user",{}).get("expires_in",token.get("expires_in",3600))))
  async with pool.acquire() as c:
   await c.execute("""INSERT INTO oriom7_external_connections(org_id,provider,provider_account_id,account_label,access_token_ciphertext,refresh_token_ciphertext,token_expires_at,granted_scopes,connected_by)
    VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)
