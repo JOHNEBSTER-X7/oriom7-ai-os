@@ -65,6 +65,7 @@ class ConsentRequest(BaseModel):
     code_challenge:str=Field(min_length=43,max_length=128)
     code_challenge_method:str
     approved:bool
+    request_token:str=Field(min_length=32,max_length=128)
 
 async def _client_auth(conn,client_id,client_secret):
     row=await conn.fetchrow("""SELECT client_id,org_id::text,created_by,client_secret_hash,allowed_scopes,status,grant_types
@@ -144,10 +145,16 @@ async def authorization_request(client_id:str,redirect_uri:str,response_type:str
         grants=client["grant_types"] if isinstance(client["grant_types"],list) else json.loads(client["grant_types"])
         if redirect_uri not in redirects: raise HTTPException(400,detail={"error":"invalid_redirect_uri"})
         if "authorization_code" not in grants or not requested or not requested<=set(allowed): raise HTTPException(400,detail={"error":"invalid_scope_or_grant"})
-    # The signed-in user must explicitly approve the requested scopes in the consent POST.
+        request_token=secrets.token_urlsafe(36)
+        await c.execute("""INSERT INTO oriom7_oauth_consent_requests
+          (request_hash,client_id,subject_id,redirect_uri,scopes,state,code_challenge,code_challenge_method,expires_at)
+          VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,'S256',$8)""",
+          _hash(request_token),client_id,subject,redirect_uri,json.dumps(sorted(requested)),state,code_challenge,
+          datetime.now(timezone.utc)+timedelta(seconds=CODE_TTL_SECONDS))
     return {"consent_required":True,"application":client["name"],"client_id":client_id,"redirect_uri":redirect_uri,
       "response_type":"code","scope":" ".join(sorted(requested)),"state":state,
-      "code_challenge":code_challenge,"code_challenge_method":"S256","message":"Review the application and approve or deny access."}
+      "code_challenge":code_challenge,"code_challenge_method":"S256","request_token":request_token,
+      "message":"Review the application and approve or deny access."}
 
 @router.post("/authorize/consent")
 async def authorization_consent(payload:ConsentRequest,request:Request,subject:str=Depends(authenticated_subject)):
@@ -155,24 +162,35 @@ async def authorization_consent(payload:ConsentRequest,request:Request,subject:s
         raise HTTPException(400,detail={"error":"invalid_request"})
     requested=set(payload.scope.split())
     async with _pool(request).acquire() as c:
-        client=await c.fetchrow("SELECT name,org_id::text,redirect_uris,allowed_scopes,grant_types,status FROM oriom7_oauth_clients WHERE client_id=$1",payload.client_id)
-        if not client or client["status"]!="active": raise HTTPException(400,detail={"error":"invalid_client"})
-        redirects=client["redirect_uris"] if isinstance(client["redirect_uris"],list) else json.loads(client["redirect_uris"])
-        allowed=client["allowed_scopes"] if isinstance(client["allowed_scopes"],list) else json.loads(client["allowed_scopes"])
-        grants=client["grant_types"] if isinstance(client["grant_types"],list) else json.loads(client["grant_types"])
-        if payload.redirect_uri not in redirects: raise HTTPException(400,detail={"error":"invalid_redirect_uri"})
-        if "authorization_code" not in grants or not requested or not requested<=set(allowed): raise HTTPException(400,detail={"error":"invalid_scope"})
-        if not payload.approved:
-            await _audit(c,client["org_id"],subject,"oauth.consent.denied","oauth_client",payload.client_id,{"scopes":sorted(requested)})
-            return {"approved":False,"redirect_to":_redirect(payload.redirect_uri,error="access_denied",state=payload.state)}
-        await c.execute("""INSERT INTO oriom7_oauth_user_consents(client_id,subject_id,scopes,revoked_at)
-          VALUES($1,$2,$3::jsonb,NULL) ON CONFLICT(client_id,subject_id) DO UPDATE SET scopes=EXCLUDED.scopes,granted_at=NOW(),revoked_at=NULL""",
-          payload.client_id,subject,json.dumps(sorted(requested)))
-        code=secrets.token_urlsafe(40); expires=datetime.now(timezone.utc)+timedelta(seconds=CODE_TTL_SECONDS)
-        await c.execute("""INSERT INTO oriom7_oauth_authorization_codes(code_hash,client_id,subject_id,redirect_uri,scopes,code_challenge,code_challenge_method,expires_at)
-          VALUES($1,$2,$3,$4,$5::jsonb,$6,'S256',$7)""",
-          _hash(code),payload.client_id,subject,payload.redirect_uri,json.dumps(sorted(requested)),payload.code_challenge,expires)
-        await _audit(c,client["org_id"],subject,"oauth.consent.granted","oauth_client",payload.client_id,{"scopes":sorted(requested)})
+        async with c.transaction():
+            bound=await c.fetchrow("""UPDATE oriom7_oauth_consent_requests SET consumed_at=NOW()
+              WHERE request_hash=$1 AND subject_id=$2 AND consumed_at IS NULL AND expires_at>NOW()
+              RETURNING client_id,redirect_uri,scopes,state,code_challenge,code_challenge_method""",
+              _hash(payload.request_token),subject)
+            if not bound: raise HTTPException(400,detail={"error":"invalid_or_expired_consent_request"})
+            bound_scopes=set(bound["scopes"] if isinstance(bound["scopes"],list) else json.loads(bound["scopes"]))
+            if (bound["client_id"]!=payload.client_id or bound["redirect_uri"]!=payload.redirect_uri or
+                bound["state"]!=payload.state or bound["code_challenge"]!=payload.code_challenge or
+                bound["code_challenge_method"]!=payload.code_challenge_method or bound_scopes!=requested):
+                raise HTTPException(400,detail={"error":"consent_request_mismatch"})
+            client=await c.fetchrow("SELECT name,org_id::text,redirect_uris,allowed_scopes,grant_types,status FROM oriom7_oauth_clients WHERE client_id=$1",payload.client_id)
+            if not client or client["status"]!="active": raise HTTPException(400,detail={"error":"invalid_client"})
+            redirects=client["redirect_uris"] if isinstance(client["redirect_uris"],list) else json.loads(client["redirect_uris"])
+            allowed=client["allowed_scopes"] if isinstance(client["allowed_scopes"],list) else json.loads(client["allowed_scopes"])
+            grants=client["grant_types"] if isinstance(client["grant_types"],list) else json.loads(client["grant_types"])
+            if payload.redirect_uri not in redirects: raise HTTPException(400,detail={"error":"invalid_redirect_uri"})
+            if "authorization_code" not in grants or not requested or not requested<=set(allowed): raise HTTPException(400,detail={"error":"invalid_scope"})
+            if not payload.approved:
+                await _audit(c,client["org_id"],subject,"oauth.consent.denied","oauth_client",payload.client_id,{"scopes":sorted(requested)})
+                return {"approved":False,"redirect_to":_redirect(payload.redirect_uri,error="access_denied",state=payload.state)}
+            await c.execute("""INSERT INTO oriom7_oauth_user_consents(client_id,subject_id,scopes,revoked_at)
+              VALUES($1,$2,$3::jsonb,NULL) ON CONFLICT(client_id,subject_id) DO UPDATE SET scopes=EXCLUDED.scopes,granted_at=NOW(),revoked_at=NULL""",
+              payload.client_id,subject,json.dumps(sorted(requested)))
+            code=secrets.token_urlsafe(40); expires=datetime.now(timezone.utc)+timedelta(seconds=CODE_TTL_SECONDS)
+            await c.execute("""INSERT INTO oriom7_oauth_authorization_codes(code_hash,client_id,subject_id,redirect_uri,scopes,code_challenge,code_challenge_method,expires_at)
+              VALUES($1,$2,$3,$4,$5::jsonb,$6,'S256',$7)""",
+              _hash(code),payload.client_id,subject,payload.redirect_uri,json.dumps(sorted(requested)),payload.code_challenge,expires)
+            await _audit(c,client["org_id"],subject,"oauth.consent.granted","oauth_client",payload.client_id,{"scopes":sorted(requested)})
     return {"approved":True,"redirect_to":_redirect(payload.redirect_uri,code=code,state=payload.state)}
 
 @router.post("/token")
