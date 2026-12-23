@@ -274,6 +274,18 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
 
 
 
+
+class InstitutionInnovationEcosystemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    institution_name: str = Field(min_length=2, max_length=200)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    include_research_funding: bool = True
+    include_research_outcomes: bool = True
+    include_eu_projects: bool = True
+    include_company_candidates: bool = False
+    limit: int = Field(default=20, ge=1, le=50)
+
+
 class InstitutionVenturePortfolioRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     institution_name: str = Field(min_length=2, max_length=200)
@@ -4438,6 +4450,106 @@ async def discover_institution_venture_portfolio(
             "Verify incorporation, current status and persons with significant control using official registry records.",
             "Confirm IP ownership, assignments, licence rights and any institutional equity from authoritative documents.",
             "Confirm current operating status and any fundraising or partnership mandate directly with the company.",
+        ],
+    }
+    return result
+
+@router.post("/organisations/{org_id}/institution-innovation-ecosystem-discovery", status_code=200)
+async def discover_institution_innovation_ecosystem(
+    org_id: str,
+    payload: InstitutionInnovationEcosystemRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Aggregate institution-associated public research and company candidates with explicit evidence limits."""
+    pool = await _member(request, org_id, subject, True)
+    result: dict[str, Any] = {
+        "institution_name": payload.institution_name,
+        "research_funding_records": [],
+        "research_outcomes": [],
+        "eu_research_projects": [],
+        "company_candidates": [],
+        "limitations": [],
+    }
+
+    async def collect(flag: bool, key: str, provider: str, resource: str, query_type: str):
+        if not flag:
+            return
+        try:
+            if provider == "companies_house":
+                rows, source_url, metadata = await _companies_house_search(payload.institution_name, payload.limit)
+            elif provider == "cordis_eurio":
+                rows, source_url, metadata = await _cordis_consortia(
+                    payload.institution_name, payload.country_code, payload.limit
+                )
+            else:
+                rows, source_url, metadata = await _ukri_gtr_search(
+                    payload.institution_name, resource, payload.limit
+                )
+            result[key] = rows
+            async with pool.acquire() as conn:
+                await conn.execute(
+                    """INSERT INTO oriom7_public_data_queries
+                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                       VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6::jsonb,$7,$8)""",
+                    org_id, subject, provider, query_type,
+                    json.dumps({"institution_name": payload.institution_name,
+                                "country_code": payload.country_code, "limit": payload.limit}),
+                    json.dumps(metadata, default=str), len(rows), source_url,
+                )
+        except HTTPException as exc:
+            result["limitations"].append({
+                "provider": provider,
+                "resource": resource,
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error",
+            })
+
+    await collect(payload.include_research_funding, "research_funding_records",
+                  "ukri_gtr_v3", "funds", "institution_research_funding_search")
+    await collect(payload.include_research_outcomes, "research_outcomes",
+                  "ukri_gtr_v3", "outcomes", "institution_research_outcome_search")
+    await collect(payload.include_eu_projects, "eu_research_projects",
+                  "cordis_eurio", "projects", "institution_eu_project_search")
+    await collect(payload.include_company_candidates, "company_candidates",
+                  "companies_house", "companies", "institution_company_name_candidate_search")
+
+    async with pool.acquire() as conn:
+        tto_rows = await conn.fetch(
+            """SELECT tto_id::text,institution_name,institution_type,country_code,website_url,tto_url,
+                      contact_url,evidence_status,technology_focus
+               FROM oriom7_technology_transfer_offices
+               WHERE org_id=$1::uuid
+                 AND lower(institution_name)=lower($2)
+                 AND ($3::text IS NULL OR country_code=upper($3))
+               ORDER BY institution_name""",
+            org_id, payload.institution_name, payload.country_code,
+        )
+    result["tenant_tto_directory_records"] = [dict(row) for row in tto_rows]
+    result["counts"] = {
+        key: len(result[key]) for key in (
+            "research_funding_records", "research_outcomes", "eu_research_projects",
+            "company_candidates", "tenant_tto_directory_records"
+        )
+    }
+    result["evidence_interpretation"] = {
+        "status": "public_record_discovery_candidates",
+        "warning": (
+            "Research awards, project participation, company-name matches and tenant directory entries do not prove "
+            "university investment, spinout status, accelerator membership, ownership, endorsement, IP rights, "
+            "licensing authority, or current willingness to transact."
+        ),
+        "not_discovered_as_verified_facts": [
+            "university-affiliated venture capital funds",
+            "institutional investment mandates and portfolio holdings",
+            "accelerator or incubator membership",
+            "venture studio participation",
+            "spinout equity ownership",
+        ],
+        "verification_required": [
+            "Confirm institutional relationships directly with the university and relevant company or programme.",
+            "Verify current fund, accelerator and investment programme details from official institutional sources.",
+            "Verify company status, investment, equity and governance from authoritative records.",
+            "Verify IP chain of title and licensing authority before any transaction.",
         ],
     }
     return result
