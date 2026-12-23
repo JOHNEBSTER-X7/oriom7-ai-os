@@ -1124,9 +1124,10 @@ async def create_tto_licensing_listing(
         row = await conn.fetchrow(
             """INSERT INTO oriom7_technology_transfer_listings
                (org_id,tto_id,created_by,title,summary,technology_keywords,sector,jurisdiction,
-                patent_identifiers,licensing_model,availability_status,source_url,evidence_notes)
-               VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-               RETURNING listing_id::text,title,licensing_model,availability_status,created_at""",
+                patent_identifiers,licensing_model,availability_status,source_url,evidence_notes,
+                field_of_use,target_territories,indicative_terms,institution_contact_url)
+               VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+               RETURNING listing_id::text,title,licensing_model,availability_status,publication_status,created_at""",
             org_id, tto_id, subject, payload.title, payload.summary, payload.technology_keywords,
             payload.sector, payload.jurisdiction, payload.patent_identifiers,
             payload.licensing_model, payload.availability_status, payload.source_url, payload.evidence_notes,
