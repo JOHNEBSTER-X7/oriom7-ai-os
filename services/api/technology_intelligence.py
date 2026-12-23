@@ -1952,3 +1952,123 @@ async def update_strategic_partnership_status(org_id: str, partnership_id: str,
     if not row:
         raise HTTPException(404, detail={"code": "strategic_partnership_not_found"})
     return dict(row)
+
+
+class InstitutionPartnershipProfileRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    institution_name: str = Field(min_length=2, max_length=240)
+    institution_type: str = Field(pattern="^(university|research_institute|hospital|government_lab|industry_consortium|other)$")
+    jurisdiction: str | None = Field(default=None, max_length=120)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    website_url: str | None = Field(default=None, max_length=2000)
+    partnership_contact_url: str | None = Field(default=None, max_length=2000)
+    technology_capabilities: list[str] = Field(default_factory=list, max_length=50)
+    sectors: list[str] = Field(default_factory=list, max_length=30)
+    collaboration_models: list[str] = Field(default_factory=list, max_length=20)
+    facilities_and_assets: list[str] = Field(default_factory=list, max_length=40)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|institution_confirmed|independently_reviewed)$")
+    profile_status: str = Field(default="candidate", pattern="^(candidate|screened|qualified|inactive|withdrawn)$")
+    evidence_notes: str | None = Field(default=None, max_length=5000)
+
+
+def _institution_challenge_fit(challenge: dict[str, Any], institution: dict[str, Any]) -> dict[str, Any]:
+    required = {str(x).strip().lower() for x in challenge.get("technology_keywords", []) if str(x).strip()}
+    capabilities = {str(x).strip().lower() for x in institution.get("technology_capabilities", []) if str(x).strip()}
+    shared = sorted(required & capabilities)
+    keyword_points = min(60, 15 * len(shared))
+    sectors = {str(x).lower() for x in institution.get("sectors", [])}
+    sector_match = bool(challenge.get("sector") and challenge["sector"].lower() in sectors)
+    models = {str(x).lower() for x in institution.get("collaboration_models", [])}
+    model_overlap = sorted(models & {str(x).lower() for x in challenge.get("collaboration_models", [])})
+    model_points = 10 if model_overlap else 0
+    geography = challenge.get("target_geographies") or []
+    jurisdiction = (institution.get("jurisdiction") or "").lower()
+    country = (institution.get("country_code") or "").lower()
+    geo_match = any(str(x).lower() in jurisdiction or str(x).lower() == country for x in geography)
+    geo_points = 10 if geo_match else 0
+    score = min(100, keyword_points + (20 if sector_match else 0) + model_points + geo_points)
+    return {"fit_score": score, "matched_capabilities": shared, "matched_collaboration_models": model_overlap,
+            "reasons": [{"factor":"technology_capabilities","points":keyword_points},
+                        {"factor":"sector","points":20 if sector_match else 0},
+                        {"factor":"collaboration_model","points":model_points},
+                        {"factor":"geography","points":geo_points}]}
+
+
+@router.post("/organisations/{org_id}/institution-partners", status_code=201)
+async def create_institution_partner_profile(org_id: str, payload: InstitutionPartnershipProfileRequest,
+                                             request: Request, subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, True)
+    for url in (payload.website_url, payload.partnership_contact_url):
+        if url and not url.startswith(("https://", "http://")):
+            raise HTTPException(422, detail={"code":"source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_institution_partnership_profiles
+               (org_id,created_by,institution_name,institution_type,jurisdiction,country_code,website_url,
+                partnership_contact_url,technology_capabilities,sectors,collaboration_models,facilities_and_assets,
+                evidence_status,profile_status,evidence_notes)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+               RETURNING institution_profile_id::text,institution_name,institution_type,country_code,
+                         evidence_status,profile_status,created_at""",
+            org_id,subject,payload.institution_name,payload.institution_type,payload.jurisdiction,
+            payload.country_code.upper() if payload.country_code else None,payload.website_url,
+            payload.partnership_contact_url,payload.technology_capabilities,payload.sectors,
+            payload.collaboration_models,payload.facilities_and_assets,payload.evidence_status,
+            payload.profile_status,payload.evidence_notes)
+    return {**dict(row),"warning":"Profile information is tenant-submitted. Institution identity, facilities, contact authority and partnership willingness require independent confirmation."}
+
+
+@router.get("/organisations/{org_id}/institution-partners")
+async def list_institution_partner_profiles(org_id: str, request: Request,
+                                            profile_status: str | None = Query(default=None,pattern="^(candidate|screened|qualified|inactive|withdrawn)$"),
+                                            country_code: str | None = Query(default=None,pattern="^[A-Za-z]{2}$"),
+                                            keyword: str | None = Query(default=None,min_length=2,max_length=80),
+                                            limit: int = Query(default=25,ge=1,le=100),offset: int = Query(default=0,ge=0),
+                                            subject: str = Depends(authenticated_subject)):
+    pool = await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT institution_profile_id::text,institution_name,institution_type,jurisdiction,country_code,
+                      website_url,technology_capabilities,sectors,collaboration_models,facilities_and_assets,
+                      evidence_status,profile_status,created_at,updated_at
+               FROM oriom7_institution_partnership_profiles WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR profile_status=$2)
+                 AND ($3::text IS NULL OR country_code=upper($3))
+                 AND ($4::text IS NULL OR lower(institution_name) LIKE '%'||lower($4)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_capabilities) x WHERE lower(x) LIKE '%'||lower($4)||'%'))
+               ORDER BY updated_at DESC LIMIT $5 OFFSET $6""",
+            org_id,profile_status,country_code,keyword,limit,offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_institution_partnership_profiles WHERE org_id=$1::uuid
+               AND ($2::text IS NULL OR profile_status=$2) AND ($3::text IS NULL OR country_code=upper($3))""",
+            org_id,profile_status,country_code)
+    return {"institutions":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
+
+
+@router.get("/organisations/{org_id}/institution-partners/matches/{challenge_id}")
+async def match_institutions_to_challenge(org_id: str,challenge_id: str,request: Request,
+                                          minimum_score: int = Query(default=0,ge=0,le=100),
+                                          limit: int = Query(default=25,ge=1,le=100),
+                                          subject: str = Depends(authenticated_subject)):
+    pool = await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        challenge = await conn.fetchrow(
+            """SELECT challenge_id::text,sector,technology_keywords,target_geographies,collaboration_models
+               FROM oriom7_innovation_challenges WHERE org_id=$1::uuid AND challenge_id=$2::uuid""",
+            org_id,challenge_id)
+        if not challenge:
+            raise HTTPException(404,detail={"code":"innovation_challenge_not_found"})
+        institutions = await conn.fetch(
+            """SELECT institution_profile_id::text,institution_name,institution_type,jurisdiction,country_code,
+                      technology_capabilities,sectors,collaboration_models,evidence_status,profile_status
+               FROM oriom7_institution_partnership_profiles WHERE org_id=$1::uuid
+                 AND profile_status IN ('candidate','screened','qualified')""",org_id)
+    matches=[]
+    for institution in institutions:
+        result=_institution_challenge_fit(dict(challenge),dict(institution))
+        if result["fit_score"]>=minimum_score:
+            matches.append({"institution":dict(institution),**result,
+                            "warning":"Candidate fit only; this does not verify identity, capability, rights, availability or willingness to collaborate."})
+    matches.sort(key=lambda x:x["fit_score"],reverse=True)
+    return {"challenge_id":challenge_id,"matches":matches[:limit],"total_candidates":len(matches),
+            "scoring_method":"15 points per shared capability up to 60; exact sector 20; collaboration model 10; geography 10."}
