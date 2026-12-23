@@ -125,6 +125,37 @@ async def recover_expired_leases(pool):
     FROM oriom7_agent_jobs j WHERE j.step_id=s.step_id AND j.last_error='worker_lease_expired'
       AND s.status='running' AND j.status IN ('pending','dead')""")
 
+async def dispatch_due_schedules(pool):
+ async with pool.acquire() as conn:
+  async with conn.transaction():
+   schedules=await conn.fetch("""SELECT * FROM oriom7_agent_schedules
+    WHERE enabled=TRUE AND next_run_at<=NOW()
+    ORDER BY next_run_at FOR UPDATE SKIP LOCKED LIMIT 10""")
+   dispatched=[]
+   for schedule in schedules:
+    raw=schedule["steps"]
+    steps=json.loads(raw) if isinstance(raw,str) else raw
+    run_id=uuid.uuid4()
+    requires=any(bool(step.get("requires_approval",True)) for step in steps)
+    await conn.execute("""INSERT INTO oriom7_agent_runs(run_id,org_id,created_by,objective,status,routing_profile,budget_cap_microusd,privacy_tier)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8)""",run_id,schedule["org_id"],schedule["created_by"],
+     schedule["objective"],"awaiting_approval" if requires else "queued",schedule["routing_profile"],
+     schedule["budget_cap_microusd"],schedule["privacy_tier"])
+    for index,step in enumerate(steps,1):
+     step_id=uuid.uuid4()
+     state="pending_approval" if step.get("requires_approval",True) else "ready"
+     await conn.execute("""INSERT INTO oriom7_agent_steps(step_id,run_id,sequence_no,agent_id,agent_role,objective,required_tool,requires_approval,status)
+      VALUES($1,$2,$3,$4::uuid,$5,$6,$7,$8,$9)""",step_id,run_id,index,step.get("agent_id"),
+      step.get("agent_role","researcher"),step["objective"],step.get("required_tool","assistant.generate"),
+      bool(step.get("requires_approval",True)),state)
+     if state=="ready":
+      await conn.execute("INSERT INTO oriom7_agent_jobs(run_id,step_id) VALUES($1,$2)",run_id,step_id)
+    await conn.execute("UPDATE oriom7_agent_schedules SET last_run_id=$2,next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),updated_at=NOW() WHERE schedule_id=$1",schedule["schedule_id"],run_id)
+    await conn.execute("""INSERT INTO oriom7_agent_audit_events(run_id,actor_subject,event_type,detail)
+     VALUES($1,$2,'run_created',$3::jsonb)""",run_id,"system:"+WORKER_ID,json.dumps({"schedule_id":str(schedule["schedule_id"]),"scheduled":True,"steps":len(steps)}))
+    dispatched.append(str(run_id))
+   return dispatched
+
 async def run_worker():
  dsn=os.getenv("DATABASE_URL")
  if not dsn: raise RuntimeError("DATABASE_URL is required for the agent worker.")
@@ -136,6 +167,7 @@ async def run_worker():
  try:
   while True:
    await recover_expired_leases(pool)
+   await dispatch_due_schedules(pool)
    job=await claim_job(pool)
    if not job:
     await asyncio.sleep(POLL_SECONDS);continue
