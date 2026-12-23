@@ -45,7 +45,7 @@ class ResearcherInventorComparisonRequest(BaseModel):
     application_number: str = Field(min_length=1, max_length=40)
     researcher_name: str = Field(min_length=2, max_length=240)
     openalex_author_id: str | None = Field(default=None, max_length=160)
-    orcid: str | None = Field(default=None, pattern=r"^(\\d{4}-){3}\\d{3}[\\dX]$", max_length=19)
+    orcid: str | None = Field(default=None, pattern=r"^(\d{4}-){3}\d{3}[\dX]$", max_length=19)
 
 
 class PatentSearchRequest(BaseModel):
