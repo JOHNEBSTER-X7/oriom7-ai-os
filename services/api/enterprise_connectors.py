@@ -1,6 +1,6 @@
 """OAuth 2.0 connections to supported SaaS providers with encrypted token storage."""
 from __future__ import annotations
-import base64, hashlib, json, os, secrets
+import asyncio, base64, hashlib, json, os, secrets
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, quote
 import httpx
@@ -294,8 +294,6 @@ async def search_sharepoint_documents(org_id:str,connection_id:str,request:Reque
     return {"provider":provider,"site_id":site_id,"query":q,"count":len(items),
             "documents":items,"read_only":True}
 
-import asyncio
-
 @router.get("/organisations/{org_id}/search")
 async def federated_search(org_id:str,request:Request,q:str,limit:int=10,
                            connection_ids:list[str]|None=None,subject:str=Depends(authenticated_subject)):
@@ -306,7 +304,7 @@ async def federated_search(org_id:str,request:Request,q:str,limit:int=10,
         await _member(conn,org_id,subject)
         if connection_ids:
             if len(connection_ids)>10: raise HTTPException(422,detail={"code":"maximum_10_connections"})
-            rows=await conn.fetch("SELECT connection_id::text,provider,account_label FROM oriom7_external_connections WHERE org_id=$1::uuid AND status='active' AND connection_id=ANY($2::uuid[])",org_id,connection_ids)
+            rows=await conn.fetch("SELECT connection_id::text,provider,account_label FROM oriom7_external_connections WHERE org_id=$1::uuid AND status='active' AND connection_id::text=ANY($2::text[])",org_id,connection_ids)
         else:
             rows=await conn.fetch("SELECT connection_id::text,provider,account_label FROM oriom7_external_connections WHERE org_id=$1::uuid AND status='active' ORDER BY created_at DESC LIMIT 10",org_id)
     if connection_ids and len(rows)!=len(set(connection_ids)):
