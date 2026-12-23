@@ -298,3 +298,19 @@ Tenant members can search and filter records using:
 Filters include institution name, entity type, country, evidence status and keyword. Results are paginated. Website and source URLs must use HTTP or HTTPS. List and create operations use organisation membership checks.
 
 Evidence statuses are `unverified`, `source_recorded` and `institution_confirmed`. These are tenant-entered classifications. In particular, `institution_confirmed` is not independently authenticated by the API. Source URLs and notes are recorded for human review; the directory does not independently verify fund existence, current mandate, available capital, portfolio holdings, investment authority, eligibility, accelerator admission or institutional endorsement. Confirm details against current official institutional and fund materials before relying on them.
+
+## Institutional investment mandate intelligence
+
+Migration 060 creates `oriom7_institutional_investment_mandates`, linked to a tenant-owned institutional venture entity. A mandate snapshot can record investment instruments, stages, sector and geography restrictions, minimum/maximum ticket and currency, eligibility summary, application URL and status, deadline, funding-window summary, decision-process summary, publicly disclosed portfolio references, source URL, source-check timestamp and evidence status.
+
+Create a mandate snapshot:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institutional-venture-entities/{entity_id}/mandates`
+
+List snapshots with optional application/evidence status filters:
+
+`GET /v1/technology-intelligence/organisations/{org_id}/institutional-venture-entities/{entity_id}/mandates`
+
+Both operations check organisation membership and verify that the parent entity belongs to the requesting tenant. Ticket bounds are validated and currency uses a three-letter code. Application and source URLs must use HTTP or HTTPS.
+
+Mandates are time-sensitive snapshots, not live fund availability. Application status, eligibility, ticket size, deadlines, decision process and portfolio disclosures are supplied by tenant users and are not independently authenticated. The API does not infer capital availability, investment approval, eligibility, an open funding window or a current portfolio relationship. Recheck official fund/institution materials and record a fresh snapshot before acting.
