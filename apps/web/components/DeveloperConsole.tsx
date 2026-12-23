@@ -1,5 +1,6 @@
 "use client";
 
+import ApiExplorer from "./ApiExplorer";
 import { useCallback, useEffect, useState } from "react";
 
 type Org = { org_id: string; name: string; slug: string; role: string };
@@ -164,6 +165,7 @@ export default function DeveloperConsole() {
           </div>)}{!hooks.length && <p className="muted">No webhook endpoints configured.</p>}</div>
         </section>
       </>}
+      <ApiExplorer />
     </div>
   );
 }
