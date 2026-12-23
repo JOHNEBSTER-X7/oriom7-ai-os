@@ -186,6 +186,7 @@ async def cancel_run(org_id:str,run_id:uuid.UUID,request:Request,subject:str=Dep
    if status in {"completed","failed","cancelled"}: raise HTTPException(409,detail={"code":"agent_run_terminal"})
    await conn.execute("UPDATE oriom7_agent_runs SET status='cancelled',completed_at=NOW() WHERE run_id=$1",run_id)
    await conn.execute("UPDATE oriom7_agent_steps SET status='skipped' WHERE run_id=$1 AND status IN ('pending_approval','ready')",run_id)
+   await conn.execute("UPDATE oriom7_agent_jobs SET status='cancelled',locked_at=NULL,locked_by=NULL,updated_at=NOW() WHERE run_id=$1 AND status IN ('pending','running')",run_id)
    await conn.execute("""INSERT INTO oriom7_agent_audit_events(run_id,actor_subject,event_type)
     VALUES($1,$2,'run_cancelled')""",run_id,subject)
  return {"run_id":str(run_id),"status":"cancelled"}
