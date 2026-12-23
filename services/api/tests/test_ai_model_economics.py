@@ -193,3 +193,8 @@ def test_enterprise_connector_search_is_read_only():
     from enterprise_connectors import search_connection
     assert inspect.iscoroutinefunction(search_connection)
     assert search_connection.__name__ == "search_connection"
+
+def test_github_connector_has_public_repository_search_scope():
+    from enterprise_connectors import PROVIDERS
+    assert "public_repo" in PROVIDERS["github"]["scopes"]
+    assert PROVIDERS["github"]["token"].startswith("https://github.com/")
