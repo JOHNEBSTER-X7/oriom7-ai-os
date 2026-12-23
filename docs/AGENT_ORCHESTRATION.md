@@ -80,3 +80,13 @@ API:
 - DELETE /v1/connectors/organisations/{org_id}/connections/{connection_id} — revoke locally and erase stored token ciphertext.
 
 The first connector release establishes OAuth connectivity and encrypted token lifecycle only. It does not yet import or modify provider data, and it does not claim full Google Drive, SharePoint, Teams, Slack messaging or Notion content APIs. Provider app registration, consent-screen verification, redirect URI registration and production secrets are operator responsibilities. Microsoft and Google permissions requested are read-oriented; Slack scopes are read-oriented. Notion's public OAuth integration does not expose a refresh-token flow in this implementation.
+
+## Read-only enterprise data search
+The connector search endpoint now performs provider-native read-only searches using an active organisation connection:
+- GET /v1/connectors/organisations/{org_id}/connections/{connection_id}/search?q=...&limit=20
+- Google Workspace: Google Drive files.list fullText search.
+- Microsoft 365: Microsoft Graph drive root search.
+- Slack: search.messages using the authorised user token and search:read user scope.
+- Notion: Notion Search API.
+
+Search results are returned as provider-native metadata and content snippets where the provider supplies them. Results are external, untrusted content. The endpoint does not create, edit, delete or send messages. Expired access tokens return a reauthorisation/refresh error; refresh is a separate explicit API operation. Provider API permission and tenant-admin consent requirements still apply.
