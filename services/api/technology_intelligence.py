@@ -2993,3 +2993,88 @@ async def search_licensing_marketplace(
             org_id,country_code,licensing_model,keyword)
     return {"listings":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset,
             "warning":"Marketplace entries are published by tenant users. Institution identity, listing authority and licensing availability must be independently confirmed."}
+
+@router.get("/organisations/{org_id}/ip-demand-matches")
+async def find_ip_asset_demand_matches(
+    org_id: str,
+    request: Request,
+    ip_asset_id: str | None = Query(default=None),
+    demand_id: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
+    subject: str = Depends(authenticated_subject),
+):
+    """Match tenant IP records to corporate demand using explainable metadata signals."""
+    pool = await _member(request, org_id, subject, False)
+    if not ip_asset_id and not demand_id:
+        raise HTTPException(422, detail={"code": "ip_asset_id_or_demand_id_required"})
+    async with pool.acquire() as conn:
+        assets = await conn.fetch(
+            """SELECT ip_asset_id::text,title,asset_type,jurisdiction,technology_keywords,
+                      legal_status,ownership_status,recorded_owner,source_url,metadata
+               FROM oriom7_ip_assets
+               WHERE org_id=$1::uuid AND ($2::uuid IS NULL OR ip_asset_id=$2::uuid)
+               ORDER BY updated_at DESC LIMIT $3""",
+            org_id, ip_asset_id, limit if demand_id else 500)
+        demands = await conn.fetch(
+            """SELECT demand_id::text,demand_type,organisation_name,description,sector,
+                      technology_keywords,geography,evidence_status,status,source_url
+               FROM oriom7_corporate_demand_profiles
+               WHERE org_id=$1::uuid AND status IN ('candidate','under_review','active')
+                 AND ($2::uuid IS NULL OR demand_id=$2::uuid)
+               ORDER BY updated_at DESC LIMIT $3""",
+            org_id, demand_id, limit if ip_asset_id else 500)
+    matches = []
+    for asset in assets:
+        asset_keywords = {str(x).strip().casefold() for x in (asset["technology_keywords"] or []) if str(x).strip()}
+        metadata = asset["metadata"] if isinstance(asset["metadata"], dict) else {}
+        asset_sector = str(metadata.get("sector") or "").strip()
+        for demand in demands:
+            demand_keywords = {str(x).strip().casefold() for x in (demand["technology_keywords"] or []) if str(x).strip()}
+            shared = sorted(asset_keywords & demand_keywords)
+            sector_match = bool(asset_sector and demand["sector"] and asset_sector.casefold() == demand["sector"].strip().casefold())
+            jurisdiction_match = bool(asset["jurisdiction"] and demand["geography"]
+                and asset["jurisdiction"].strip().casefold() == demand["geography"].strip().casefold())
+            keyword_points = min(60, len(shared) * 15)
+            score = keyword_points + (20 if sector_match else 0) + (20 if jurisdiction_match else 0)
+            if score == 0:
+                continue
+            matches.append({
+                "ip_asset": {
+                    "id": asset["ip_asset_id"], "title": asset["title"], "asset_type": asset["asset_type"],
+                    "jurisdiction": asset["jurisdiction"], "legal_status_recorded": asset["legal_status"],
+                    "ownership_status_recorded": asset["ownership_status"], "recorded_owner": asset["recorded_owner"],
+                    "source_url": asset["source_url"],
+                },
+                "demand_profile": {
+                    "id": demand["demand_id"], "organisation_name": demand["organisation_name"],
+                    "demand_type": demand["demand_type"], "sector": demand["sector"],
+                    "geography": demand["geography"], "evidence_status": demand["evidence_status"],
+                    "status": demand["status"], "source_url": demand["source_url"],
+                },
+                "candidate_score": score,
+                "score_basis": [
+                    *([{"factor": "shared_technology_keywords", "keywords": shared, "points": keyword_points}] if shared else []),
+                    *([{"factor": "sector_match", "points": 20}] if sector_match else []),
+                    *([{"factor": "jurisdiction_geography_match", "points": 20}] if jurisdiction_match else []),
+                ],
+                "verification_required": True,
+            })
+    matches.sort(key=lambda item: item["candidate_score"], reverse=True)
+    return {
+        "matches": matches[:limit],
+        "count": min(len(matches), limit),
+        "scoring": {
+            "shared_technology_keywords": "15 points per exact case-insensitive keyword, capped at 60",
+            "exact_sector_match": 20,
+            "exact_jurisdiction_geography_match": 20,
+            "maximum": 100,
+        },
+        "limitations": [
+            "This is a tenant-scoped discovery screen, not a buyer match, offer, mandate or recommendation.",
+            "Recorded legal status and ownership status are tenant-supplied fields and are not independently verified by this match.",
+            "A match does not establish IP ownership, chain of title, licensing authority, freedom to operate, commercial availability or willingness to transact.",
+            "Jurisdiction-to-geography comparison is a simple exact text match and may omit relevant territories.",
+            "Assets without matching keywords, sector or jurisdiction metadata are not returned.",
+        ],
+    }
+
