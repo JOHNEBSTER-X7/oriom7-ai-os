@@ -1,7 +1,7 @@
 "use client";
 import {Suspense,useEffect,useMemo,useState} from "react";
 import {useSearchParams} from "next/navigation";
-type Details={application:string;client_id:string;redirect_uri:string;response_type:string;scope:string;state:string;code_challenge:string;code_challenge_method:string;consent_required:boolean};
+type Details={application:string;client_id:string;redirect_uri:string;response_type:string;scope:string;state:string;code_challenge:string;code_challenge_method:string;request_token:string;consent_required:boolean};
 function OAuthConsentContent(){
  const params=useSearchParams();const [details,setDetails]=useState<Details|null>(null);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const query=useMemo(()=>new URLSearchParams(params.toString()),[params]);
@@ -10,7 +10,7 @@ function OAuthConsentContent(){
   .catch(e=>{if(active)setError(e instanceof Error?e.message:"Unable to load consent request.");});
   return()=>{active=false;};},[query]);
  async function decide(approved:boolean){if(!details)return;setBusy(true);setError("");
-  try{const r=await fetch("/api/developer/oauth/authorize/consent",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({client_id:details.client_id,redirect_uri:details.redirect_uri,response_type:details.response_type,scope:details.scope,state:details.state,code_challenge:details.code_challenge,code_challenge_method:details.code_challenge_method,approved})});
+  try{const r=await fetch("/api/developer/oauth/authorize/consent",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({client_id:details.client_id,redirect_uri:details.redirect_uri,response_type:details.response_type,scope:details.scope,state:details.state,code_challenge:details.code_challenge,code_challenge_method:details.code_challenge_method,request_token:details.request_token,approved})});
    const d=await r.json();if(!r.ok)throw new Error(d?.detail?.code||d?.error||"Consent could not be processed.");
    if(typeof d.redirect_to!=="string")throw new Error("The authorisation server returned no redirect target.");
    window.location.assign(d.redirect_to);
