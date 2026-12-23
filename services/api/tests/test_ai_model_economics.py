@@ -285,3 +285,28 @@ def test_market_intelligence_routes_are_registered():
     assert "/v1/market-intelligence/domains" in paths
     assert "/v1/market-intelligence/organisations/{org_id}/reports" in paths
     assert "/v1/market-intelligence/organisations/{org_id}/reports/{report_id}" in paths
+
+
+def test_public_data_query_rejects_invalid_provider():
+    from public_data_sources import PublicDataQuery
+    with pytest.raises(ValidationError):
+        PublicDataQuery(provider="made_up",query_type="indicator")
+
+def test_public_data_query_rejects_invalid_trade_flow():
+    from public_data_sources import PublicDataQuery
+    with pytest.raises(ValidationError):
+        PublicDataQuery(provider="un_comtrade",query_type="trade_preview",reporter_code=826,
+            period="2025",flow_code="INVALID")
+
+def test_public_data_provider_catalogue_marks_pending_connectors():
+    from public_data_sources import SOURCES
+    assert SOURCES["world_bank"]["status"]=="live_adapter"
+    assert SOURCES["un_comtrade"]["status"]=="live_adapter"
+    assert SOURCES["eurostat"]["status"]=="live_adapter"
+    assert SOURCES["wto"]["status"]=="catalogued_adapter_pending"
+
+def test_public_data_routes_are_registered():
+    from public_data_sources import router
+    paths={route.path for route in router.routes}
+    assert "/v1/public-data/providers" in paths
+    assert "/v1/public-data/organisations/{org_id}/queries" in paths
