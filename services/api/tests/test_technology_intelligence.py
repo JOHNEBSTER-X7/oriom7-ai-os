@@ -273,3 +273,50 @@ def test_orcid_doi_overlap_normalisation_logic():
     })
     external = profile["works"][0]["external_ids"]["external-id"][0]
     assert external["external-id-value"] == "https://doi.org/10.1234/EXAMPLE"
+
+def test_researcher_identity_review_workflow_contract_and_tenant_guards():
+    from technology_intelligence import (
+        ResearcherIdentityReviewCreateRequest,
+        ResearcherIdentityReviewDecisionRequest,
+        router,
+    )
+
+    candidate = ResearcherIdentityReviewCreateRequest(
+        openalex_author_id="https://openalex.org/A123456789",
+        orcid="0000-0002-1825-0097",
+        display_name="Ada Researcher",
+        candidate_classification="provider_identifier_link_match",
+        evidence={"doi_overlap_count": 2},
+        evidence_urls=["https://example.org/evidence"],
+    )
+    assert candidate.display_name == "Ada Researcher"
+    decision = ResearcherIdentityReviewDecisionRequest(
+        review_status="needs_more_evidence",
+        reviewer_notes="Confirm institutional affiliation.",
+    )
+    assert decision.review_status == "needs_more_evidence"
+
+    expected = {
+        "/v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews": {"POST", "GET"},
+        "/v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews/{review_id}/decision": {"POST"},
+        "/v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews/{review_id}/events": {"GET"},
+    }
+    for path, methods in expected.items():
+        route = next(item for item in router.routes if getattr(item, "path", "") == path)
+        assert methods.issubset(route.methods)
+        source = __import__("inspect").getsource(route.endpoint)
+        assert "_member(request, org_id, subject" in source
+
+
+def test_researcher_identity_review_decision_is_audited_transactionally():
+    from technology_intelligence import router
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews/{review_id}/decision"
+    )
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "conn.transaction()" in source
+    assert "FOR UPDATE" in source
+    assert "oriom7_researcher_identity_review_events" in source
+    assert "reviewer_subject" in source
