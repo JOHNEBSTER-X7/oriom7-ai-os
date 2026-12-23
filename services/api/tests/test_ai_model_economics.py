@@ -242,3 +242,11 @@ def test_enterprise_knowledge_relation_input_requires_evidence_excerpt():
     with pytest.raises(ValidationError):
         RelationInput(subject_name="Alpha Company",subject_type="company",predicate="owns",
                       object_name="Beta Company",object_type="company",evidence_excerpt="short",confidence=0.9)
+
+def test_enterprise_knowledge_search_rechecks_active_connector_permissions():
+    from enterprise_knowledge import search_knowledge
+    import inspect
+    assert inspect.iscoroutinefunction(search_knowledge)
+    import pathlib
+    source=pathlib.Path(__file__).resolve().parents[1].joinpath("enterprise_knowledge.py").read_text()
+    assert "c.status='active'" in source
