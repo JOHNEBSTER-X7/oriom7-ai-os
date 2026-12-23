@@ -25,6 +25,17 @@ Example request body:
 
 The API also retrieves individual application bibliographic records, recorded assignment history, domestic parent/child continuity and foreign-priority relationships through the USPTO Patent File Wrapper API. It exposes a technology profile from CPC/IPC classification fields when those fields are present in the returned application record. Assignment records are exposed as returned by USPTO; they are not treated as an automatically verified chain of title. The API records the tenant, requesting subject, bounded query parameters, provider, source URL and retrieval metadata in the existing public-data audit table. The API key is read only from the server environment and is never accepted in the request body or persisted in query history.
 
+## IP asset to corporate demand matching
+
+The Technology Intelligence API exposes a tenant-scoped discovery screen:
+
+- `GET /v1/technology-intelligence/organisations/{org_id}/ip-demand-matches?ip_asset_id={uuid}`
+- `GET /v1/technology-intelligence/organisations/{org_id}/ip-demand-matches?demand_id={uuid}`
+
+At least one of `ip_asset_id` or `demand_id` is required. The route compares registered IP asset metadata with active/candidate corporate demand profiles in the same organisation tenant. Its deterministic score uses exact case-insensitive shared technology keywords (15 points each, capped at 60), exact sector text (20) and exact jurisdiction/geography text (20). Results include the matched signals and recorded legal/ownership fields for review.
+
+This is a discovery aid only. Tenant-entered legal and ownership statuses are not independently verified. A candidate match does not establish ownership, chain of title, licensing authority, freedom to operate, commercial availability, buyer mandate, available capital or willingness to transact. Jurisdiction-to-geography matching is a deliberately simple exact-text comparison and may omit relevant territories. Assets with no matching metadata signals are not returned.
+
 ## Provider roadmap
 
 - **USPTO ODP:** adapter implemented; requires a valid deployment API key and live verification.
