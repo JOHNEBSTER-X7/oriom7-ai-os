@@ -413,6 +413,7 @@ Endpoints:
 - `POST /v1/technology-intelligence/organisations/{org_id}/innovation-consortia`
 - `POST /v1/technology-intelligence/organisations/{org_id}/innovation-consortia/{consortium_id}/members`
 - `GET /v1/technology-intelligence/organisations/{org_id}/innovation-consortia`
+- `GET /v1/technology-intelligence/organisations/{org_id}/innovation-consortia/{consortium_id}/members`
 
 Funding matching uses a transparent 0–100 screening rubric: applicant type 30, country 25, sector 20 and shared technology keywords 5 each up to 25. Unspecified programme restrictions are treated as unknown/not restrictive for candidate ranking, not as confirmed eligibility. Mismatches are exposed in factor-level reasons.
 
