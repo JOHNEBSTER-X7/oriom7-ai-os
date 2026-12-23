@@ -14,7 +14,10 @@ from semantic_index import PostgresVectorIndex, build_embedding_provider_from_en
 log=logging.getLogger("oriom7.agent_worker")
 WORKER_ID=f"{socket.gethostname()}:{os.getpid()}"
 POLL_SECONDS=max(1,float(os.getenv("ORIOM7_AGENT_WORKER_POLL_SECONDS","2")))
-LEASE_SECONDS=max(30,int(os.getenv("ORIOM7_AGENT_WORKER_LEASE_SECONDS","300")))
+LEASE_SECONDS=max(30,int(os.getenv("ORIOM7_AGENT_WORKER_LEASE_SECONDS","900")))
+
+def retry_delay_seconds(attempt:int)->int:
+ return min(300,2**max(1,attempt)*5)
 
 async def claim_job(pool):
  async with pool.acquire() as conn:
@@ -90,7 +93,7 @@ async def fail_job(pool,job,exc):
   async with conn.transaction():
    retry=job["attempts"]+1<job["max_attempts"]
    if retry:
-    delay=min(300,2**(job["attempts"]+1)*5)
+    delay=retry_delay_seconds(job["attempts"]+1)
     await conn.execute("""UPDATE oriom7_agent_jobs SET status='pending',available_at=NOW()+($2*INTERVAL '1 second'),
       locked_at=NULL,locked_by=NULL,last_error=$3,updated_at=NOW() WHERE job_id=$1""",job["job_id"],delay,type(exc).__name__)
     await conn.execute("UPDATE oriom7_agent_steps SET status='ready',error_code='retry_scheduled' WHERE step_id=$1",job["step_id"])
