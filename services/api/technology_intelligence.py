@@ -60,6 +60,7 @@ class TechnologyAcquisitionScreenRequest(BaseModel):
     opportunity_id: str | None = None
     demand_id: str | None = None
     deal_room_id: str | None = None
+    ip_asset_id: str | None = None
     target_name: str = Field(min_length=2, max_length=240)
     target_type: str = Field(pattern="^(company|spinout|patent_portfolio|technology_asset|research_institution|other)$")
     strategic_fit: int = Field(ge=0, le=5)
@@ -1651,7 +1652,7 @@ async def create_technology_acquisition_screen(
     subject: str = Depends(authenticated_subject),
 ):
     pool = await _member(request, org_id, subject, True)
-    if not any((payload.opportunity_id, payload.demand_id, payload.deal_room_id)):
+    if not any((payload.opportunity_id, payload.demand_id, payload.deal_room_id, payload.ip_asset_id)):
         raise HTTPException(422, detail={"code": "acquisition_screen_requires_linked_record"})
     if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
         raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
@@ -1679,19 +1680,24 @@ async def create_technology_acquisition_screen(
                     "SELECT EXISTS(SELECT 1 FROM oriom7_technology_deal_rooms WHERE org_id=$1::uuid AND deal_room_id=$2::uuid)",
                     org_id, payload.deal_room_id)
                 if not ok: raise HTTPException(404, detail={"code": "linked_deal_room_not_found"})
+            if payload.ip_asset_id:
+                ok = await conn.fetchval(
+                    "SELECT EXISTS(SELECT 1 FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid)",
+                    org_id, payload.ip_asset_id)
+                if not ok: raise HTTPException(404, detail={"code": "linked_ip_asset_not_found"})
             row = await conn.fetchrow(
                 """INSERT INTO oriom7_technology_acquisition_screens
-                   (org_id,created_by,opportunity_id,demand_id,deal_room_id,target_name,target_type,
+                   (org_id,created_by,opportunity_id,demand_id,deal_room_id,ip_asset_id,target_name,target_type,
                     strategic_fit,technology_maturity,ip_position,market_potential,commercial_evidence,
                     team_and_execution,regulatory_and_compliance,integration_feasibility,weighted_score,
                     currency,indicative_value,evidence_status,rationale,key_risks,source_url,metadata)
-                   VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-                          $16,$17,$18,$19,$20,$21,$22,$23::jsonb)
+                   VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
+                          $17,$18,$19,$20,$21,$22,$23,$24::jsonb)
                    RETURNING screen_id::text,target_name,target_type,strategic_fit,technology_maturity,
                      ip_position,market_potential,commercial_evidence,team_and_execution,
                      regulatory_and_compliance,integration_feasibility,weighted_score,evidence_status,
                      screening_status,created_at""",
-                org_id, subject, payload.opportunity_id, payload.demand_id, payload.deal_room_id,
+                org_id, subject, payload.opportunity_id, payload.demand_id, payload.deal_room_id, payload.ip_asset_id,
                 payload.target_name, payload.target_type, payload.strategic_fit, payload.technology_maturity,
                 payload.ip_position, payload.market_potential, payload.commercial_evidence,
                 payload.team_and_execution, payload.regulatory_and_compliance, payload.integration_feasibility,
