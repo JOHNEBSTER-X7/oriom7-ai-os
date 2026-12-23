@@ -3991,3 +3991,126 @@ async def list_researcher_relationships(
             org_id, review_uuid, evidence_status, limit, offset,
         )
     return {"items": [dict(row) for row in rows], "limit": limit, "offset": offset}
+
+@router.get("/organisations/{org_id}/researcher-commercialisation-matches")
+async def match_researchers_to_commercialisation_opportunities(
+    org_id: str,
+    request: Request,
+    review_id: str | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    subject: str = Depends(authenticated_subject),
+):
+    """Explainable tenant-local matching of reviewed researchers to recorded demand/opportunities."""
+    pool = await _member(request, org_id, subject, False)
+    review_uuid = None
+    if review_id:
+        try:
+            review_uuid = UUID(review_id)
+        except ValueError as exc:
+            raise HTTPException(422, detail={"code": "invalid_researcher_review_id"}) from exc
+    async with pool.acquire() as conn:
+        researchers = await conn.fetch(
+            """SELECT review_id::text,display_name,openalex_author_id,orcid,evidence
+               FROM oriom7_researcher_identity_reviews
+               WHERE org_id=$1::uuid AND review_status='confirmed'
+                 AND ($2::uuid IS NULL OR review_id=$2::uuid)
+               ORDER BY updated_at DESC LIMIT $3""",
+            org_id, review_uuid, limit,
+        )
+        edges = await conn.fetch(
+            """SELECT researcher_review_id::text,relationship_type,object_type,
+                      object_identifier,object_label,evidence_status,source_url
+               FROM oriom7_researcher_relationship_edges
+               WHERE org_id=$1::uuid AND evidence_status IN ('tenant_reviewed','institution_confirmed','rights_holder_confirmed')
+                 AND ($2::uuid IS NULL OR researcher_review_id=$2::uuid)
+               ORDER BY created_at DESC LIMIT 1000""",
+            org_id, review_uuid,
+        )
+        demands = await conn.fetch(
+            """SELECT demand_id::text,organisation_name,demand_type,sector,geography,
+                      technology_keywords,evidence_status,status,source_url
+               FROM oriom7_corporate_demand_profiles
+               WHERE org_id=$1::uuid AND status IN ('candidate','under_review','active')
+               ORDER BY updated_at DESC LIMIT 500""", org_id)
+        opportunities = await conn.fetch(
+            """SELECT opportunity_id::text,title,opportunity_type,sector,geography,
+                      technology_keywords,evidence_status,workflow_status
+               FROM oriom7_technology_opportunities
+               WHERE org_id=$1::uuid AND workflow_status NOT IN ('closed','withdrawn')
+               ORDER BY updated_at DESC LIMIT 500""", org_id)
+
+    edge_map: dict[str, list[dict[str, Any]]] = {}
+    for edge in edges:
+        edge_map.setdefault(edge["researcher_review_id"], []).append(dict(edge))
+
+    def terms(values: list[Any]) -> set[str]:
+        result = set()
+        for value in values:
+            if isinstance(value, str):
+                result.update(token.casefold() for token in re.findall(r"[A-Za-z0-9][A-Za-z0-9+.#-]{2,}", value))
+        return result
+
+    matches = []
+    for researcher in researchers:
+        researcher_edges = edge_map.get(researcher["review_id"], [])
+        if not researcher_edges:
+            continue
+        evidence_terms = terms([
+            edge.get("object_label") or "" for edge in researcher_edges
+            if edge.get("object_type") in {"technology", "research_project", "publication", "patent", "laboratory"}
+        ])
+        for edge in researcher_edges:
+            evidence_terms.update(terms([edge.get("object_identifier") or ""]))
+        if not evidence_terms:
+            continue
+        for demand in demands:
+            keywords = {str(x).casefold() for x in (demand["technology_keywords"] or []) if str(x).strip()}
+            shared = sorted(evidence_terms & keywords)
+            if not shared:
+                continue
+            score = min(75, len(shared) * 25)
+            matches.append({
+                "researcher": {"review_id": researcher["review_id"], "display_name": researcher["display_name"],
+                               "openalex_author_id": researcher["openalex_author_id"], "orcid": researcher["orcid"],
+                               "identity_review_status": "confirmed"},
+                "commercial_target": {"type": "corporate_demand", "id": demand["demand_id"],
+                                      "name": demand["organisation_name"], "sector": demand["sector"],
+                                      "geography": demand["geography"], "evidence_status": demand["evidence_status"],
+                                      "workflow_status": demand["status"]},
+                "candidate_score": score,
+                "score_basis": [{"factor": "shared_exact_keywords", "keywords": shared, "points": score}],
+                "relationship_evidence": researcher_edges,
+                "verification_required": True,
+            })
+        for opportunity in opportunities:
+            keywords = {str(x).casefold() for x in (opportunity["technology_keywords"] or []) if str(x).strip()}
+            shared = sorted(evidence_terms & keywords)
+            if not shared:
+                continue
+            score = min(75, len(shared) * 25)
+            matches.append({
+                "researcher": {"review_id": researcher["review_id"], "display_name": researcher["display_name"],
+                               "openalex_author_id": researcher["openalex_author_id"], "orcid": researcher["orcid"],
+                               "identity_review_status": "confirmed"},
+                "commercial_target": {"type": "technology_opportunity", "id": opportunity["opportunity_id"],
+                                      "name": opportunity["title"], "sector": opportunity["sector"],
+                                      "geography": opportunity["geography"], "evidence_status": opportunity["evidence_status"],
+                                      "workflow_status": opportunity["workflow_status"]},
+                "candidate_score": score,
+                "score_basis": [{"factor": "shared_exact_keywords", "keywords": shared, "points": score}],
+                "relationship_evidence": researcher_edges,
+                "verification_required": True,
+            })
+    matches.sort(key=lambda item: item["candidate_score"], reverse=True)
+    return {
+        "matches": matches[:limit],
+        "count": min(len(matches), limit),
+        "matching_method": "exact case-insensitive overlap between reviewed researcher relationship labels/identifiers and tenant demand/opportunity technology keywords",
+        "limitations": [
+            "Only researcher identity reviews marked confirmed and relationship edges marked tenant_reviewed or stronger are considered.",
+            "A tenant review status is not independent identity or institutional verification.",
+            "Keyword overlap is a discovery signal, not evidence of researcher interest, capacity, availability, buyer intent or commercial fit.",
+            "This endpoint does not contact researchers, institutions or companies and does not create partnerships or graph edges.",
+            "No cross-tenant records or public global marketplace data are queried.",
+        ],
+    }
