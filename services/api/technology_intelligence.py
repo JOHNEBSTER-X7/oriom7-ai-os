@@ -3095,3 +3095,107 @@ async def find_ip_asset_demand_matches(
         ],
     }
 
+
+@router.get("/organisations/{org_id}/commercialisation-intelligence")
+async def get_global_commercialisation_intelligence(
+    org_id: str,
+    request: Request,
+    sector: str | None = Query(default=None, max_length=120),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    limit: int = Query(default=25, ge=1, le=100),
+    subject: str = Depends(authenticated_subject),
+):
+    """Unify tenant-held technology, demand, IP and acquisition records for analyst triage."""
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        projects = await conn.fetch(
+            """SELECT project_id::text,title,sector,technology_keywords,jurisdiction,target_market,
+                      technology_readiness_level,market_readiness_level,development_stage,
+                      evidence_status,workflow_status,updated_at
+               FROM oriom7_technology_readiness_projects
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR lower(coalesce(sector,''))=lower($2))
+                 AND ($3::text IS NULL OR lower(title) LIKE '%'||lower($3)||'%'
+                      OR lower(coalesce(description,'')) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($3)||'%'))
+               ORDER BY updated_at DESC LIMIT $4""", org_id, sector, keyword, limit)
+        opportunities = await conn.fetch(
+            """SELECT opportunity_id::text,opportunity_type,title,sector,technology_keywords,geography,
+                      evidence_status,workflow_status,updated_at
+               FROM oriom7_technology_opportunities
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR lower(coalesce(sector,''))=lower($2))
+                 AND ($3::text IS NULL OR lower(title) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($3)||'%'))
+               ORDER BY updated_at DESC LIMIT $4""", org_id, sector, keyword, limit)
+        demands = await conn.fetch(
+            """SELECT demand_id::text,organisation_name,demand_type,sector,geography,technology_keywords,
+                      evidence_status,status,updated_at
+               FROM oriom7_corporate_demand_profiles
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR lower(coalesce(sector,''))=lower($2))
+                 AND ($3::text IS NULL OR lower(organisation_name) LIKE '%'||lower($3)||'%'
+                      OR lower(coalesce(description,'')) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($3)||'%'))
+               ORDER BY updated_at DESC LIMIT $4""", org_id, sector, keyword, limit)
+        assets = await conn.fetch(
+            """SELECT a.ip_asset_id::text,a.asset_type,a.title,a.jurisdiction,a.technology_keywords,
+                      a.legal_status,a.ownership_status,a.recorded_owner,a.updated_at,
+                      p.risk_score,p.risk_band,p.commercial_readiness_score,p.commercial_readiness_band,p.assessed_at
+               FROM oriom7_ip_assets a
+               LEFT JOIN LATERAL (
+                   SELECT risk_score,risk_band,commercial_readiness_score,commercial_readiness_band,assessed_at
+                   FROM oriom7_patent_portfolio_assessments
+                   WHERE org_id=a.org_id AND ip_asset_id=a.ip_asset_id
+                   ORDER BY assessed_at DESC LIMIT 1
+               ) p ON TRUE
+               WHERE a.org_id=$1::uuid
+                 AND ($2::text IS NULL OR lower(coalesce(a.metadata->>'sector',''))=lower($2))
+                 AND ($3::text IS NULL OR lower(a.title) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(a.technology_keywords) k WHERE lower(k) LIKE '%'||lower($3)||'%'))
+               ORDER BY a.updated_at DESC LIMIT $4""", org_id, sector, keyword, limit)
+        screens = await conn.fetch(
+            """SELECT s.screen_id::text,s.target_name,s.target_type,s.weighted_score,s.status,
+                      s.ip_asset_id::text,s.created_at,
+                      p.risk_score AS linked_ip_risk_score,p.risk_band AS linked_ip_risk_band,
+                      p.commercial_readiness_score AS linked_ip_commercial_readiness_score,
+                      p.commercial_readiness_band AS linked_ip_commercial_readiness_band
+               FROM oriom7_technology_acquisition_screens s
+               LEFT JOIN LATERAL (
+                   SELECT risk_score,risk_band,commercial_readiness_score,commercial_readiness_band
+                   FROM oriom7_patent_portfolio_assessments
+                   WHERE org_id=s.org_id AND ip_asset_id=s.ip_asset_id
+                   ORDER BY assessed_at DESC LIMIT 1
+               ) p ON TRUE
+               WHERE s.org_id=$1::uuid
+                 AND ($2::text IS NULL OR lower(s.target_name) LIKE '%'||lower($2)||'%')
+               ORDER BY s.created_at DESC LIMIT $3""", org_id, keyword, limit)
+    return {
+        "filters": {"sector": sector, "keyword": keyword, "limit_per_category": limit},
+        "portfolio": {
+            "technology_readiness_projects": [dict(x) for x in projects],
+            "technology_opportunities": [dict(x) for x in opportunities],
+            "corporate_demand_profiles": [dict(x) for x in demands],
+            "ip_assets": [dict(x) for x in assets],
+            "acquisition_screens": [dict(x) for x in screens],
+        },
+        "counts_returned": {
+            "technology_readiness_projects": len(projects),
+            "technology_opportunities": len(opportunities),
+            "corporate_demand_profiles": len(demands),
+            "ip_assets": len(assets),
+            "acquisition_screens": len(screens),
+        },
+        "interpretation": {
+            "purpose": "Consolidated analyst workspace view across tenant-held technology and commercialisation records.",
+            "ranking": "Records are ordered by their source record update or creation timestamps; no cross-category investment ranking is calculated.",
+            "evidence": "Evidence and readiness classifications may be user-entered and are not independently certified.",
+            "limitations": [
+                "This endpoint is tenant-scoped and only aggregates records already entered or imported into this tenant.",
+                "It does not discover global institutions, buyers, investors, grants or funding availability.",
+                "It does not establish ownership, chain of title, licensing authority, freedom to operate, buyer intent or willingness to transact.",
+                "Patent portfolio scores are screening indicators, not legal opinions, patent valuations or investment recommendations.",
+                "Missing assessments or evidence are not proof of low risk, poor quality or lack of commercial potential."
+            ]
+        }
+    }
