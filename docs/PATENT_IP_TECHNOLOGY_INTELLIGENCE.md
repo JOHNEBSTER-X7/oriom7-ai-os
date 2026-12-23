@@ -314,3 +314,15 @@ List snapshots with optional application/evidence status filters:
 Both operations check organisation membership and verify that the parent entity belongs to the requesting tenant. Ticket bounds are validated and currency uses a three-letter code. Application and source URLs must use HTTP or HTTPS.
 
 Mandates are time-sensitive snapshots, not live fund availability. Application status, eligibility, ticket size, deadlines, decision process and portfolio disclosures are supplied by tenant users and are not independently authenticated. The API does not infer capital availability, investment approval, eligibility, an open funding window or a current portfolio relationship. Recheck official fund/institution materials and record a fresh snapshot before acting.
+
+## Institutional funding opportunity eligibility matching
+
+The tenant-scoped endpoint
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institutional-funding-matches`
+
+compares explicit founder/company criteria with mandate snapshots already recorded in `oriom7_institutional_investment_mandates`. Inputs include founder country, founder nationality country, incorporation country, company stage, sector, technology keywords, requested amount/currency, preferred instruments and programme-commitment wording. Closed mandates can optionally be included.
+
+The response returns a capped indicative fit score, matching reasons, hard mismatches and unknown/unverified criteria. It uses transparent exact-text comparisons for stage, sector, technology terms, instrument and geography. Ticket comparisons require the same currency; no FX conversion is performed. Missing mandate fields are reported as unknown rather than treated as positive matches. Application status and deadlines are checked against recorded values, but are not live-refreshed.
+
+This is a screening aid over tenant-entered data, not a legal or programme eligibility determination, funding offer, investment approval or recommendation. Founder nationality, residence, incorporation, visa/work authorisation and programme eligibility may be separate requirements. The endpoint does not contact funds, submit applications or independently verify mandate details. Confirm all requirements, deadlines, ticket sizes and available funding with the official institution before acting.
