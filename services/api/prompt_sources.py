@@ -137,6 +137,31 @@ async def import_prompts(payload: PromptImportRequest, request: Request,
               "retrieved_at":datetime.now(timezone.utc).isoformat(),"content_hash":record["content_hash"],
               "execution_policy":"inert_data_never_auto_execute"}
             async with pool.acquire() as connection:
+                previous = await connection.fetchrow(
+                    """SELECT title,content,content_hash FROM prompt_source_records
+                       WHERE source_key='prompts.chat' AND external_prompt_id=$1""",
+                    record["external_prompt_id"])
+                if previous is None:
+                    version_number = 1
+                    await connection.execute(
+                        """INSERT INTO prompt_source_versions
+                           (source_key,external_prompt_id,version_number,content_hash,title,content,source_revision)
+                           VALUES ('prompts.chat',$1,$2,$3,$4,$5,$6)
+                           ON CONFLICT (source_key,external_prompt_id,content_hash) DO NOTHING""",
+                        record["external_prompt_id"], version_number, record["content_hash"],
+                        record["title"], record["content"], item.get("revision"))
+                elif previous["content_hash"] != record["content_hash"]:
+                    version_number = await connection.fetchval(
+                        """SELECT COALESCE(MAX(version_number),0)+1 FROM prompt_source_versions
+                           WHERE source_key='prompts.chat' AND external_prompt_id=$1""",
+                        record["external_prompt_id"])
+                    await connection.execute(
+                        """INSERT INTO prompt_source_versions
+                           (source_key,external_prompt_id,version_number,content_hash,title,content,source_revision)
+                           VALUES ('prompts.chat',$1,$2,$3,$4,$5,$6)
+                           ON CONFLICT (source_key,external_prompt_id,content_hash) DO NOTHING""",
+                        record["external_prompt_id"], version_number, record["content_hash"],
+                        record["title"], record["content"], item.get("revision"))
                 row = await connection.fetchrow(
                   """INSERT INTO prompt_source_records
                      (source_key,external_prompt_id,title,description,content,content_hash,author,category,tags,prompt_type,
