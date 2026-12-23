@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS oriom7_commercialisation_cases (
  ip_asset_id UUID REFERENCES oriom7_ip_assets(ip_asset_id) ON DELETE SET NULL,
  tto_id UUID REFERENCES oriom7_technology_transfer_offices(tto_id) ON DELETE SET NULL,
  institution_profile_id UUID REFERENCES oriom7_institution_partnership_profiles(institution_profile_id) ON DELETE SET NULL,
- corporate_demand_id UUID REFERENCES oriom7_corporate_technology_demand_profiles(demand_profile_id) ON DELETE SET NULL,
+ corporate_demand_id UUID REFERENCES oriom7_corporate_demand_profiles(demand_id) ON DELETE SET NULL,
  deal_room_id UUID REFERENCES oriom7_technology_deal_rooms(deal_room_id) ON DELETE SET NULL,
  technology_project_id UUID REFERENCES oriom7_technology_readiness_projects(project_id) ON DELETE SET NULL,
  target_market TEXT,
