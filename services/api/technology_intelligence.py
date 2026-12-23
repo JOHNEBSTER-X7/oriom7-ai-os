@@ -2329,3 +2329,249 @@ async def list_innovation_consortium_members(org_id: str,consortium_id: str,requ
             "SELECT count(*) FROM oriom7_innovation_consortium_members WHERE org_id=$1::uuid AND consortium_id=$2::uuid",
             org_id,consortium_id)
     return {"members":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
+
+
+
+# Global Technology Transfer Exchange: unified commercialisation case workflow.
+class CommercialisationCaseCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_reference: str = Field(min_length=3, max_length=80)
+    title: str = Field(min_length=3, max_length=240)
+    summary: str = Field(min_length=10, max_length=12000)
+    case_type: str = Field(pattern="^(patent_licensing|know_how_licensing|software_licensing|research_collaboration|sponsored_research|spinout|joint_development|technology_acquisition|other)$")
+    jurisdiction_codes: list[str] = Field(default_factory=list, max_length=30)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=40)
+    sector_tags: list[str] = Field(default_factory=list, max_length=30)
+    source_opportunity_id: str | None = None
+    ip_asset_id: str | None = None
+    tto_id: str | None = None
+    institution_profile_id: str | None = None
+    corporate_demand_id: str | None = None
+    deal_room_id: str | None = None
+    technology_project_id: str | None = None
+    target_market: str | None = Field(default=None, max_length=240)
+    target_application: str | None = Field(default=None, max_length=2000)
+    target_exclusivity: str | None = Field(default=None, pattern="^(exclusive|non_exclusive|sole|undecided)$")
+    target_field_of_use: str | None = Field(default=None, max_length=2000)
+    target_territories: list[str] = Field(default_factory=list, max_length=80)
+    owner_subject: str | None = Field(default=None, max_length=240)
+
+class CommercialisationCaseStageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lifecycle_stage: str = Field(pattern="^(discovery|initial_screening|rights_review|institution_review|market_validation|partner_matching|term_development|diligence|approval|contracting|execution|post_agreement|completed|paused|declined|withdrawn)$")
+    event_summary: str = Field(min_length=3, max_length=4000)
+
+class CommercialisationParticipantRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    participant_type: str = Field(pattern="^(inventor|researcher|university|tto|rights_holder|licensee|corporate_buyer|investor|legal_adviser|regulator|other)$")
+    organisation_name: str | None = Field(default=None, max_length=240)
+    person_name: str | None = Field(default=None, max_length=240)
+    contact_reference: str | None = Field(default=None, max_length=500)
+    role_description: str | None = Field(default=None, max_length=2000)
+
+class CommercialisationEvidenceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    evidence_type: str = Field(pattern="^(publication|patent_record|assignment|chain_of_title|inventor_declaration|institution_authority|tto_mandate|prior_art|prototype|test_report|market_study|regulatory_assessment|freedom_to_operate|nda|research_agreement|licence|financial_model|other)$")
+    title: str = Field(min_length=3, max_length=240)
+    source_url: str | None = Field(default=None, max_length=2000)
+    storage_reference: str | None = Field(default=None, max_length=1000)
+    content_sha256: str | None = Field(default=None, pattern="^[0-9a-fA-F]{64}$")
+
+@router.post("/organisations/{org_id}/commercialisation-cases", status_code=201)
+async def create_commercialisation_case(org_id: str, payload: CommercialisationCaseCreateRequest,
+                                        request: Request, subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, True)
+    links = [
+        ("source_opportunity_id", "oriom7_technology_opportunities", "opportunity_id"),
+        ("ip_asset_id", "oriom7_ip_assets", "ip_asset_id"),
+        ("tto_id", "oriom7_technology_transfer_offices", "tto_id"),
+        ("institution_profile_id", "oriom7_institution_partnership_profiles", "institution_profile_id"),
+        ("corporate_demand_id", "oriom7_corporate_demand_profiles", "demand_id"),
+        ("deal_room_id", "oriom7_technology_deal_rooms", "deal_room_id"),
+        ("technology_project_id", "oriom7_technology_readiness_projects", "project_id"),
+    ]
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            for field, table, key in links:
+                value = getattr(payload, field)
+                if value and not await conn.fetchval(
+                    f"SELECT EXISTS(SELECT 1 FROM {table} WHERE org_id=$1::uuid AND {key}=$2::uuid)",
+                    org_id, value
+                ):
+                    raise HTTPException(404, detail={"code": "linked_record_not_found_in_organisation", "field": field})
+            row = await conn.fetchrow(
+                """INSERT INTO oriom7_commercialisation_cases
+                   (org_id,created_by,case_reference,title,summary,case_type,jurisdiction_codes,
+                    technology_keywords,sector_tags,source_opportunity_id,ip_asset_id,tto_id,
+                    institution_profile_id,corporate_demand_id,deal_room_id,technology_project_id,
+                    target_market,target_application,target_exclusivity,target_field_of_use,
+                    target_territories,owner_subject)
+                   VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10::uuid,$11::uuid,$12::uuid,
+                          $13::uuid,$14::uuid,$15::uuid,$16::uuid,$17,$18,$19,$20,$21,$22)
+                   RETURNING case_id::text,case_reference,title,case_type,lifecycle_stage,evidence_status,created_at""",
+                org_id,subject,payload.case_reference,payload.title,payload.summary,payload.case_type,
+                payload.jurisdiction_codes,payload.technology_keywords,payload.sector_tags,
+                payload.source_opportunity_id,payload.ip_asset_id,payload.tto_id,
+                payload.institution_profile_id,payload.corporate_demand_id,payload.deal_room_id,
+                payload.technology_project_id,payload.target_market,payload.target_application,
+                payload.target_exclusivity,payload.target_field_of_use,payload.target_territories,
+                payload.owner_subject
+            )
+            await conn.execute(
+                """INSERT INTO oriom7_commercialisation_case_events
+                   (org_id,case_id,event_type,actor_subject,event_summary)
+                   VALUES($1::uuid,$2::uuid,'case_created',$3,'Commercialisation case created')""",
+                org_id,row["case_id"],subject
+            )
+    return {**dict(row), "note": "Case created. Linked records remain subject to independent rights, authority and availability verification."}
+
+@router.get("/organisations/{org_id}/commercialisation-cases")
+async def list_commercialisation_cases(org_id: str, request: Request,
+    lifecycle_stage: str | None = Query(default=None, pattern="^(discovery|initial_screening|rights_review|institution_review|market_validation|partner_matching|term_development|diligence|approval|contracting|execution|post_agreement|completed|paused|declined|withdrawn)$"),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    limit: int = Query(default=25, ge=1, le=100), offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT case_id::text,case_reference,title,summary,case_type,lifecycle_stage,evidence_status,
+                      confidentiality_level,target_market,next_action,next_action_due_at,created_at,updated_at
+               FROM oriom7_commercialisation_cases
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR lifecycle_stage=$2)
+                 AND ($3::text IS NULL OR lower(title) LIKE '%'||lower($3)||'%'
+                      OR lower(summary) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($3)||'%'))
+               ORDER BY updated_at DESC LIMIT $4 OFFSET $5""", org_id,lifecycle_stage,keyword,limit,offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_commercialisation_cases
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR lifecycle_stage=$2)""",org_id,lifecycle_stage)
+    return {"cases":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
+
+@router.get("/organisations/{org_id}/commercialisation-cases/{case_id}")
+async def get_commercialisation_case(org_id: str, case_id: str, request: Request,
+                                     subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """SELECT case_id::text,case_reference,title,summary,case_type,lifecycle_stage,evidence_status,
+                      confidentiality_level,jurisdiction_codes,technology_keywords,sector_tags,
+                      source_opportunity_id::text,ip_asset_id::text,tto_id::text,
+                      institution_profile_id::text,corporate_demand_id::text,deal_room_id::text,
+                      technology_project_id::text,target_market,target_application,target_exclusivity,
+                      target_field_of_use,target_territories,next_action,next_action_due_at,owner_subject,
+                      created_at,updated_at
+               FROM oriom7_commercialisation_cases WHERE org_id=$1::uuid AND case_id=$2::uuid""",org_id,case_id)
+        if not row: raise HTTPException(404,detail={"code":"commercialisation_case_not_found"})
+        participants = await conn.fetch(
+            """SELECT participant_id::text,participant_type,organisation_name,person_name,role_description,
+                      consent_status,authority_status,created_at
+               FROM oriom7_commercialisation_case_participants
+               WHERE org_id=$1::uuid AND case_id=$2::uuid ORDER BY created_at""",org_id,case_id)
+        evidence = await conn.fetch(
+            """SELECT evidence_id::text,evidence_type,title,source_url,content_sha256,evidence_status,
+                      submitted_by,reviewed_by,reviewed_at,review_notes,created_at
+               FROM oriom7_commercialisation_case_evidence
+               WHERE org_id=$1::uuid AND case_id=$2::uuid ORDER BY created_at DESC""",org_id,case_id)
+    return {"case":dict(row),"participants":[dict(x) for x in participants],"evidence":[dict(x) for x in evidence]}
+
+@router.patch("/organisations/{org_id}/commercialisation-cases/{case_id}/stage")
+async def advance_commercialisation_case(org_id: str, case_id: str,
+    payload: CommercialisationCaseStageRequest, request: Request,
+    subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, True)
+    transitions = {
+      "discovery":{"initial_screening","paused","withdrawn"},
+      "initial_screening":{"rights_review","institution_review","market_validation","paused","declined","withdrawn"},
+      "rights_review":{"institution_review","market_validation","paused","declined","withdrawn"},
+      "institution_review":{"market_validation","partner_matching","paused","declined","withdrawn"},
+      "market_validation":{"partner_matching","term_development","paused","declined","withdrawn"},
+      "partner_matching":{"term_development","diligence","paused","declined","withdrawn"},
+      "term_development":{"diligence","approval","paused","declined","withdrawn"},
+      "diligence":{"approval","term_development","paused","declined","withdrawn"},
+      "approval":{"contracting","diligence","paused","declined","withdrawn"},
+      "contracting":{"execution","approval","paused","declined","withdrawn"},
+      "execution":{"post_agreement","completed","paused","withdrawn"},
+      "post_agreement":{"completed","paused"},
+      "paused":{"discovery","initial_screening","rights_review","institution_review","market_validation","partner_matching","term_development","diligence","approval","contracting","execution","post_agreement","withdrawn"},
+      "completed":set(),"declined":set(),"withdrawn":set()
+    }
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            current = await conn.fetchrow(
+                "SELECT lifecycle_stage FROM oriom7_commercialisation_cases WHERE org_id=$1::uuid AND case_id=$2::uuid FOR UPDATE",
+                org_id,case_id)
+            if not current: raise HTTPException(404,detail={"code":"commercialisation_case_not_found"})
+            old = current["lifecycle_stage"]
+            if payload.lifecycle_stage not in transitions[old]:
+                raise HTTPException(409,detail={"code":"invalid_lifecycle_transition","from":old,"to":payload.lifecycle_stage})
+            await conn.execute(
+                """UPDATE oriom7_commercialisation_cases SET lifecycle_stage=$3,updated_at=now()
+                   WHERE org_id=$1::uuid AND case_id=$2::uuid""",org_id,case_id,payload.lifecycle_stage)
+            await conn.execute(
+                """INSERT INTO oriom7_commercialisation_case_events
+                   (org_id,case_id,event_type,from_stage,to_stage,actor_subject,event_summary)
+                   VALUES($1::uuid,$2::uuid,'stage_changed',$3,$4,$5,$6)""",
+                org_id,case_id,old,payload.lifecycle_stage,subject,payload.event_summary)
+    return {"case_id":case_id,"from_stage":old,"lifecycle_stage":payload.lifecycle_stage}
+
+@router.post("/organisations/{org_id}/commercialisation-cases/{case_id}/participants",status_code=201)
+async def add_commercialisation_participant(org_id: str,case_id: str,payload: CommercialisationParticipantRequest,
+    request: Request,subject: str = Depends(authenticated_subject)):
+    pool = await _member(request,org_id,subject,True)
+    if not payload.organisation_name and not payload.person_name:
+        raise HTTPException(422,detail={"code":"participant_name_required"})
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            exists = await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_commercialisation_cases WHERE org_id=$1::uuid AND case_id=$2::uuid)",org_id,case_id)
+            if not exists: raise HTTPException(404,detail={"code":"commercialisation_case_not_found"})
+            row = await conn.fetchrow(
+                """INSERT INTO oriom7_commercialisation_case_participants
+                   (org_id,case_id,participant_type,organisation_name,person_name,contact_reference,role_description)
+                   VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7)
+                   RETURNING participant_id::text,participant_type,organisation_name,person_name,consent_status,authority_status,created_at""",
+                org_id,case_id,payload.participant_type,payload.organisation_name,payload.person_name,
+                payload.contact_reference,payload.role_description)
+            await conn.execute(
+                """INSERT INTO oriom7_commercialisation_case_events
+                   (org_id,case_id,event_type,actor_subject,event_summary)
+                   VALUES($1::uuid,$2::uuid,'participant_added',$3,'Participant candidate added; consent and authority remain unverified')""",
+                org_id,case_id,subject)
+    return {**dict(row),"note":"Participant added as a candidate. Consent and authority have not been established."}
+
+@router.post("/organisations/{org_id}/commercialisation-cases/{case_id}/evidence",status_code=201)
+async def add_commercialisation_evidence(org_id: str,case_id: str,payload: CommercialisationEvidenceRequest,
+    request: Request,subject: str = Depends(authenticated_subject)):
+    pool = await _member(request,org_id,subject,True)
+    if payload.source_url and not payload.source_url.startswith(("https://","http://")):
+        raise HTTPException(422,detail={"code":"source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            exists = await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_commercialisation_cases WHERE org_id=$1::uuid AND case_id=$2::uuid)",org_id,case_id)
+            if not exists: raise HTTPException(404,detail={"code":"commercialisation_case_not_found"})
+            row = await conn.fetchrow(
+                """INSERT INTO oriom7_commercialisation_case_evidence
+                   (org_id,case_id,evidence_type,title,source_url,storage_reference,content_sha256,submitted_by)
+                   VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8)
+                   RETURNING evidence_id::text,evidence_type,title,evidence_status,content_sha256,created_at""",
+                org_id,case_id,payload.evidence_type,payload.title,payload.source_url,
+                payload.storage_reference,payload.content_sha256,subject)
+            await conn.execute(
+                """INSERT INTO oriom7_commercialisation_case_events
+                   (org_id,case_id,event_type,actor_subject,event_summary)
+                   VALUES($1::uuid,$2::uuid,'evidence_added',$3,'Evidence metadata added; verification remains pending')""",
+                org_id,case_id,subject)
+    return {**dict(row),"note":"Evidence metadata recorded. The underlying document and its legal significance have not been independently verified."}
+
+@router.get("/organisations/{org_id}/commercialisation-cases/{case_id}/timeline")
+async def commercialisation_case_timeline(org_id: str,case_id: str,request: Request,
+    limit: int = Query(default=50,ge=1,le=200),offset: int = Query(default=0,ge=0),
+    subject: str = Depends(authenticated_subject)):
+    pool = await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_commercialisation_cases WHERE org_id=$1::uuid AND case_id=$2::uuid)",org_id,case_id)
+        if not exists: raise HTTPException(404,detail={"code":"commercialisation_case_not_found"})
+        rows = await conn.fetch(
+            """SELECT event_id::text,event_type,from_stage,to_stage,actor_subject,event_summary,metadata,created_at
+               FROM oriom7_commercialisation_case_events WHERE org_id=$1::uuid AND case_id=$2::uuid
+               ORDER BY created_at DESC LIMIT $3 OFFSET $4""",org_id,case_id,limit,offset)
+    return {"events":[dict(x) for x in rows],"limit":limit,"offset":offset}
