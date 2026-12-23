@@ -310,3 +310,24 @@ def test_public_data_routes_are_registered():
     paths={route.path for route in router.routes}
     assert "/v1/public-data/providers" in paths
     assert "/v1/public-data/organisations/{org_id}/queries" in paths
+
+
+def test_public_data_query_accepts_gleif_entity_search():
+    from public_data_sources import PublicDataQuery
+    payload=PublicDataQuery(provider="gleif",query_type="entity_search",query_text="Example Holdings")
+    assert payload.provider=="gleif"
+
+def test_public_data_query_accepts_openalex_works_search():
+    from public_data_sources import PublicDataQuery
+    payload=PublicDataQuery(provider="openalex",query_type="works_search",query_text="battery recycling")
+    assert payload.query_text=="battery recycling"
+
+def test_public_data_query_accepts_crossref_works_search():
+    from public_data_sources import PublicDataQuery
+    payload=PublicDataQuery(provider="crossref",query_type="works_search",query_text="carbon capture")
+    assert payload.provider=="crossref"
+
+def test_patent_sources_remain_pending_until_verified():
+    from public_data_sources import SOURCES
+    assert SOURCES["uspto"]["status"]=="catalogued_adapter_pending"
+    assert SOURCES["epo"]["status"]=="catalogued_adapter_pending"
