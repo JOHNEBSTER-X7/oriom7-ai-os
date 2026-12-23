@@ -227,3 +227,39 @@ def test_patent_monitoring_json_column_decoder_handles_asyncpg_json_text():
     from patent_intelligence import _decode_json_column
     assert _decode_json_column('[{"country":"EP"}]') == [{"country":"EP"}]
     assert _decode_json_column([{"country":"EP"}]) == [{"country":"EP"}]
+
+
+def test_patent_portfolio_assessment_is_deterministic_and_explains_components():
+    from datetime import date
+    from patent_intelligence import _patent_portfolio_assessment
+    asset = {
+        "legal_status":"granted","ownership_status":"independently_verified",
+        "expiry_date":date(2035,1,1),"technology_keywords":["battery"],
+        "jurisdiction":"EP","source_url":"https://example.org/patent"
+    }
+    result = _patent_portfolio_assessment(asset,{"provider":"epo_ops","review_status":"reviewed",
+        "retrieved_at":"2026-01-01"}, {"high":0,"medium":0},1,today=date(2026,1,1))
+    assert 0 <= result["risk_score"] <= 100
+    assert 0 <= result["commercial_readiness_score"] <= 100
+    assert result["component_scores"]["risk"]["legal_status_risk"] == 0
+    assert result["commercial_readiness_band"] == "high"
+    assert any("not legal opinions" in x for x in result["limitations"])
+
+
+def test_patent_portfolio_assessment_flags_unverified_ownership_and_unknown_expiry():
+    from patent_intelligence import _patent_portfolio_assessment
+    result = _patent_portfolio_assessment({"legal_status":"unverified","ownership_status":"unverified"})
+    assert result["component_scores"]["risk"]["ownership_evidence_risk"] > 0
+    assert result["evidence_summary"]["days_to_recorded_expiry"] is None
+    assert result["risk_band"] == "insufficient_evidence"
+
+
+def test_patent_portfolio_assessment_routes_and_migration():
+    from patent_intelligence import router
+    paths = {route.path for route in router.routes}
+    assert "/v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-assessment" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/portfolio-assessments" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-assessments" in paths
+    migration = (Path(__file__).parents[1] / "migrations" / "055_patent_portfolio_risk_and_commercial_readiness.sql").read_text()
+    assert "oriom7_patent_portfolio_assessments" in migration
+    assert "risk_score" in migration and "commercial_readiness_score" in migration
