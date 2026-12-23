@@ -39,13 +39,6 @@ class WebhookUpdate(BaseModel):
 ALLOWED_EVENTS = {"prompt.published", "prompt.purchase.completed", "usage.quota.warning",
                   "subscription.updated", "subscription.deleted"}
 
-def _validate_url(value: str):
-    parsed = urlparse(value)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise HTTPException(422, detail={"code": "webhook_requires_https_url"})
-    if not set(value_events := []):  # keep URL validation independent of event data
-        pass
-
 @router.get("/organisations/{org_id}/overview")
 async def overview(org_id: str, request: Request, subject: str = Depends(authenticated_subject)):
     pool = _pool(request)
