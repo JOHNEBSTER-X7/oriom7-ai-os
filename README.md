@@ -109,3 +109,24 @@ See [`docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md`](docs/ORIOM7_
 ## Global multilingual and literacy-inclusive search
 
 ORIOM7's global language and inclusion programme is specified in [Global Multilingual Search and Accessibility](docs/ORIOM7_GLOBAL_MULTILINGUAL_SEARCH_AND_ACCESSIBILITY.md). The API includes Unicode-normalized query profiling, explicit language-tag validation and writing-system evidence in search responses. It also supports an optional operator-supplied local fastText language-identification model, reporting predicted language and confidence without silently filtering cross-language results. Translation, speech, visual search, cross-language quality evaluation and per-language benchmarks remain separate implementation work. Worldwide coverage is a target, not a current support claim.
+
+
+## Developer console API foundation
+
+Organisation-level developer console endpoints now expose a plan and usage overview, daily usage series, subscription and recent checkout state, and webhook endpoint configuration. Webhook signing secrets are returned once and stored as HMAC digests. The endpoint/delivery-ledger schema is migration 018. **Webhook delivery is not active**: an SSRF-hardened dispatcher, retry worker and delivery log API must be implemented before production use. Invoice retrieval and the graphical console are also outstanding. See [Developer Console API](docs/DEVELOPER_CONSOLE_API.md).
+
+Minimal dependency-free JavaScript and Python SDK starters are in `sdks/javascript` and `sdks/python`; they are scaffolds and have not been published to package registries.
+
+
+## Developer console
+
+The Next.js application includes an initial `/developer` console for organisation selection, plan and request metrics, daily usage visualisation, API key creation/revocation and webhook endpoint configuration. It uses a same-origin authenticated proxy to the FastAPI developer and enterprise APIs. The console depends on the developer-console endpoints and database migrations 016–018 being deployed. Webhook delivery is not active; the UI explicitly warns against relying on configured endpoints for production event delivery. See [Developer Console API](docs/DEVELOPER_CONSOLE_API.md).
+
+
+### Developer experience additions
+
+The `/developer` dashboard now includes a read-only interactive API explorer for selected catalogue and plan endpoints. A TypeScript SDK starter is available at `sdks/typescript`, alongside the JavaScript and Python starters. The explorer does not persist entered API keys; SDK packages remain unpublished and require release validation.
+
+
+### OAuth developer applications
+The developer console supports confidential OAuth 2.0 client registration, secret rotation and revocation, short-lived client-credentials tokens, and organisation security audit events. The platform supports confidential client_credentials and authorisation-code + PKCE grants, signed-in user consent, single-use authorisation codes, rotating refresh tokens and the `prompt:read` scope. It is not an OpenID Connect provider and public browser/mobile clients without a secret are not supported. Apply migration 019 before enabling.

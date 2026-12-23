@@ -14,6 +14,16 @@ from knowledge_graph import router as knowledge_graph_router
 from research_agents import router as research_agents_router
 from capability_registry import router as capability_registry_router
 from language_intelligence import build_language_detector_from_env
+from prompt_sources import router as prompt_sources_router
+from prompt_discovery import router as prompt_discovery_router
+from prompt_catalogue import router as prompt_catalogue_router
+from prompt_evaluation import router as prompt_evaluation_router
+from marketplace import router as marketplace_router
+from enterprise import router as enterprise_router
+from billing import router as billing_router
+from developer_console import router as developer_console_router
+from oauth import router as oauth_router
+from api_platform import api_platform_middleware
 
 
 @asynccontextmanager
@@ -62,6 +72,16 @@ app.include_router(ingestion_router)
 app.include_router(knowledge_graph_router)
 app.include_router(research_agents_router)
 app.include_router(capability_registry_router)
+app.include_router(prompt_sources_router)
+app.include_router(prompt_discovery_router)
+app.include_router(prompt_catalogue_router)
+app.include_router(prompt_evaluation_router)
+app.include_router(marketplace_router)
+app.include_router(enterprise_router)
+app.include_router(billing_router)
+app.include_router(developer_console_router)
+app.include_router(oauth_router)
+app.middleware('http')(api_platform_middleware)
 
 
 @app.get("/v1/status", tags=["system"])
