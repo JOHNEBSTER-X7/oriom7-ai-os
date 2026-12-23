@@ -74,3 +74,47 @@ def test_technology_profile_extracts_cpc_and_ipc_records():
     profile = _classification_profile(data)
     assert profile["cpc"] == [{"classificationSymbol": "G06N"}]
     assert profile["ipc"] == [{"classificationSymbol": "G06F"}]
+
+
+def test_patent_relationship_request_accepts_evidence_qualified_edge():
+    from patent_intelligence import PatentRelationshipCreateRequest
+
+    edge = PatentRelationshipCreateRequest(
+        subject_type="patent",
+        subject_identifier="US-2024-1234567-A1",
+        relationship_type="assigned_to",
+        object_type="company",
+        object_identifier="company:example-001",
+        source_provider="uspto_odp",
+        evidence_status="source_recorded",
+        source_url="https://example.org/register-record",
+    )
+    assert edge.evidence_status == "source_recorded"
+    assert edge.relationship_type == "assigned_to"
+
+
+def test_patent_relationship_request_rejects_unknown_relationship():
+    from patent_intelligence import PatentRelationshipCreateRequest
+
+    with pytest.raises(ValidationError):
+        PatentRelationshipCreateRequest(
+            subject_type="patent",
+            subject_identifier="US-2024-1234567-A1",
+            relationship_type="owns_definitely",
+            object_type="company",
+            object_identifier="company:example-001",
+        )
+
+
+def test_patent_relationship_request_rejects_invalid_provider():
+    from patent_intelligence import PatentRelationshipCreateRequest
+
+    with pytest.raises(ValidationError):
+        PatentRelationshipCreateRequest(
+            subject_type="patent",
+            subject_identifier="US-2024-1234567-A1",
+            relationship_type="cites",
+            object_type="patent",
+            object_identifier="US-2020-7654321-A1",
+            source_provider="made_up_registry",
+        )
