@@ -166,3 +166,22 @@ The family response is limited to the USPTO domestic continuity and foreign-prio
 ### Portfolio intelligence dashboard
 
 The Technology Transfer Exchange dashboard now includes a Patent Portfolio Intelligence panel. It loads patent-application assets from the tenant IP register and lets a user refresh USPTO evidence for each asset with a recorded application number. The panel surfaces assignment, continuity, foreign-priority and classification counts from the saved snapshot. It does not overwrite local legal or ownership status fields.
+
+
+## European Patent Office OPS integration
+
+The EPO OPS adapter uses OAuth 2.0 client credentials. Configure `EPO_OPS_KEY` and `EPO_OPS_SECRET` from an application registered in the EPO Developer Portal. The adapter requests a token from the EPO OPS v3.2 token endpoint and retrieves the family response with bibliographic and legal data using the publication identifier in DOCDB format.
+
+Endpoint:
+
+- `POST /v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/epo-ops/refresh`
+
+Optional query parameter: `publication_number`. If omitted, the IP asset's recorded publication number is used. The response and timestamped snapshot preserve family members and legal-event records, with source provenance. It does not automatically update the asset's legal status or ownership.
+
+Provider status endpoint:
+
+- `GET /v1/patent-intelligence/organisations/{org_id}/providers`
+
+WIPO PATENTSCOPE remains catalogued as a research portal, not a general public search API adapter. No WIPO API connectivity is claimed.
+
+EPO documentation: https://www.epo.org/en/searching-for-patents/data/web-services/ops
