@@ -275,6 +275,10 @@ class CommercialisationDiscoveryRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=300)
     include_nih_awards: bool = True
     include_us_grants: bool = False
+    include_ukri_awards: bool = True
+    include_cordis_projects: bool = True
+    include_uk_company_candidates: bool = False
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
     applicant_types: list[str] = Field(default_factory=list, max_length=10)
     limit: int = Field(default=10, ge=1, le=50)
 
@@ -408,56 +412,88 @@ async def discover_commercialisation_and_funding(
     pool = await _member(request, org_id, subject, True)
     result: dict[str, Any] = {
         "topic": payload.topic, "research_awards": [], "funding_opportunities": [],
+        "ukri_research_awards": [], "eu_research_projects": [], "uk_company_candidates": [],
         "technology_transfer_pathways": [
             {"pathway": "university technology-transfer office", "status": "referral_workflow_not_integrated",
              "note": "Identify the relevant institution from publication affiliations, then verify its official TTO contact and licensing process."},
             {"pathway": "research-to-startup / spinout", "status": "candidate_pathway",
              "note": "Requires confirmation from the institution, inventors and relevant rights holders."},
             {"pathway": "industry research collaboration", "status": "candidate_pathway",
-             "note": "A publication or award does not establish that a collaboration opportunity is open."},
+             "note": "A publication, company record or award does not establish that a collaboration opportunity is open."},
         ],
         "limitations": [],
     }
+
+    async def audit(provider: str, query_type: str, metadata: dict[str, Any],
+                    rows: list[dict[str, Any]], source_url: str) -> None:
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6::jsonb,$7,$8)""",
+                org_id, subject, provider, query_type,
+                json.dumps({"topic": payload.topic, "limit": payload.limit,
+                            "country_code": payload.country_code}),
+                json.dumps(metadata, default=str), len(rows), source_url)
+
     if payload.include_nih_awards:
         try:
             rows, source_url, metadata = await _nih_awards(payload.topic, payload.limit)
             result["research_awards"] = rows
-            async with pool.acquire() as conn:
-                await conn.execute(
-                    """INSERT INTO oriom7_public_data_queries
-                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
-                       VALUES($1::uuid,$2,'nih_reporter','research_award_search',$3::jsonb,$4::jsonb,$5,$6)""",
-                    org_id, subject, json.dumps({"topic": payload.topic, "limit": payload.limit}),
-                    json.dumps(metadata), len(rows), source_url,
-                )
+            await audit("nih_reporter", "research_award_search", metadata, rows, source_url)
         except HTTPException as exc:
             result["limitations"].append({"provider": "nih_reporter",
                 "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"})
+
     if payload.include_us_grants:
         try:
             rows, source_url, metadata = await _simpler_grants(payload.topic, payload.limit, payload.applicant_types)
             result["funding_opportunities"] = rows
-            async with pool.acquire() as conn:
-                await conn.execute(
-                    """INSERT INTO oriom7_public_data_queries
-                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
-                       VALUES($1::uuid,$2,'simpler_grants','grant_opportunity_search',$3::jsonb,$4::jsonb,$5,$6)""",
-                    org_id, subject, json.dumps({"topic": payload.topic, "limit": payload.limit,
-                                                "applicant_types": payload.applicant_types}),
-                    json.dumps(metadata), len(rows), source_url,
-                )
+            await audit("simpler_grants", "grant_opportunity_search", metadata, rows, source_url)
         except HTTPException as exc:
             result["limitations"].append({"provider": "simpler_grants",
                 "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"})
+
+    if payload.include_ukri_awards:
+        try:
+            rows, source_url, metadata = await _ukri_gtr_search(payload.topic, "funds", payload.limit)
+            result["ukri_research_awards"] = rows
+            await audit("ukri_gtr_v3", "research_funding_search", metadata, rows, source_url)
+        except HTTPException as exc:
+            result["limitations"].append({"provider": "ukri_gtr_v3",
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"})
+
+    if payload.include_cordis_projects:
+        try:
+            rows, source_url, metadata = await _cordis_consortia(payload.topic, payload.country_code, payload.limit)
+            result["eu_research_projects"] = rows
+            await audit("cordis_eurio", "eu_research_project_search", metadata, rows, source_url)
+        except HTTPException as exc:
+            result["limitations"].append({"provider": "cordis_eurio",
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"})
+
+    if payload.include_uk_company_candidates:
+        try:
+            rows, source_url, metadata = await _companies_house_search(payload.topic, payload.limit)
+            result["uk_company_candidates"] = rows
+            await audit("companies_house", "uk_company_candidate_search", metadata, rows, source_url)
+        except HTTPException as exc:
+            result["limitations"].append({"provider": "companies_house",
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"})
+
     result["counts"] = {
-        "research_awards": len(result["research_awards"]),
-        "funding_opportunities": len(result["funding_opportunities"]),
+        "nih_research_awards": len(result["research_awards"]),
+        "us_funding_opportunities": len(result["funding_opportunities"]),
+        "ukri_research_awards": len(result["ukri_research_awards"]),
+        "eu_research_projects": len(result["eu_research_projects"]),
+        "uk_company_candidates": len(result["uk_company_candidates"]),
     }
     result["warning"] = (
-        "Historical research awards are not open funding opportunities. Grants search results are not eligibility "
-        "determinations. Funding records and publication affiliations do not prove that a technology is available "
-        "for licensing, that an institution owns it, or that a spinout/collaboration is approved. Confirm deadlines, "
-        "eligibility, award terms and IP rights with the funding agency and rights holders."
+        "Historical research awards and project participation are not open funding or commercial opportunities. "
+        "Company-register matches are identity candidates, not verified spinouts or technology owners. Grants search "
+        "results are not eligibility determinations. None of these records establishes IP ownership, chain of title, "
+        "licensing authority, institutional endorsement, buyer intent or willingness to transact. Confirm current "
+        "deadlines, eligibility, award terms, company identity and IP rights with the relevant official sources."
     )
     return result
 
