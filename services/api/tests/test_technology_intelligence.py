@@ -349,3 +349,20 @@ def test_researcher_relationship_graph_api_contract_and_review_gate():
     assert "researcher_identifier_not_linked_to_review" in source
     assert "rejected_researcher_candidate_cannot_be_linked" in source
     assert 'status = "tenant_reviewed" if review["review_status"] == "confirmed" else "review_candidate"' in source
+
+def test_researcher_commercialisation_match_route_contract_and_evidence_gates():
+    from technology_intelligence import router
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/researcher-commercialisation-matches"
+    )
+    assert "GET" in route.methods
+    assert {item.name for item in route.dependant.query_params} >= {"review_id", "limit"}
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "review_status='confirmed'" in source
+    assert "evidence_status IN ('tenant_reviewed','institution_confirmed','rights_holder_confirmed')" in source
+    assert "oriom7_corporate_demand_profiles" in source
+    assert "oriom7_technology_opportunities" in source
+    assert "shared_exact_keywords" in source
+    assert "does not contact researchers" in source
