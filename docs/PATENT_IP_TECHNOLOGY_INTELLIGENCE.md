@@ -218,3 +218,19 @@ Supported relationship types include affiliation, employment, education, authors
 Every edge must reference a tenant-owned researcher identity review and use an identifier recorded on that review. Rejected candidates cannot be linked. A confirmed review produces the `tenant_reviewed` status; other candidates remain `review_candidate`. This status records a tenant review decision only and does not independently verify the underlying fact. Institution- and rights-holder-confirmed statuses are reserved for future evidence-governed review operations and are not automatically assigned.
 
 No public graph exposure, cross-tenant traversal or automatic edge generation is enabled. Relationship evidence is stored as submitted and must be checked against authoritative institutional, patent, publication and rights records before operational reliance.
+
+## Researcher-to-commercialisation opportunity matching
+
+A tenant-scoped discovery endpoint is available:
+
+`GET /v1/technology-intelligence/organisations/{org_id}/researcher-commercialisation-matches`
+
+Optional parameters:
+- `review_id`: limit matching to one researcher identity review.
+- `limit`: maximum returned matches (1–100; default 50).
+
+The engine considers only researcher identity reviews with status `confirmed` and relationship edges with evidence status `tenant_reviewed`, `institution_confirmed` or `rights_holder_confirmed`. It extracts terms from relationship labels and identifiers for technology, research project, publication, patent and laboratory edges, then compares those terms against exact case-insensitive technology keywords on active/candidate corporate demand profiles and open technology opportunities.
+
+The score is a simple discovery indicator: 25 points per shared exact keyword, capped at 75. Each result includes the researcher review, commercial target, shared keyword basis and relationship evidence.
+
+This is tenant-local discovery, not a global marketplace or an assertion of researcher availability, interest, capacity, institutional endorsement, buyer intent or commercial fit. A tenant-confirmed identity review and tenant-reviewed edge are not independent verification. The endpoint does not contact parties, create partnerships, or generate new relationship edges.
