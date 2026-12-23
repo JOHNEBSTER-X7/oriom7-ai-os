@@ -271,6 +271,15 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
 
 
+
+class InstitutionTechnologyCapabilityRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    institution_openalex_id: str = Field(min_length=10, max_length=120)
+    topic: str = Field(min_length=3, max_length=300)
+    from_year: int | None = Field(default=None, ge=1900, le=2100)
+    limit: int = Field(default=25, ge=1, le=50)
+
+
 class ORCIDProfileRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     orcid: str = Field(pattern=r"^(\d{4}-){3}\d{3}[\dX]$", max_length=19)
@@ -4113,4 +4122,114 @@ async def match_researchers_to_commercialisation_opportunities(
             "This endpoint does not contact researchers, institutions or companies and does not create partnerships or graph edges.",
             "No cross-tenant records or public global marketplace data are queried.",
         ],
+    }
+
+@router.post("/organisations/{org_id}/institution-technology-capability-discovery", status_code=200)
+async def discover_institution_technology_capabilities(
+    org_id: str,
+    payload: InstitutionTechnologyCapabilityRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Build an evidence-labelled institution capability profile from OpenAlex works."""
+    pool = await _member(request, org_id, subject, True)
+    institution_id = payload.institution_openalex_id.strip()
+    if not re.fullmatch(r"https://openalex\\.org/I[0-9A-Za-z]+", institution_id):
+        raise HTTPException(422, detail={"code": "invalid_openalex_institution_id"})
+    filters = [f"institutions.id:{institution_id}", "type:article"]
+    if payload.from_year:
+        filters.append(f"from_publication_date:{payload.from_year}-01-01")
+    params: dict[str, str] = {
+        "search": payload.topic,
+        "filter": ",".join(filters),
+        "per_page": str(payload.limit),
+        "select": "id,doi,title,publication_year,authorships,topics,cited_by_count,type",
+        "sort": "cited_by_count:desc",
+    }
+    if os.getenv("OPENALEX_API_KEY"):
+        params["api_key"] = os.getenv("OPENALEX_API_KEY")
+    if os.getenv("ORIOM7_OPENALEX_MAILTO"):
+        params["mailto"] = os.getenv("ORIOM7_OPENALEX_MAILTO")
+    data, source_url = await _get_json("https://api.openalex.org/works", params)
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise HTTPException(502, detail={"code": "openalex_institution_works_unexpected_response"})
+
+    capabilities: dict[str, dict[str, Any]] = {}
+    institution_records: dict[str, dict[str, Any]] = {}
+    works = []
+    for record in data["results"]:
+        if not isinstance(record, dict):
+            continue
+        works.append({
+            "openalex_work_id": record.get("id"), "doi": record.get("doi"),
+            "title": record.get("title"), "publication_year": record.get("publication_year"),
+            "cited_by_count": record.get("cited_by_count"),
+        })
+        for authorship in record.get("authorships", []) if isinstance(record.get("authorships"), list) else []:
+            if not isinstance(authorship, dict):
+                continue
+            author = authorship.get("author") if isinstance(authorship.get("author"), dict) else {}
+            for institution in authorship.get("institutions", []) if isinstance(authorship.get("institutions"), list) else []:
+                if not isinstance(institution, dict) or institution.get("id") != institution_id:
+                    continue
+                institution_records[institution_id] = {
+                    "openalex_id": institution.get("id"), "name": institution.get("display_name"),
+                    "ror": institution.get("ror"), "country_code": institution.get("country_code"),
+                }
+                for topic in record.get("topics", []) if isinstance(record.get("topics"), list) else []:
+                    if not isinstance(topic, dict):
+                        continue
+                    topic_id = topic.get("id") or topic.get("display_name")
+                    if not topic_id:
+                        continue
+                    item = capabilities.setdefault(topic_id, {
+                        "topic_id": topic.get("id"), "topic": topic.get("display_name"),
+                        "field": (topic.get("field") or {}).get("display_name") if isinstance(topic.get("field"), dict) else None,
+                        "domain": (topic.get("domain") or {}).get("display_name") if isinstance(topic.get("domain"), dict) else None,
+                        "works": [], "author_records": {},
+                    })
+                    item["works"].append(record.get("id"))
+                    if author.get("id"):
+                        item["author_records"][author["id"]] = author.get("display_name")
+
+    capability_rows = []
+    for item in capabilities.values():
+        capability_rows.append({
+            "topic_id": item["topic_id"], "topic": item["topic"], "field": item["field"],
+            "domain": item["domain"], "works_count": len(set(item["works"])),
+            "author_record_count": len(item["author_records"]),
+            "sample_work_ids": list(dict.fromkeys(item["works"]))[:10],
+        })
+    capability_rows.sort(key=lambda item: (item["works_count"], item["author_record_count"]), reverse=True)
+    metadata = {
+        "provider": "openalex", "institution_openalex_id": institution_id,
+        "total_matching_works": data.get("meta", {}).get("count") if isinstance(data.get("meta"), dict) else None,
+        "works_returned": len(works), "capability_topics": len(capability_rows),
+    }
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'openalex','institution_technology_capability_discovery',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id, subject,
+            json.dumps({"institution_openalex_id": institution_id, "topic": payload.topic,
+                        "from_year": payload.from_year, "limit": payload.limit}),
+            json.dumps(metadata), len(capability_rows), source_url,
+        )
+    return {
+        "institution": institution_records.get(institution_id, {"openalex_id": institution_id, "name": None}),
+        "query": {"topic": payload.topic, "from_year": payload.from_year},
+        "capability_topics": capability_rows,
+        "sample_works": works,
+        "counts": {"works_returned": len(works), "capability_topics": len(capability_rows)},
+        "source": {"provider": "OpenAlex", "source_url": source_url, "evidence_status": "bibliographic_observation"},
+        "interpretation": {
+            "status": "research_capability_candidates",
+            "limitations": [
+                "Publication topics are bibliographic classifications, not a verified current laboratory capability inventory.",
+                "Author affiliation in a work does not establish current employment, institutional endorsement or authority to negotiate.",
+                "Publication volume and citation counts are not technology readiness, patent ownership, commercial availability or licensing status.",
+                "This endpoint does not discover TTO contact details, verify research facilities, or contact the institution.",
+            ],
+        },
     }
