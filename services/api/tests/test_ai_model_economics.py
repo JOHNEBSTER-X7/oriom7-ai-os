@@ -25,5 +25,5 @@ def test_usage_accepts_multimodal_units():
     assert payload.cost_microusd==1200
 
 def test_usage_rejects_success_count_over_request_count():
-    payload=UsageCreate(provider_key="openai",model_id="test-model",request_count=1,successful_requests=2)
-    assert payload.successful_requests > payload.request_count
+    with pytest.raises(ValidationError):
+        UsageCreate(provider_key="openai",model_id="test-model",request_count=1,successful_requests=2)
