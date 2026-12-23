@@ -250,3 +250,15 @@ accepts:
 It queries OpenAlex works filtered to the selected institution and topic, then groups observed publication topics into capability candidates. Each topic reports its publication count, distinct author-record count and sample work identifiers. The source query and result metadata are recorded in the tenant public-data audit table.
 
 These are bibliographic signals only. They do not establish current laboratory capability, researcher employment, institutional endorsement, technology readiness, patent ownership, licensing availability or authority to negotiate. OpenAlex coverage and affiliation metadata may be incomplete or stale. This endpoint does not discover TTO contact details or contact institutions.
+
+## Technology-transfer office discovery and directory reconciliation
+
+The endpoint
+
+`POST /v1/technology-intelligence/organisations/{org_id}/technology-transfer-office-discovery`
+
+accepts a research/technology query, optional two-letter country code and result limit (1–50). It searches OpenAlex institution records, then reconciles candidate institution names against the requesting tenant's existing `oriom7_technology_transfer_offices` directory.
+
+Each result includes the institution's OpenAlex identifier, ROR identifier where supplied, country, institution type, official homepage URL, observed research metrics, any exact-normalised tenant directory match, and suggested search phrases for locating technology-transfer, innovation, enterprise or knowledge-exchange offices. The provider query is recorded in the tenant public-data audit table.
+
+This is an institution discovery and directory reconciliation workflow, not an authoritative global TTO registry. OpenAlex does not supply verified TTO contact details through this endpoint. The implementation deliberately does not infer TTO URLs, email addresses, phone numbers or licensing contacts from the institution homepage. A tenant directory match is not proof of current office status or institutional authority. Confirm the office, contact route, licensing authority and mandate using official institutional sources before outreach or reliance.
