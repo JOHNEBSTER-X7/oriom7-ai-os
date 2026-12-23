@@ -348,3 +348,53 @@ def test_readiness_assessment_requires_rationale_and_valid_evidence():
         rationale="Prototype demonstrated in a controlled laboratory environment.",
     )
     assert assessment.evidence_status == "source_recorded"
+
+
+def test_acquisition_screen_weighted_score_is_explainable_and_bounded():
+    from technology_intelligence import (
+        TechnologyAcquisitionScreenRequest,
+        _acquisition_weighted_score,
+    )
+
+    maximum = TechnologyAcquisitionScreenRequest(
+        opportunity_id="00000000-0000-0000-0000-000000000001",
+        target_name="Example Spinout",
+        target_type="spinout",
+        strategic_fit=5,
+        technology_maturity=5,
+        ip_position=5,
+        market_potential=5,
+        commercial_evidence=5,
+        team_and_execution=5,
+        regulatory_and_compliance=5,
+        integration_feasibility=5,
+        rationale="All dimensions are rated at the maximum for scoring test coverage.",
+    )
+    minimum = maximum.model_copy(update={
+        "strategic_fit": 0, "technology_maturity": 0, "ip_position": 0,
+        "market_potential": 0, "commercial_evidence": 0, "team_and_execution": 0,
+        "regulatory_and_compliance": 0, "integration_feasibility": 0,
+    })
+    assert _acquisition_weighted_score(maximum) == 100
+    assert _acquisition_weighted_score(minimum) == 0
+
+
+def test_acquisition_screen_requires_link_and_valid_dimension_scores():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import TechnologyAcquisitionScreenRequest
+
+    with pytest.raises(ValidationError):
+        TechnologyAcquisitionScreenRequest(
+            target_name="Example Technology",
+            target_type="technology_asset",
+            strategic_fit=6,
+            technology_maturity=2,
+            ip_position=2,
+            market_potential=2,
+            commercial_evidence=2,
+            team_and_execution=2,
+            regulatory_and_compliance=2,
+            integration_feasibility=2,
+            rationale="Initial screening assessment for a candidate asset.",
+        )
