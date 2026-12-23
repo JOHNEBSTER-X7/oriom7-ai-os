@@ -26,6 +26,8 @@ def _required_scope(path:str,method:str)->str|None:
         return "global-scale:read" if method == "GET" else "global-scale:write"
     if path.startswith("/v1/ai-economics/"):
         return "ai-economics:read" if method == "GET" else "ai-economics:write"
+    if path.startswith("/v1/agents/"):
+        return "agent:read" if method == "GET" else "agent:write"
     return None
 async def api_platform_middleware(request:Request,call_next):
     auth=request.headers.get("authorization","")
