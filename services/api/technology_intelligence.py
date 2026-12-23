@@ -2932,6 +2932,16 @@ async def set_licensing_listing_publication_status(
     """Allow tenant-controlled publication of candidate listings after internal review."""
     pool = await _member(request,org_id,subject,True)
     async with pool.acquire() as conn:
+        if payload.publication_status == "published":
+            eligible = await conn.fetchval(
+                """SELECT EXISTS(
+                     SELECT 1 FROM oriom7_technology_transfer_listings l
+                     JOIN oriom7_technology_transfer_offices t ON t.org_id=l.org_id AND t.tto_id=l.tto_id
+                     WHERE l.org_id=$1::uuid AND l.listing_id=$2::uuid
+                       AND t.evidence_status='institution_confirmed' AND t.identity_status='confirmed')""",
+                org_id,str(listing_id))
+            if not eligible:
+                raise HTTPException(409,detail={"code":"institution_identity_and_authority_confirmation_required"})
         row=await conn.fetchrow(
             """UPDATE oriom7_technology_transfer_listings SET publication_status=$3,updated_at=now()
                WHERE org_id=$1::uuid AND listing_id=$2::uuid
