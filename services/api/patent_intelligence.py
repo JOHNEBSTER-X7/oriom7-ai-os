@@ -514,3 +514,154 @@ async def list_ip_asset_portfolio_intelligence(
                ORDER BY retrieved_at DESC LIMIT $3""",org_id,ip_asset_id,limit)
     return {"snapshots":[dict(row) for row in rows],"count":len(rows),
             "warning":"Snapshots preserve source observations. Review status is separate from official register status and legal conclusions."}
+
+
+import base64
+import re
+import xml.etree.ElementTree as ET
+
+
+EPO_OPS_BASE = "https://ops.epo.org/3.2"
+EPO_OPS_REST = f"{EPO_OPS_BASE}/rest-services"
+
+
+def _normalise_docdb_publication_number(value: str) -> str:
+    compact = re.sub(r"\\s+", "", value.upper())
+    match = re.fullmatch(r"([A-Z]{2})[.]?([0-9]{1,12})[.]?([A-Z][0-9]?)", compact)
+    if not match:
+        raise HTTPException(422, detail={"code":"invalid_docdb_publication_number",
+            "message":"Use a publication identifier such as EP.1000000.A1 or EP1000000A1."})
+    return f"{match.group(1)}.{match.group(2)}.{match.group(3)}"
+
+
+async def _epo_ops_access_token() -> str:
+    key = os.getenv("EPO_OPS_KEY")
+    secret = os.getenv("EPO_OPS_SECRET")
+    if not key or not secret:
+        raise HTTPException(503,detail={"code":"epo_ops_credentials_not_configured",
+            "required_environment":["EPO_OPS_KEY","EPO_OPS_SECRET"]})
+    credentials = base64.b64encode(f"{key}:{secret}".encode()).decode()
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT,follow_redirects=False) as client:
+            response = await client.post(
+                f"{EPO_OPS_BASE}/auth/accesstoken",
+                headers={"Authorization":f"Basic {credentials}","Content-Type":"application/x-www-form-urlencoded"},
+                data={"grant_type":"client_credentials"})
+            response.raise_for_status()
+            data = response.json()
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        if status in (401,403):
+            raise HTTPException(502,detail={"code":"epo_ops_authentication_failed","provider_status":status}) from exc
+        raise HTTPException(502,detail={"code":"epo_ops_token_service_error","provider_status":status}) from exc
+    except (httpx.HTTPError,ValueError) as exc:
+        raise HTTPException(502,detail={"code":"epo_ops_token_service_unavailable","failure_type":type(exc).__name__}) from exc
+    token = data.get("access_token") if isinstance(data,dict) else None
+    if not token: raise HTTPException(502,detail={"code":"epo_ops_token_missing"})
+    return token
+
+
+async def _get_epo_family_legal(publication_number: str) -> tuple[str,str]:
+    docdb = _normalise_docdb_publication_number(publication_number)
+    token = await _epo_ops_access_token()
+    url = f"{EPO_OPS_REST}/family/publication/docdb/{quote(docdb,safe='.')}/biblio,legal"
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT,follow_redirects=False) as client:
+            response = await client.get(url,headers={"Authorization":f"Bearer {token}","Accept":"application/ops+xml"})
+            response.raise_for_status()
+            if len(response.content)>MAX_RESPONSE_BYTES:
+                raise HTTPException(502,detail={"code":"epo_ops_response_too_large"})
+            return response.text,url
+    except HTTPException: raise
+    except httpx.HTTPStatusError as exc:
+        status=exc.response.status_code
+        code="epo_ops_quota_or_rate_limit" if status in (403,429) else "epo_ops_record_not_found" if status==404 else "epo_ops_provider_error"
+        raise HTTPException(502,detail={"code":code,"provider_status":status}) from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(502,detail={"code":"epo_ops_provider_unavailable","failure_type":type(exc).__name__}) from exc
+
+
+def _parse_epo_family_legal(xml_text: str) -> tuple[list[dict[str,str]],list[dict[str,str]]]:
+    try: root=ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise HTTPException(502,detail={"code":"epo_ops_invalid_xml"}) from exc
+    family=[]
+    legal=[]
+    for member in root.iter():
+        if member.tag.split("}")[-1] != "family-member": continue
+        member_data={}
+        for doc in member.iter():
+            if doc.tag.split("}")[-1] == "document-id":
+                fields={child.tag.split("}")[-1]:(child.text or "").strip() for child in list(doc)}
+                if fields.get("country") and fields.get("doc-number"):
+                    member_data.update({k:v for k,v in fields.items() if k in ("country","doc-number","kind","date")})
+        if member_data: family.append(member_data)
+        for event in member.iter():
+            if event.tag.split("}")[-1] == "legal":
+                legal.append({str(k):str(v) for k,v in event.attrib.items()} |
+                    {"text":" ".join("".join(event.itertext()).split())[:2000]})
+    return _unique_records(family),_unique_records(legal)
+
+
+@router.post("/organisations/{org_id}/ip-assets/{ip_asset_id}/epo-ops/refresh")
+async def refresh_epo_ops_patent_family_and_legal_events(
+    org_id: str,ip_asset_id: str,request: Request,
+    publication_number: str | None = Query(default=None,min_length=5,max_length=40),
+    subject: str = Depends(authenticated_subject)
+):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        asset=await conn.fetchrow(
+            """SELECT ip_asset_id::text,title,publication_number,application_number,jurisdiction,
+                      legal_status,ownership_status
+               FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid""",
+            org_id,ip_asset_id)
+    if not asset: raise HTTPException(404,detail={"code":"ip_asset_not_found"})
+    requested=publication_number or asset["publication_number"]
+    if not requested: raise HTTPException(422,detail={"code":"publication_number_required"})
+    docdb=_normalise_docdb_publication_number(requested)
+    xml_text,source_url=await _get_epo_family_legal(docdb)
+    family_members,legal_events=_parse_epo_family_legal(xml_text)
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row=await conn.fetchrow(
+                """INSERT INTO oriom7_patent_portfolio_snapshots
+                   (org_id,ip_asset_id,created_by,provider,application_number,bibliographic_data,
+                    assignment_records,continuity_records,technology_classifications,source_urls,
+                    legal_event_records,family_members)
+                   VALUES($1::uuid,$2::uuid,$3,'epo_ops',$4,$5::jsonb,'[]'::jsonb,$6::jsonb,
+                          '{}'::jsonb,$7,$8::jsonb,$9::jsonb)
+                   RETURNING snapshot_id::text,retrieved_at,review_status""",
+                org_id,ip_asset_id,subject,docdb,json.dumps({"source":"EPO OPS family/publication biblio,legal",
+                    "asset_title":asset["title"],"raw_xml":xml_text},default=str),
+                json.dumps({"scope":"EPO OPS family response","member_count":len(family_members)}),
+                [source_url],json.dumps(legal_events),json.dumps(family_members))
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,'epo_ops','patent_family_legal_events',$3::jsonb,$4::jsonb,$5,$6)""",
+                org_id,subject,json.dumps({"ip_asset_id":ip_asset_id,"publication_number":docdb}),
+                json.dumps({"family_member_count":len(family_members),"legal_event_count":len(legal_events)}),
+                len(family_members)+len(legal_events),source_url)
+    return {"snapshot":dict(row),"provider":"epo_ops","publication_number":docdb,
+        "family_members":family_members,"legal_events":legal_events,"source_url":source_url,
+        "signals":{"family_member_count":len(family_members),"legal_event_count":len(legal_events)},
+        "limitations":[
+            "Coverage is limited to family members and legal-event records returned by EPO OPS for this publication identifier.",
+            "EPO OPS data does not guarantee complete, current or legally conclusive status in every national register.",
+            "A family relationship does not establish common ownership, enforceability, validity or freedom to operate.",
+            "Legal events require interpretation against the relevant national register and underlying documents."
+        ]}
+
+
+@router.get("/organisations/{org_id}/providers")
+async def patent_intelligence_provider_status(org_id: str,request: Request,
+    subject: str = Depends(authenticated_subject)):
+    await _member(request,org_id,subject,False)
+    return {"providers":[
+        {"id":"uspto_odp","status":"live_adapter","credentials_configured":bool(os.getenv("USPTO_ODP_API_KEY"))},
+        {"id":"epo_ops","status":"live_adapter","credentials_configured":bool(os.getenv("EPO_OPS_KEY") and os.getenv("EPO_OPS_SECRET")),
+         "documentation":"https://www.epo.org/en/searching-for-patents/data/web-services/ops"},
+        {"id":"wipo_patentscope","status":"portal_only_no_general_public_search_api_adapter",
+         "documentation":"https://www.wipo.int/en/web/patentscope"}
+    ],"note":"Provider availability depends on credentials, subscription/usage terms, jurisdictional coverage and upstream service availability."}
