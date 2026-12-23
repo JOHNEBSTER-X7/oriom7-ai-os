@@ -99,3 +99,29 @@ def test_consolidated_commercialisation_intelligence_route_contract():
         assert table in source
     assert "tenant-scoped" in source
     assert "willingness to transact" in source
+
+def test_commercialisation_discovery_exposes_uk_eu_and_company_sources():
+    from technology_intelligence import CommercialisationDiscoveryRequest, router
+
+    payload = CommercialisationDiscoveryRequest(
+        topic="battery storage",
+        include_ukri_awards=True,
+        include_cordis_projects=True,
+        include_uk_company_candidates=True,
+        country_code="GB",
+    )
+    assert payload.include_ukri_awards is True
+    assert payload.include_cordis_projects is True
+    assert payload.include_uk_company_candidates is True
+    assert payload.country_code == "GB"
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/commercialisation-discovery"
+    )
+    source = __import__("inspect").getsource(route.endpoint)
+    for provider in ("_ukri_gtr_search", "_cordis_consortia", "_companies_house_search"):
+        assert provider in source
+    for category in ("ukri_research_awards", "eu_research_projects", "uk_company_candidates"):
+        assert category in source
+    assert "not verified spinouts" in source
