@@ -118,3 +118,54 @@ def test_patent_relationship_request_rejects_invalid_provider():
             object_identifier="US-2020-7654321-A1",
             source_provider="made_up_registry",
         )
+
+def test_extract_inventor_candidates_preserves_provider_evidence_without_identity_claim():
+    from patent_intelligence import _extract_inventor_candidates
+
+    data = {
+        "patentFileWrapperDataBag": [{
+            "inventorBag": [
+                {"inventorName": "Ada Example", "inventorSequenceNumber": 1},
+                {"inventor_name": "Grace Example", "sequence": 2},
+            ]
+        }]
+    }
+    candidates = _extract_inventor_candidates(data)
+    assert [item["name"] for item in candidates] == ["Ada Example", "Grace Example"]
+    assert all(item["evidence_status"] == "provider_record_unverified" for item in candidates)
+    assert candidates[0]["source_record"]["inventorName"] == "Ada Example"
+
+
+def test_patent_inventor_candidate_route_contract():
+    from patent_intelligence import router
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/organisations/{org_id}/applications/{application_number}/inventor-candidates"
+    )
+    assert "GET" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "_extract_inventor_candidates" in source
+    assert "No automatic fuzzy name matching" in source
+
+def test_researcher_inventor_comparison_request_and_route_guardrails():
+    from patent_intelligence import ResearcherInventorComparisonRequest, router
+
+    payload = ResearcherInventorComparisonRequest(
+        application_number="17123456",
+        researcher_name="Ada Example",
+        openalex_author_id="https://openalex.org/A123",
+        orcid="0000-0002-1825-0097",
+    )
+    assert payload.researcher_name == "Ada Example"
+    assert payload.orcid == "0000-0002-1825-0097"
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/organisations/{org_id}/researcher-inventor-comparison"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "exact_normalised_name_match" in source
+    assert "automatic_graph_write" in source
+    assert "not identity resolution" in source
