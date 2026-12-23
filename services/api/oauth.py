@@ -136,9 +136,26 @@ async def token(request:Request,authorization:str|None=Header(default=None)):
 async def revoke_token(request:Request,authorization:str|None=Header(default=None)):
     form=parse_qs((await request.body()).decode("utf-8","strict"),keep_blank_values=True)
     value=form.get("token",[""])[0]
-    if not value: raise HTTPException(400,detail={"error":"invalid_request"})
+    client_id=form.get("client_id",[""])[0]
+    client_secret=form.get("client_secret",[""])[0]
+    if authorization and authorization.lower().startswith("basic "):
+        import base64
+        try: client_id,client_secret=base64.b64decode(authorization[6:]).decode().split(":",1)
+        except Exception: raise HTTPException(401,detail={"error":"invalid_client"})
+    if not value or not client_id or not client_secret: raise HTTPException(401,detail={"error":"invalid_client"})
     pool=_pool(request)
     async with pool.acquire() as c:
-        await c.execute("UPDATE oriom7_oauth_access_tokens SET revoked_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL",_hash(value))
+        client=await c.fetchrow("SELECT client_secret_hash FROM oriom7_oauth_clients WHERE client_id=$1 AND status='active'",client_id)
+        if not client or not hmac.compare_digest(client["client_secret_hash"].strip(),_hash(client_secret)):
+            raise HTTPException(401,detail={"error":"invalid_client"})
+        await c.execute("UPDATE oriom7_oauth_access_tokens SET revoked_at=NOW() WHERE token_hash=$1 AND client_id=$2 AND revoked_at IS NULL",_hash(value),client_id)
     return {"revoked":True}
 
+@router.get("/organisations/{org_id}/audit-events")
+async def audit_events(org_id:str,request:Request,limit:int=50,subject:str=Depends(authenticated_subject)):
+    if limit<1 or limit>100: raise HTTPException(422,detail={"code":"limit_must_be_between_1_and_100"})
+    pool=_pool(request)
+    async with pool.acquire() as c:
+        await _role(c,org_id,subject,{"owner","admin"})
+        rows=await c.fetch("SELECT audit_id::text,event_type,resource_type,resource_id,metadata,created_at FROM oriom7_security_audit_events WHERE org_id=$1::uuid ORDER BY created_at DESC LIMIT $2",org_id,limit)
+    return {"events":[dict(r) for r in rows],"count":len(rows)}
