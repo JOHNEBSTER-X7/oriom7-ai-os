@@ -132,3 +132,15 @@ A reviewer can confirm or reject a stored candidate:
 `PATCH /v1/technology-intelligence/organisations/{org_id}/institution-identity-candidates/{candidate_id}`
 
 The decision requires a reasoned review note. Confirming a candidate writes the ROR identifier and a confirmed identity state to the linked local TTO/institution profile. The database prevents multiple confirmed ROR candidates for the same local record. Rejecting a candidate does not create a confirmed identity. These controls apply only to registry identity; they do not confer authority over patents, inventions or licensing.
+
+
+## Global institution directory and licensing marketplace
+
+Migration 051 adds a global ROR-backed institution cache and structured licensing listing fields: field of use, target territories, indicative terms, institution contact URL and publication status.
+
+New endpoints:
+- `POST /v1/technology-intelligence/organisations/{org_id}/global-institution-directory/search` — search the public ROR registry, return and cache organisation identity, aliases, type, country, city and official website where present. Query provenance is recorded in the tenant's public-data query log.
+- `PATCH /v1/technology-intelligence/organisations/{org_id}/technology-transfer-listings/{listing_id}/publication` — tenant member controls draft/published/withdrawn state.
+- `GET /v1/technology-intelligence/organisations/{org_id}/licensing-marketplace` — browse published listings within the tenant workspace, filter by keyword, country and licensing model.
+
+Listing creation now accepts field of use, target territories, indicative commercial terms and an institutional contact URL. New listings remain draft by default. Publishing controls visibility only; it is not evidence of institutional endorsement, rights ownership or actual licensing availability. The marketplace is currently tenant-scoped; a cross-tenant public marketplace requires institution opt-in, publication consent, moderation, and access-control design before implementation.
