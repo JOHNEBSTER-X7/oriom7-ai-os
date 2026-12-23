@@ -410,3 +410,107 @@ def _result_count(data: Any) -> int:
             if isinstance(value, list):
                 return len(value)
     return 0
+
+
+class PatentPortfolioRefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    application_number: str | None = Field(default=None, min_length=3, max_length=40)
+
+
+@router.post("/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence/refresh")
+async def refresh_ip_asset_portfolio_intelligence(
+    org_id: str, ip_asset_id: str, payload: PatentPortfolioRefreshRequest,
+    request: Request, subject: str = Depends(authenticated_subject)
+):
+    """Fetch auditable USPTO bibliographic, assignment, family and classification evidence for a tenant IP asset."""
+    pool = await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        asset = await conn.fetchrow(
+            """SELECT ip_asset_id::text,asset_type,title,application_number,publication_number,
+                      jurisdiction,filing_date,publication_date,grant_date,expiry_date,recorded_owner,
+                      legal_status,ownership_status
+               FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid""",
+            org_id,ip_asset_id)
+    if not asset: raise HTTPException(404,detail={"code":"ip_asset_not_found"})
+    application_number = _application_number(payload.application_number or asset["application_number"] or "")
+    bibliographic, bibliographic_url = await _get_uspto_application(application_number)
+    assignment_data, assignment_url = await _get_uspto_application(application_number,"assignment")
+    continuity, continuity_url = await _get_uspto_application(application_number,"continuity")
+    priority, priority_url = await _get_uspto_application(application_number,"foreign-priority")
+    assignments = _extract_bag(assignment_data,"assignmentBag")
+    family = {
+        "parent_continuity_records":_unique_records(_walk_named_values(continuity,("parentcontinuity",))),
+        "child_continuity_records":_unique_records(_walk_named_values(continuity,("childcontinuity",))),
+        "foreign_priority_records":_unique_records(_walk_named_values(priority,("foreignpriority",))),
+    }
+    classifications = _classification_profile(bibliographic)
+    sources = [bibliographic_url,assignment_url,continuity_url,priority_url]
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """INSERT INTO oriom7_patent_portfolio_snapshots
+                   (org_id,ip_asset_id,created_by,application_number,bibliographic_data,assignment_records,
+                    continuity_records,technology_classifications,source_urls)
+                   VALUES($1::uuid,$2::uuid,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb,$8::jsonb,$9)
+                   RETURNING snapshot_id::text,retrieved_at,review_status""",
+                org_id,ip_asset_id,subject,application_number,json.dumps(bibliographic,default=str),
+                json.dumps(assignments,default=str),json.dumps(family,default=str),
+                json.dumps(classifications,default=str),sources)
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,'uspto','patent_portfolio_intelligence',$3::jsonb,$4::jsonb,$5,$6)""",
+                org_id,subject,json.dumps({"ip_asset_id":ip_asset_id,"application_number":application_number}),
+                json.dumps({"assignment_records":len(assignments),"parent_links":len(family["parent_continuity_records"]),
+                            "child_links":len(family["child_continuity_records"]),
+                            "foreign_priorities":len(family["foreign_priority_records"])}),
+                len(assignments)+sum(len(x) for x in family.values())," | ".join(sources))
+    return {
+        "snapshot":dict(row),"asset":dict(asset),"provider":"uspto_odp",
+        "bibliographic_data":bibliographic,"assignment_records":assignments,
+        "family_relationships":family,"technology_classifications":classifications,
+        "source_urls":sources,
+        "portfolio_signals":{
+            "assignment_record_count":len(assignments),
+            "parent_continuity_count":len(family["parent_continuity_records"]),
+            "child_continuity_count":len(family["child_continuity_records"]),
+            "foreign_priority_count":len(family["foreign_priority_records"]),
+            "classification_count":sum(len(x) for x in classifications.values()),
+            "asset_record_expiry_date":str(asset["expiry_date"]) if asset["expiry_date"] else None,
+            "recorded_owner":asset["recorded_owner"],
+            "legal_status_recorded_in_oriom7":asset["legal_status"],
+            "ownership_status_recorded_in_oriom7":asset["ownership_status"]
+        },
+        "limitations":[
+            "USPTO source coverage is limited to records returned by the USPTO Open Data Portal; this is not a worldwide patent-family or legal-event feed.",
+            "Assignment records do not independently establish current chain of title or beneficial ownership.",
+            "Continuity and foreign-priority relationships do not establish that related rights are active, granted or in force.",
+            "Expiry dates and legal status in the local asset record have not been independently calculated or reconciled.",
+            "Technology classifications are not a legal scope or freedom-to-operate assessment."
+        ]
+    }
+
+
+@router.get("/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence")
+async def list_ip_asset_portfolio_intelligence(
+    org_id: str, ip_asset_id: str, request: Request,
+    limit: int = Query(default=10,ge=1,le=50),
+    subject: str = Depends(authenticated_subject)
+):
+    pool = await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid)",
+            org_id,ip_asset_id)
+        if not exists: raise HTTPException(404,detail={"code":"ip_asset_not_found"})
+        rows = await conn.fetch(
+            """SELECT snapshot_id::text,application_number,source_urls,retrieved_at,review_status,
+                      jsonb_array_length(assignment_records) AS assignment_record_count,
+                      jsonb_array_length(continuity_records->'parent_continuity_records') AS parent_count,
+                      jsonb_array_length(continuity_records->'child_continuity_records') AS child_count,
+                      jsonb_array_length(continuity_records->'foreign_priority_records') AS foreign_priority_count
+               FROM oriom7_patent_portfolio_snapshots
+               WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid
+               ORDER BY retrieved_at DESC LIMIT $3""",org_id,ip_asset_id,limit)
+    return {"snapshots":[dict(row) for row in rows],"count":len(rows),
+            "warning":"Snapshots preserve source observations. Review status is separate from official register status and legal conclusions."}
