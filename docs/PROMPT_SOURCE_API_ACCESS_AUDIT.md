@@ -65,4 +65,6 @@ Do not treat a repository's public visibility as permission to relicense its con
 
 ## Verification still required
 
-This audit reviewed current public documentation and repository licence declarations. It did not execute a live POST to the prompts.chat MCP endpoint, enumerate every upstream prompt, verify every file-level licence, or download a complete corpus. Those are explicit acceptance tests for the ingestion implementation. No third-party prompt text is bulk-imported by this documentation-only change.
+This audit reviewed current public documentation and repository licence declarations. The feature branch now includes a prompts.chat MCP search proxy, selected-ID import route, provenance-aware prompt table, GitHub repository file-metadata catalogue/indexer, migration, tests and configuration placeholders. It has not yet run a live ORIOM7 deployment smoke test, applied the database migration, enumerated the complete prompts.chat catalogue, verified every file-level licence, or imported a production corpus. GitHub tree responses marked truncated are not indexed. These remain acceptance tests before production activation.
+
+The implemented API routes are documented in [PROMPT_SOURCE_CONNECTOR.md](PROMPT_SOURCE_CONNECTOR.md). Prompt imports are inert and pending review by default. GitHub GPL and linked third-party text is not copied into the proprietary prompt library.
