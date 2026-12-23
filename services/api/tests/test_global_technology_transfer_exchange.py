@@ -123,3 +123,13 @@ def test_licensing_marketplace_and_publication_routes():
     paths = {route.path for route in router.routes}
     assert "/v1/technology-intelligence/organisations/{org_id}/licensing-marketplace" in paths
     assert "/v1/technology-intelligence/organisations/{org_id}/technology-transfer-listings/{listing_id}/publication" in paths
+
+
+def test_licensing_publication_requires_institution_identity_and_authority_gate():
+    from technology_intelligence import router
+    route = next(route for route in router.routes if route.path.endswith("/technology-transfer-listings/{listing_id}/publication"))
+    assert route.methods == {"PATCH"}
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "institution_identity_and_authority_confirmation_required" in source
+    assert "t.evidence_status='institution_confirmed'" in source
+    assert "t.identity_status='confirmed'" in source
