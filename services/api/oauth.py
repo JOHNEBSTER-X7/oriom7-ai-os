@@ -234,6 +234,7 @@ async def revoke_token(request:Request,authorization:str|None=Header(default=Non
     if request.headers.get("content-type","").split(";",1)[0].lower()!="application/x-www-form-urlencoded":
         raise HTTPException(415,detail={"error":"unsupported_media_type"})
     form=parse_qs((await request.body()).decode("utf-8","strict"),keep_blank_values=True); value=form.get("token",[""])[0]
+    if not value: raise HTTPException(400,detail={"error":"invalid_request"})
     cid,secret=_client_credentials(authorization,form)
     async with _pool(request).acquire() as c:
         await _client_auth(c,cid,secret)
