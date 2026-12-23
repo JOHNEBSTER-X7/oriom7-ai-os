@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 type Org = { org_id: string; name: string };
 type DiscoveryResult = { counts: { publications: number; research_institutions: number; ukri_research_records: number; patent_applications: number }; limitations?: { provider: string; code: string }[]; publications: { title?: string; doi?: string; url?: string }[]; research_institutions: { name?: string; id?: string }[]; };
 type MatchItem = { candidate_id: string; candidate_name: string; category: string; score: number; evidence_status: string; signals: { shared_technology_keywords: string[]; sector_match: boolean; geography_match: boolean; title_term_hits: string[] }; };
+type MarketplaceListing = { listing_id: string; title: string; summary: string; institution_name: string; country_code?: string; licensing_model: string; availability_status: string; field_of_use?: string; target_territories: string[]; };
 type Institution = { ror_id: string; institution_name: string; country_code?: string; city?: string; website_url?: string; institution_types: string[]; };
 type CaseItem = {
   case_id: string; case_reference: string; title: string; summary: string;
@@ -45,6 +46,8 @@ export default function TechnologyTransferExchange() {
   const [directoryQuery, setDirectoryQuery] = useState("");
   const [directoryCountry, setDirectoryCountry] = useState("GB");
   const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [marketplaceListings, setMarketplaceListings] = useState<MarketplaceListing[]>([]);
+  const [marketplaceBusy, setMarketplaceBusy] = useState(false);
   const [directoryBusy, setDirectoryBusy] = useState(false);
   const [discoveryResults, setDiscoveryResults] = useState<Record<string, DiscoveryResult>>({});
   const [discoveringCase, setDiscoveringCase] = useState("");
@@ -70,6 +73,12 @@ export default function TechnologyTransferExchange() {
   useEffect(() => {
     if (orgId) load(orgId).then(() => setMessage("Commercialisation workspace loaded.")).catch(error => setMessage(error.message));
   }, [orgId]);
+
+  async function loadMarketplace() {
+    if (!orgId) return; setMarketplaceBusy(true);
+    try { const result = await api<{ listings: MarketplaceListing[] }>(`/api/developer/technology-intelligence/organisations/${orgId}/licensing-marketplace?limit=50`); setMarketplaceListings(result.listings || []); setMessage(`Loaded ${result.listings.length} published licensing listings.`); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Marketplace could not be loaded."); } finally { setMarketplaceBusy(false); }
+  }
 
   async function searchDirectory(event: React.FormEvent) {
     event.preventDefault(); if (!orgId || directoryQuery.trim().length < 2) return;
@@ -180,6 +189,8 @@ export default function TechnologyTransferExchange() {
           <label>Country code<input value={directoryCountry} onChange={event => setDirectoryCountry(event.target.value.toUpperCase().slice(0,2))} maxLength={2} /></label>
           <button type="submit" disabled={directoryBusy || directoryQuery.trim().length < 2}>{directoryBusy ? "Searching…" : "Search global directory"}</button>
         </form>
+        <button type="button" className="secondary-button" disabled={marketplaceBusy} onClick={() => void loadMarketplace()}>{marketplaceBusy ? "Loading…" : "Browse licensing marketplace"}</button>
+        {marketplaceListings.length > 0 && <div className="developer-list">{marketplaceListings.map(item => <div className="developer-list-row" key={item.listing_id}><div><strong>{item.title}</strong><small>{item.institution_name} · {item.country_code || "Country not supplied"} · {item.licensing_model.replaceAll("_"," ")}</small><small>{item.availability_status.replaceAll("_"," ")} · Field: {item.field_of_use || "Not specified"} · Territories: {item.target_territories.join(", ") || "Not specified"}</small><small>{item.summary}</small></div></div>)}</div>}
         {institutions.length > 0 && <div className="developer-list">{institutions.map(item => <div className="developer-list-row" key={item.ror_id}><div><strong>{item.institution_name}</strong><small>{item.city || "Location not supplied"}{item.country_code ? ` · ${item.country_code}` : ""} · {item.institution_types.join(", ")}</small><small>ROR: {item.ror_id}</small>{item.website_url && <a href={item.website_url} target="_blank" rel="noreferrer">Institution website</a>}</div></div>)}</div>}
       </section>
       <p className="note">Candidate records are not verified licensing offers. Publication affiliations and patent register entries do not establish current ownership or authority to license. Evidence review, participant consent and institutional confirmation must be recorded before disclosure or transaction steps.</p>
