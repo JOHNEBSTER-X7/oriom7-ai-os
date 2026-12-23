@@ -32,6 +32,7 @@ from agent_orchestration import router as agent_orchestration_router
 from mcp_connectors import router as mcp_connectors_router
 from enterprise_connectors import router as enterprise_connectors_router
 from enterprise_knowledge import router as enterprise_knowledge_router
+from research_intelligence import router as research_intelligence_router
 from api_platform import api_platform_middleware
 
 
@@ -99,6 +100,7 @@ app.include_router(agent_orchestration_router)
 app.include_router(mcp_connectors_router)
 app.include_router(enterprise_connectors_router)
 app.include_router(enterprise_knowledge_router)
+app.include_router(research_intelligence_router)
 app.middleware('http')(api_platform_middleware)
 
 
