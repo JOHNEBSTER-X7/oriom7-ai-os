@@ -147,6 +147,28 @@ async def create_response(
             "code": "model_providers_unavailable", "message": "All configured model providers are unavailable."
         })
 
+    generation_latency_ms = round((time.perf_counter() - generation_started) * 1000)
+    # Automatically attribute usage for tenant-scoped API-key requests only.
+    # Cookie-authenticated requests do not imply a unique organisation.
+    org_id = getattr(request.state, "api_org_id", None)
+    pool = getattr(request.app.state, "database_pool", None)
+    if org_id and pool is not None:
+        try:
+            cost_microusd = round(result.estimated_cost_usd * 1_000_000) if result.estimated_cost_usd is not None else 0
+            async with pool.acquire() as connection:
+                await connection.execute(
+                    """INSERT INTO oriom7_ai_model_usage
+                    (org_id,provider_key,model_id,task_type,request_count,successful_requests,
+                     input_tokens,output_tokens,latency_ms,cost_microusd,cost_source)
+                    VALUES($1::uuid,$2,$3,'text',1,1,$4,$5,$6,$7,$8)""",
+                    org_id, result.provider, result.model, result.input_tokens or 0,
+                    result.output_tokens or 0, generation_latency_ms, cost_microusd,
+                    "estimated" if result.estimated_cost_usd is not None else "manual",
+                )
+        except Exception:
+            import logging
+            logging.getLogger("oriom7.ai_economics").exception("usage_ledger_write_failed")
+
     cited_numbers = sorted({int(number) for number in re.findall(r"\[S(\d+)\]", result.text)})
     graph_cited_numbers = sorted({int(number) for number in re.findall(r"\[G(\d+)\]", result.text)})
     invalid_citations = [f"S{number}" for number in cited_numbers if number < 1 or number > len(evidence)]
