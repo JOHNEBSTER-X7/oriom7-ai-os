@@ -20,7 +20,10 @@ def _required_scope(path:str,method:str)->str|None:
     if path.startswith("/v1/marketplace/"): return "marketplace:read"
     if path.startswith("/v1/assistant/"): return "prompt:read"
     if path.startswith("/v1/growth/"): return "growth:read" if method == "GET" else "growth:write"
-    if path.startswith("/v1/global-scale/"): return "global-scale:read" if method == "GET" else "global-scale:write"
+    if path.startswith("/v1/global-scale/"):
+        if "/business-units" in path or "/markets" in path or "/capacity-plans" in path or "/portfolio-overview" in path:
+            return "portfolio:read" if method == "GET" else "portfolio:write"
+        return "global-scale:read" if method == "GET" else "global-scale:write"
     return None
 async def api_platform_middleware(request:Request,call_next):
     auth=request.headers.get("authorization","")
