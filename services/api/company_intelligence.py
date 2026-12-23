@@ -55,15 +55,14 @@ async def create_company_profile(org_id:str,payload:CompanyProfileRequest,reques
                 limitations.append("Some configured sources failed: "+", ".join(retrieval.last_failures))
         except Exception:
             limitations.append("One or more retrieval sources could not be queried.")
-    if payload.primary_domain:
-        async with pool.acquire() as conn:
+    async with pool.acquire() as conn:
             rows=await conn.fetch("""SELECT d.document_id::text,d.provider,d.title,d.canonical_url,
                 ts_headline('simple',d.content_text,websearch_to_tsquery('simple',$2),
                 'MaxFragments=3,MaxWords=55,MinWords=12') AS excerpt
                 FROM oriom7_enterprise_knowledge_documents d
                 JOIN oriom7_external_connections c ON c.connection_id=d.connection_id AND c.org_id=d.org_id
                 WHERE d.org_id=$1::uuid AND c.status='active'
-                  AND (d.search_vector @@ websearch_to_tsquery('simple',$2) OR lower(coalesce(d.canonical_url,'')) LIKE '%'||lower($3)||'%')
+                  AND (d.search_vector @@ websearch_to_tsquery('simple',$2) OR ($3::text IS NOT NULL AND lower(coalesce(d.canonical_url,'')) LIKE '%'||lower($3)||'%'))
                 ORDER BY ts_rank(d.search_vector,websearch_to_tsquery('simple',$2)) DESC LIMIT $4""",
                 org_id,payload.company_name,payload.primary_domain,payload.max_sources)
         for row in rows:
