@@ -394,6 +394,28 @@ async def _fetch_orcid_public_record(orcid: str) -> tuple[dict[str, Any], str]:
     if not isinstance(data, dict):
         raise HTTPException(502, detail={"code": "orcid_unexpected_response"})
     return data, url
+
+class ResearcherIdentityReviewCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    openalex_author_id: str | None = Field(default=None, pattern=r"^https://openalex\.org/A[A-Za-z0-9]+$", max_length=120)
+    orcid: str | None = Field(default=None, pattern=r"^(\d{4}-){3}\d{3}[\dX]$", max_length=19)
+    display_name: str = Field(min_length=2, max_length=240)
+    candidate_classification: str = Field(default="manual_candidate", pattern="^(unreviewed|provider_identifier_link_match|publication_identifier_overlap_only|manual_candidate)$")
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    evidence_urls: list[str] = Field(default_factory=list, max_length=30)
+
+    @classmethod
+    def validate_identity_reference(cls, values):
+        return values
+
+
+class ResearcherIdentityReviewDecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    review_status: str = Field(pattern="^(pending|needs_more_evidence|confirmed|rejected)$")
+    reviewer_notes: str | None = Field(default=None, max_length=5000)
+    evidence_delta: dict[str, Any] = Field(default_factory=dict)
+
+
 class ResearcherIdentityReconciliationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     openalex_author_id: str = Field(pattern=r"^https://openalex\.org/A[A-Za-z0-9]+$", max_length=120)
@@ -3747,3 +3769,127 @@ async def reconcile_openalex_orcid_researcher_identity(
             len(shared_dois), works_source_url,
         )
     return result
+
+@router.post("/organisations/{org_id}/researcher-identity-reviews", status_code=201)
+async def create_researcher_identity_review(
+    org_id: str,
+    payload: ResearcherIdentityReviewCreateRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if not payload.openalex_author_id and not payload.orcid:
+        raise HTTPException(422, detail={"code": "researcher_identifier_required"})
+    orcid = _normalise_orcid(payload.orcid) if payload.orcid else None
+    if orcid and not _valid_orcid_checksum(orcid):
+        raise HTTPException(422, detail={"code": "invalid_orcid_checksum"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_researcher_identity_reviews
+               (org_id,openalex_author_id,orcid,display_name,candidate_classification,
+                evidence,evidence_urls,created_by)
+               VALUES($1::uuid,$2,$3,$4,$5,$6::jsonb,$7,$8)
+               RETURNING review_id,org_id,openalex_author_id,orcid,display_name,
+                         candidate_classification,review_status,evidence,evidence_urls,
+                         reviewer_subject,reviewer_notes,reviewed_at,created_by,created_at,updated_at""",
+            org_id, payload.openalex_author_id, orcid, payload.display_name.strip(),
+            payload.candidate_classification, json.dumps(payload.evidence),
+            payload.evidence_urls, subject,
+        )
+        await conn.execute(
+            """INSERT INTO oriom7_researcher_identity_review_events
+               (org_id,review_id,actor_subject,from_status,to_status,notes,evidence_delta)
+               VALUES($1::uuid,$2::uuid,$3,NULL,'pending','Candidate created',$4::jsonb)""",
+            org_id, str(row["review_id"]), subject, json.dumps(payload.evidence),
+        )
+    return dict(row)
+
+
+@router.get("/organisations/{org_id}/researcher-identity-reviews")
+async def list_researcher_identity_reviews(
+    org_id: str,
+    request: Request,
+    review_status: str | None = Query(default=None, pattern="^(pending|needs_more_evidence|confirmed|rejected)$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100000),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT review_id,openalex_author_id,orcid,display_name,candidate_classification,
+                      review_status,evidence,evidence_urls,reviewer_subject,reviewer_notes,
+                      reviewed_at,created_by,created_at,updated_at
+               FROM oriom7_researcher_identity_reviews
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR review_status=$2)
+               ORDER BY updated_at DESC LIMIT $3 OFFSET $4""",
+            org_id, review_status, limit, offset,
+        )
+    return {"items": [dict(row) for row in rows], "limit": limit, "offset": offset}
+
+
+@router.post("/organisations/{org_id}/researcher-identity-reviews/{review_id}/decision")
+async def decide_researcher_identity_review(
+    org_id: str,
+    review_id: str,
+    payload: ResearcherIdentityReviewDecisionRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    try:
+        review_uuid = UUID(review_id)
+    except ValueError as exc:
+        raise HTTPException(422, detail={"code": "invalid_review_id"}) from exc
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            current = await conn.fetchrow(
+                """SELECT review_status FROM oriom7_researcher_identity_reviews
+                   WHERE org_id=$1::uuid AND review_id=$2::uuid FOR UPDATE""",
+                org_id, review_uuid,
+            )
+            if not current:
+                raise HTTPException(404, detail={"code": "researcher_identity_review_not_found"})
+            previous = current["review_status"]
+            updated = await conn.fetchrow(
+                """UPDATE oriom7_researcher_identity_reviews
+                   SET review_status=$3,reviewer_subject=$4,reviewer_notes=$5,
+                       evidence=evidence || $6::jsonb,
+                       reviewed_at=now(),updated_at=now()
+                   WHERE org_id=$1::uuid AND review_id=$2::uuid
+                   RETURNING review_id,openalex_author_id,orcid,display_name,
+                             candidate_classification,review_status,evidence,evidence_urls,
+                             reviewer_subject,reviewer_notes,reviewed_at,created_by,created_at,updated_at""",
+                org_id, review_uuid, payload.review_status, subject,
+                payload.reviewer_notes, json.dumps(payload.evidence_delta),
+            )
+            await conn.execute(
+                """INSERT INTO oriom7_researcher_identity_review_events
+                   (org_id,review_id,actor_subject,from_status,to_status,notes,evidence_delta)
+                   VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7::jsonb)""",
+                org_id, review_uuid, subject, previous, payload.review_status,
+                payload.reviewer_notes, json.dumps(payload.evidence_delta),
+            )
+    return dict(updated)
+
+
+@router.get("/organisations/{org_id}/researcher-identity-reviews/{review_id}/events")
+async def get_researcher_identity_review_events(
+    org_id: str,
+    review_id: str,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    try:
+        review_uuid = UUID(review_id)
+    except ValueError as exc:
+        raise HTTPException(422, detail={"code": "invalid_review_id"}) from exc
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT event_id,actor_subject,from_status,to_status,notes,evidence_delta,created_at
+               FROM oriom7_researcher_identity_review_events
+               WHERE org_id=$1::uuid AND review_id=$2::uuid ORDER BY created_at ASC""",
+            org_id, review_uuid,
+        )
+    return {"items": [dict(row) for row in rows]}
