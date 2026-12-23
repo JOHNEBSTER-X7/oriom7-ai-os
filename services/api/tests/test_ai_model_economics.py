@@ -120,3 +120,14 @@ def test_agent_workflow_limits_step_count():
     with pytest.raises(ValidationError):
         RunCreate(objective="Research and assess this market opportunity",
             steps=[StepInput(agent_role="analyst",objective="Analyse evidence and provide a concise assessment.") for _ in range(21)])
+
+from agent_worker import retry_delay_seconds
+
+def test_agent_worker_retry_backoff_is_bounded():
+    assert retry_delay_seconds(1)==10
+    assert retry_delay_seconds(2)==20
+    assert retry_delay_seconds(20)==300
+
+def test_agent_step_input_rejects_unapproved_tool_types():
+    with pytest.raises(ValidationError):
+        StepInput(agent_role="researcher",objective="Research the subject and cite evidence.",required_tool="shell.exec")
