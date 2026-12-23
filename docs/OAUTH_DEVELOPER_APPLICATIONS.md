@@ -28,7 +28,7 @@ List clients with `GET /v1/oauth/organisations/{org_id}/clients`. Rotate a secre
 grant_type=client_credentials&scope=prompt:read
 ```
 
-Access tokens are opaque, stored as HMAC digests, and expire after 900 seconds. Requested scopes must be a subset of the client's registered scopes. The bearer token can access the approved prompt catalogue and assistant resource routes subject to scope checks. Client-credentials tokens are deliberately blocked from interactive user and organisation-management endpoints.
+Access tokens are opaque, stored as HMAC digests, and expire after 900 seconds. Requested scopes must be a subset of the client's registered scopes. At present the only OAuth client scope exposed is `prompt:read`. The bearer token can access the approved prompt catalogue and assistant resource routes subject to scope checks. Client-credentials tokens are deliberately blocked from interactive user and organisation-management endpoints.
 
 ## Revoke a token
 
