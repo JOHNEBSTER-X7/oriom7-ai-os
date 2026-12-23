@@ -74,3 +74,11 @@ def test_global_technology_transfer_matching_is_explainable_and_bounded():
     score = min(70, 15 * len(shared)) + 20 + 10 + 10
     assert score == 70
     assert 0 <= min(100, score) <= 100
+
+
+def test_global_technology_transfer_public_research_discovery_route_and_request_limits():
+    from technology_intelligence import CaseResearchDiscoveryRequest, router
+    request = CaseResearchDiscoveryRequest(include_ukri=True, limit_per_source=10)
+    assert request.limit_per_source == 10
+    paths = {route.path for route in router.routes}
+    assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/research-discovery" in paths
