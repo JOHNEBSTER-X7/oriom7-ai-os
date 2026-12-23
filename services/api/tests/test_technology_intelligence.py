@@ -36,7 +36,43 @@ def test_ip_asset_demand_match_route_is_tenant_scoped_and_explainable():
         if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/ip-demand-matches"
     )
     assert "GET" in route.methods
-    assert {"org_id", "ip_asset_id", "demand_id", "limit", "subject"} <= set(route.dependant.query_params[0].name for _ in [])
+    assert {item.name for item in route.dependant.query_params} >= {"ip_asset_id", "demand_id", "limit"}
+    assert {item.name for item in route.dependant.path_params} >= {"org_id"}
     # The route contract uses the authenticated subject dependency and explicit tenant path.
     assert route.dependant.dependencies
 
+
+
+def test_acquisition_screen_can_link_ip_asset_and_exposes_latest_ip_assessment():
+    from pathlib import Path
+    from technology_intelligence import TechnologyAcquisitionScreenRequest, router
+
+    payload = TechnologyAcquisitionScreenRequest(
+        ip_asset_id="00000000-0000-0000-0000-000000000001",
+        target_name="Battery storage patent portfolio",
+        target_type="patent_portfolio",
+        strategic_fit=4,
+        technology_maturity=3,
+        ip_position=2,
+        market_potential=4,
+        commercial_evidence=2,
+        team_and_execution=3,
+        regulatory_and_compliance=3,
+        integration_feasibility=4,
+        rationale="Initial analyst screening; ownership and commercial rights remain to be verified.",
+    )
+    assert payload.ip_asset_id.endswith("0001")
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/acquisition-screens"
+        and "GET" in item.methods
+    )
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "ip_asset_id::text" in source
+    assert "oriom7_patent_portfolio_assessments" in source
+    assert "linked_ip_risk_score" in source
+
+    migration = (Path(__file__).parents[1] / "migrations" / "056_acquisition_ip_asset_linkage.sql").read_text()
+    assert "ADD COLUMN IF NOT EXISTS ip_asset_id UUID" in migration
+    assert "REFERENCES oriom7_ip_assets(ip_asset_id)" in migration
