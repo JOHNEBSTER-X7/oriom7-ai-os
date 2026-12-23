@@ -157,3 +157,106 @@ async def import_prompts(payload: PromptImportRequest, request: Request,
     return {"source":"prompts.chat","imported_count":len(imported),"rejected_count":len(rejected),
       "imported":imported,"rejected":rejected,"review_status":payload.review_status,
       "note":"Imported prompts are inert and pending human review; import does not grant execution approval."}
+
+
+GITHUB_PROMPT_REPOSITORIES = [
+    {"owner":"f","repo":"prompts.chat","license":"CC0-1.0","mode":"content_candidate"},
+    {"owner":"ai-boost","repo":"awesome-prompts","license":"GPL-3.0","mode":"metadata_only"},
+    {"owner":"promptslab","repo":"Awesome-Prompt-Engineering","license":"Apache-2.0","mode":"resource_metadata_only"},
+]
+
+@router.get("/github/catalogue")
+async def github_catalogue(_subject: str = Depends(authenticated_subject)):
+    """List candidate files from allow-listed public prompt repositories.
+
+    This is metadata discovery only. GPL and linked third-party content is not
+    copied into the ORIOM7 prompt library by this endpoint.
+    """
+    token = os.getenv("GITHUB_TOKEN")
+    headers = {"Accept":"application/vnd.github+json","User-Agent":"ORIOM7-PromptSource/1.0","X-GitHub-Api-Version":"2022-11-28"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    output = []
+    async with httpx.AsyncClient(timeout=httpx.Timeout(20.0,connect=5.0),follow_redirects=False) as client:
+        for source in GITHUB_PROMPT_REPOSITORIES:
+            url = f"https://api.github.com/repos/{source['owner']}/{source['repo']}/git/trees/HEAD?recursive=1"
+            try:
+                response = await client.get(url,headers=headers)
+                response.raise_for_status()
+                data = response.json()
+            except (httpx.HTTPError,ValueError):
+                output.append({"repository":f"{source['owner']}/{source['repo']}","status":"unavailable","files":[]})
+                continue
+            files = []
+            for entry in data.get("tree",[]):
+                path = str(entry.get("path",""))
+                if entry.get("type") != "blob" or not path.lower().endswith((".md",".markdown",".csv",".json",".yaml",".yml")):
+                    continue
+                if any(part in path.lower() for part in ("/node_modules/","/vendor/","/dist/","/build/")):
+                    continue
+                files.append({"path":path,"sha":entry.get("sha"),"size":entry.get("size"),
+                              "url":f"https://github.com/{source['owner']}/{source['repo']}/blob/HEAD/{path}"})
+            output.append({"repository":f"{source['owner']}/{source['repo']}","declared_license":source["license"],
+                           "ingestion_mode":source["mode"],"status":"indexed" if not data.get("truncated") else "truncated",
+                           "truncated":bool(data.get("truncated")),"files":files[:500]})
+    return {"repositories":output,"note":"Candidate file metadata only; file-level licences and linked-resource rights require verification before content ingestion."}
+
+
+@router.post("/github/index")
+async def index_github_catalogue(request: Request,
+    ingestion_token: str | None = Header(default=None,alias="X-ORIOM7-INGESTION-TOKEN")):
+    """Persist repository/file metadata only; no third-party file body is copied."""
+    expected = os.getenv("ORIOM7_PROMPT_IMPORT_TOKEN")
+    if not expected:
+        raise HTTPException(status_code=503,detail={"code":"prompt_import_not_configured"})
+    if not ingestion_token or not hmac.compare_digest(ingestion_token,expected):
+        raise HTTPException(status_code=401,detail={"code":"prompt_import_unauthorised"})
+    pool = get_pool(request)
+    catalogue = await github_catalogue_for_import()
+    indexed = 0
+    async with pool.acquire() as connection:
+        for source in catalogue:
+            if source["status"] != "indexed":
+                continue
+            for item in source["files"]:
+                await connection.execute(
+                    """INSERT INTO prompt_source_resources
+                       (repository,path,git_blob_sha,declared_license,ingestion_mode,source_url,metadata)
+                       VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)
+                       ON CONFLICT (repository,path) DO UPDATE SET
+                         git_blob_sha=EXCLUDED.git_blob_sha,declared_license=EXCLUDED.declared_license,
+                         ingestion_mode=EXCLUDED.ingestion_mode,source_url=EXCLUDED.source_url,
+                         metadata=EXCLUDED.metadata,updated_at=NOW()""",
+                    source["repository"],item["path"],item.get("sha"),source["declared_license"],
+                    source["ingestion_mode"],item["url"],json.dumps({"size":item.get("size"),"indexed_at":datetime.now(timezone.utc).isoformat()}))
+                indexed += 1
+    return {"indexed_file_metadata":indexed,"repositories":len(catalogue),
+            "content_copied":False,"note":"Metadata indexed only. File-level rights checks are required before any content import."}
+
+
+async def github_catalogue_for_import():
+    token = os.getenv("GITHUB_TOKEN")
+    headers = {"Accept":"application/vnd.github+json","User-Agent":"ORIOM7-PromptSource/1.0","X-GitHub-Api-Version":"2022-11-28"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    output = []
+    async with httpx.AsyncClient(timeout=httpx.Timeout(20.0,connect=5.0),follow_redirects=False) as client:
+        for source in GITHUB_PROMPT_REPOSITORIES:
+            url = f"https://api.github.com/repos/{source['owner']}/{source['repo']}/git/trees/HEAD?recursive=1"
+            try:
+                response = await client.get(url,headers=headers)
+                response.raise_for_status()
+                data = response.json()
+            except (httpx.HTTPError,ValueError):
+                output.append({"repository":f"{source['owner']}/{source['repo']}","status":"unavailable","files":[]})
+                continue
+            files = []
+            for entry in data.get("tree",[]):
+                path = str(entry.get("path",""))
+                if entry.get("type") == "blob" and path.lower().endswith((".md",".markdown",".csv",".json",".yaml",".yml")):
+                    files.append({"path":path,"sha":entry.get("sha"),"size":entry.get("size"),
+                                  "url":f"https://github.com/{source['owner']}/{source['repo']}/blob/HEAD/{path}"})
+            output.append({"repository":f"{source['owner']}/{source['repo']}","declared_license":source["license"],
+                           "ingestion_mode":source["mode"],"status":"truncated" if data.get("truncated") else "indexed",
+                           "files":files[:500]})
+    return output
