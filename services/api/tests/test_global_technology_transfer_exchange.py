@@ -82,3 +82,20 @@ def test_global_technology_transfer_public_research_discovery_route_and_request_
     assert request.limit_per_source == 10
     paths = {route.path for route in router.routes}
     assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/research-discovery" in paths
+
+
+def test_institution_identity_discovery_route_and_input_contract():
+    from uuid import uuid4
+    from technology_intelligence import InstitutionIdentityDiscoveryRequest, router
+    request = InstitutionIdentityDiscoveryRequest(
+        entity_type="tto", local_entity_id=uuid4(), institution_name="Example University", country_code="GB"
+    )
+    assert request.entity_type == "tto"
+    assert request.country_code == "GB"
+    paths = {route.path for route in router.routes}
+    assert "/v1/technology-intelligence/organisations/{org_id}/institution-identity-discovery" in paths
+
+
+def test_institution_identity_name_normalization():
+    from technology_intelligence import _identity_normalize
+    assert _identity_normalize("The University of Example") == "example"
