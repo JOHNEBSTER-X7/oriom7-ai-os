@@ -3886,6 +3886,13 @@ async def get_researcher_identity_review_events(
     except ValueError as exc:
         raise HTTPException(422, detail={"code": "invalid_review_id"}) from exc
     async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            """SELECT EXISTS(SELECT 1 FROM oriom7_researcher_identity_reviews
+               WHERE org_id=$1::uuid AND review_id=$2::uuid)""",
+            org_id, review_uuid,
+        )
+        if not exists:
+            raise HTTPException(404, detail={"code": "researcher_identity_review_not_found"})
         rows = await conn.fetch(
             """SELECT event_id,actor_subject,from_status,to_status,notes,evidence_delta,created_at
                FROM oriom7_researcher_identity_review_events
