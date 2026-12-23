@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from accessibility import authenticated_subject
-from public_data_sources import PublicDataQuery, _execute, _member
+from public_data_sources import PublicDataQuery, _execute, _member, _get_json
 from patent_intelligence import _search_uspto, _audit_patent_query
 
 HTTP_TIMEOUT = 25.0
@@ -25,6 +25,13 @@ class TechnologyDiscoveryRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=300)
     patent_query: str | None = Field(default=None, min_length=3, max_length=500)
     limit_per_source: int = Field(default=10, ge=1, le=50)
+
+
+class InstitutionNetworkDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=2, max_length=200)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    limit: int = Field(default=20, ge=1, le=100)
 
 
 class CommercialisationDiscoveryRequest(BaseModel):
@@ -217,6 +224,69 @@ async def discover_commercialisation_and_funding(
         "eligibility, award terms and IP rights with the funding agency and rights holders."
     )
     return result
+
+
+@router.post("/organisations/{org_id}/institution-network-discovery", status_code=200)
+async def discover_institution_network(
+    org_id: str,
+    payload: InstitutionNetworkDiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Discover research institutions from OpenAlex; TTO and spinout links remain unverified."""
+    pool = await _member(request, org_id, subject, True)
+    params: dict[str, str] = {"search": payload.query, "per_page": str(min(payload.limit, 100))}
+    if payload.country_code:
+        params["filter"] = f"country_code:{payload.country_code.lower()}"
+    api_key = os.getenv("OPENALEX_API_KEY")
+    if api_key:
+        params["api_key"] = api_key
+    mailto = os.getenv("ORIOM7_OPENALEX_MAILTO")
+    if mailto:
+        params["mailto"] = mailto
+    data, source_url = await _get_json("https://api.openalex.org/institutions", params)
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise HTTPException(502, detail={"code": "openalex_institutions_unexpected_response"})
+    institutions = []
+    for row in data["results"]:
+        if not isinstance(row, dict):
+            continue
+        institutions.append({
+            "openalex_id": row.get("id"),
+            "name": row.get("display_name"),
+            "ror": row.get("ror"),
+            "country_code": row.get("country_code"),
+            "type": row.get("type"),
+            "homepage_url": row.get("homepage_url"),
+            "image_url": row.get("image_url"),
+            "works_count": row.get("works_count"),
+            "cited_by_count": row.get("cited_by_count"),
+            "lineage": row.get("lineage", []),
+            "source": "OpenAlex",
+            "evidence_status": "institution_record_not_tto_verification",
+        })
+    metadata = {"provider": "openalex", "total": data.get("meta", {}).get("count")
+                if isinstance(data.get("meta"), dict) else None, "records_returned": len(institutions)}
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'openalex','institution_search',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id, subject, json.dumps({"query": payload.query, "country_code": payload.country_code,
+                                         "limit": payload.limit}),
+            json.dumps(metadata), len(institutions), source_url,
+        )
+    return {
+        "query": payload.query,
+        "institutions": institutions,
+        "count": len(institutions),
+        "source_url": source_url,
+        "commercialisation_follow_up": {
+            "recommended_action": "Verify each institution's official technology-transfer office, licensing policy and contact details on its own website.",
+            "status": "not_integrated",
+            "warning": "An institution record or publication affiliation does not establish a technology-transfer office, licensing availability, IP ownership, spinout relationship or willingness to partner.",
+        },
+    }
 
 
 @router.get("/providers")
