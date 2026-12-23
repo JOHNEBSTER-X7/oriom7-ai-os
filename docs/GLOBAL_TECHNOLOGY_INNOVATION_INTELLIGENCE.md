@@ -319,3 +319,19 @@ Endpoints:
 Each edge records subject and object types/identifiers, relationship type, source provider, optional source URL, jurisdiction, observation date, notes and evidence status. Evidence states distinguish `unverified`, `source_recorded`, `independently_reviewed` and `rights_holder_confirmed`. Duplicate edges are updated within the same tenant rather than duplicated.
 
 This milestone provides an evidence-governed graph store and query API; it does not automatically extract global citations, ingest EPO/WIPO records, resolve company identities, infer beneficial ownership or verify patent rights. A relationship entered by a user is not proof of a legal relationship. Missing edges do not establish that no relationship exists. Migration 043 must be applied before these endpoints can be used.
+
+
+## Technology readiness and commercialisation pipeline
+
+Migration 044 adds a tenant-scoped project pipeline for recording technology development and commercialisation progress. Projects capture technology description and keywords, sector, originating institution, lead company, jurisdiction, target market, technology readiness level (TRL 1–9), market-readiness level (1–9), development stage, workflow status and evidence classification.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/readiness-projects`
+- `GET /v1/technology-intelligence/organisations/{org_id}/readiness-projects`
+- `POST /v1/technology-intelligence/organisations/{org_id}/readiness-projects/{project_id}/assessments`
+- `GET /v1/technology-intelligence/organisations/{org_id}/readiness-projects/{project_id}/assessments`
+
+The project list supports workflow, sector, keyword and TRL-range filters. Each assessment is stored as a dated history record and updates the project's current TRL, market-readiness, development stage and evidence classification in the same database transaction. The assessment history is append-only through these endpoints.
+
+TRL and market-readiness ratings are user-entered assessments; this implementation does not certify TRL, validate test results, or automatically derive market readiness. Evidence classifications are submitter-provided and are not independent certification. Migration 044 must be applied before these endpoints can be used.
