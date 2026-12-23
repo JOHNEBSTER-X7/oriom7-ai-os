@@ -37,6 +37,7 @@ from company_intelligence import router as company_intelligence_router
 from market_intelligence import router as market_intelligence_router
 from public_data_sources import router as public_data_sources_router
 from patent_intelligence import router as patent_intelligence_router
+from technology_intelligence import router as technology_intelligence_router
 from api_platform import api_platform_middleware
 
 
@@ -109,6 +110,7 @@ app.include_router(company_intelligence_router)
 app.include_router(market_intelligence_router)
 app.include_router(public_data_sources_router)
 app.include_router(patent_intelligence_router)
+app.include_router(technology_intelligence_router)
 app.middleware('http')(api_platform_middleware)
 
 
