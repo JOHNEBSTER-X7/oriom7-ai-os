@@ -156,7 +156,7 @@ def test_corporate_demand_rejects_unsupported_demand_type():
         )
 
 
-def test_corporate_demand_rejects_non_http_source_url_at_model_boundary():
+def test_corporate_demand_model_preserves_source_url_for_endpoint_validation():
     from technology_intelligence import CorporateDemandCreateRequest
 
     request = CorporateDemandCreateRequest(
