@@ -232,5 +232,24 @@
     "supported": "Configured ORIOM7 providers; test-case execution; latency, token and provider-cost reporting",
     "scoring": "Deterministic descriptive metrics only; no automatic quality or safety certification",
     "security": "Operator-token protected; no tool execution exposed; prompt and test cases treated as untrusted data"
+  },
+  "marketplace": {
+    "status": "implemented_unvalidated",
+    "migration": "services/api/migrations/015_prompt_marketplace.sql",
+    "routes": [
+      "GET /v1/marketplace/listings",
+      "GET /v1/marketplace/listings/{listing_id}",
+      "POST /v1/marketplace/listings",
+      "POST /v1/marketplace/listings/{listing_id}/review",
+      "POST /v1/marketplace/listings/{listing_id}/checkout",
+      "POST /v1/marketplace/stripe/webhook",
+      "GET /v1/marketplace/purchases"
+    ],
+    "payments": "Stripe Checkout; webhook signature verification; purchase ledger",
+    "limitations": [
+      "No Stripe Connect creator payouts",
+      "No subscription renewal/cancellation lifecycle",
+      "No refund/dispute/tax handling"
+    ]
   }
 }
