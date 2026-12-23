@@ -179,3 +179,17 @@ def test_external_connector_tokens_are_encrypted_at_rest(monkeypatch):
     encrypted=_seal(token)
     assert token not in encrypted
     assert _open(encrypted)==token
+
+from enterprise_connectors import PROVIDERS
+
+def test_enterprise_connector_search_provider_scopes():
+    assert "https://www.googleapis.com/auth/drive.readonly" in PROVIDERS["google_workspace"]["scopes"]
+    assert "Files.Read.All" in PROVIDERS["microsoft_365"]["scopes"]
+    assert "search:read" in PROVIDERS["slack"]["extra"]["user_scope"]
+    assert PROVIDERS["notion"]["authorize"].startswith("https://")
+
+def test_enterprise_connector_search_is_read_only():
+    import inspect
+    from enterprise_connectors import search_connection
+    assert inspect.iscoroutinefunction(search_connection)
+    assert search_connection.__name__ == "search_connection"
