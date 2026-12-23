@@ -272,3 +272,13 @@ The endpoint
 accepts an institution name, optional country code, a company-candidate inclusion flag and a result limit (1–50). It searches UK Companies House for name-based company candidates when enabled and searches UKRI Gateway to Research outcomes using the institution name. Each successful provider query is recorded in the tenant public-data query audit table. Provider failures are isolated and returned in `limitations`.
 
 The results are deliberately described as institution-association candidates. A Companies House name match or UKRI research outcome does not establish that a company is a university spinout, institution-owned, institution-backed, endorsed, or authorised to commercialise a research result. Company-register matches may be weak or coincidental. Confirm the company–institution relationship directly, then verify legal status, IP ownership, assignments, licence rights and any institutional equity using authoritative documents. The endpoint does not infer investment funds, accelerator membership, spinout status or fundraising intent.
+
+## Institution innovation ecosystem discovery
+
+The tenant-scoped endpoint
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institution-innovation-ecosystem-discovery`
+
+accepts an institution name, optional country code, source inclusion flags and a bounded result limit. It can retrieve UKRI Gateway to Research funding records and outcomes, CORDIS project candidates, optional Companies House company-name candidates, and exact-name matches in the tenant's existing technology-transfer-office directory. Successful public-provider queries are audited in `oriom7_public_data_queries`; provider failures are isolated in the response's `limitations` array.
+
+This endpoint is a public-record discovery aggregator, not a verified university investment or spinout database. Research awards and project participation do not prove investment in a company. Company-name matches do not prove institutional affiliation. A tenant TTO directory entry is not independent confirmation. The endpoint does not claim to discover verified university-affiliated venture funds, institutional investment mandates, accelerator/incubator membership, venture studio participation or spinout equity holdings. Confirm these directly using current official institutional and company records, and verify IP chain of title and licensing authority separately.
