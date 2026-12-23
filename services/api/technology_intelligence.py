@@ -2649,3 +2649,83 @@ async def match_commercialisation_case(org_id: str,case_id: str,request: Request
             "score_weights":{"shared_technology_keywords":"15 points each, capped at 70","sector_match":20,
                              "geography_match":10,"title_term_hits":"2 points each, capped at 10"},
             "note":"Scores prioritise candidates for human review; they are not AI conclusions, legal clearance or endorsements."}
+
+
+
+class CaseResearchDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    patent_query: str | None = Field(default=None, min_length=3, max_length=500)
+    include_ukri: bool = True
+    limit_per_source: int = Field(default=10, ge=1, le=30)
+
+
+@router.post("/organisations/{org_id}/commercialisation-cases/{case_id}/research-discovery")
+async def discover_research_for_commercialisation_case(
+    org_id: str, case_id: str, payload: CaseResearchDiscoveryRequest,
+    request: Request, subject: str = Depends(authenticated_subject)
+):
+    """Search public research and patent sources using a commercialisation case as context."""
+    pool = await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        case = await conn.fetchrow(
+            """SELECT title,summary,technology_keywords,sector_tags
+               FROM oriom7_commercialisation_cases WHERE org_id=$1::uuid AND case_id=$2::uuid""",
+            org_id,case_id)
+    if not case: raise HTTPException(404,detail={"code":"commercialisation_case_not_found"})
+    topic = " ".join([str(case["title"] or "")] + [str(x) for x in (case["technology_keywords"] or [])])
+    results: dict[str,Any] = {"case_id":case_id,"query":topic,"publications":[],"research_institutions":[],
+                              "ukri_research_records":[],"patent_applications":[],"limitations":[]}
+    for provider in ("openalex","crossref"):
+        query = PublicDataQuery(provider=provider,query_type="works_search",query_text=topic,limit=payload.limit_per_source)
+        try:
+            rows,source_url,metadata = await _execute(query)
+            if provider == "openalex":
+                profiles = [_openalex_profile(x) for x in rows if isinstance(x,dict)]
+                results["publications"].extend(profiles)
+                for profile in profiles: results["research_institutions"].extend(profile.get("institutions",[]))
+            else:
+                results["publications"].extend(_crossref_profile(x) for x in rows if isinstance(x,dict))
+            async with pool.acquire() as conn:
+                await conn.execute(
+                    """INSERT INTO oriom7_public_data_queries
+                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                       VALUES($1::uuid,$2,$3,'case_research_discovery',$4::jsonb,$5::jsonb,$6,$7)""",
+                    org_id,subject,provider,json.dumps({"case_id":case_id,"topic":topic,"limit":payload.limit_per_source}),
+                    json.dumps(metadata,default=str),len(rows),source_url)
+        except HTTPException as exc:
+            results["limitations"].append({"provider":provider,"code":exc.detail.get("code") if isinstance(exc.detail,dict) else "provider_error"})
+    if payload.include_ukri:
+        try:
+            rows,source_url,metadata = await _ukri_gtr_search(topic,"awards",payload.limit_per_source)
+            results["ukri_research_records"] = rows
+            async with pool.acquire() as conn:
+                await conn.execute(
+                    """INSERT INTO oriom7_public_data_queries
+                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                       VALUES($1::uuid,$2,'ukri_gtr_v3','case_research_discovery',$3::jsonb,$4::jsonb,$5,$6)""",
+                    org_id,subject,json.dumps({"case_id":case_id,"topic":topic,"limit":payload.limit_per_source}),
+                    json.dumps(metadata,default=str),len(rows),source_url)
+        except HTTPException as exc:
+            results["limitations"].append({"provider":"ukri_gtr_v3","code":exc.detail.get("code") if isinstance(exc.detail,dict) else "provider_error"})
+    patent_query = payload.patent_query or str(case["title"] or "")
+    if patent_query:
+        try:
+            patents,source_url = await _search_uspto(patent_query,0,payload.limit_per_source)
+            await _audit_patent_query(pool,org_id,subject,"case_patent_discovery",
+                {"case_id":case_id,"query":patent_query,"limit":payload.limit_per_source},patents,source_url)
+            results["patent_applications"] = patents.get("patentFileWrapperDataBag",[]) if isinstance(patents,dict) else patents
+            results["patent_source_url"] = source_url
+        except HTTPException as exc:
+            results["limitations"].append({"provider":"uspto_odp","code":exc.detail.get("code") if isinstance(exc.detail,dict) else "provider_error"})
+    unique = {}
+    for institution in results["research_institutions"]:
+        key = institution.get("id") or institution.get("name")
+        if key: unique[key] = institution
+    results["research_institutions"] = list(unique.values())
+    results["counts"] = {key:len(results[key]) for key in ("publications","research_institutions","ukri_research_records","patent_applications")}
+    results["interpretation_warning"] = (
+        "These are public-source discovery candidates. Publication authorship and affiliations do not establish current employment, "
+        "IP ownership, institutional endorsement or licensing availability. Patent search results do not establish grant, validity, "
+        "enforceability, current ownership or freedom to operate. Verify source records and rights with the institution and rights holders."
+    )
+    return results
