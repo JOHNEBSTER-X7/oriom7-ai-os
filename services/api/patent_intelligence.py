@@ -665,3 +665,189 @@ async def patent_intelligence_provider_status(org_id: str,request: Request,
         {"id":"wipo_patentscope","status":"portal_only_no_general_public_search_api_adapter",
          "documentation":"https://www.wipo.int/en/web/patentscope"}
     ],"note":"Provider availability depends on credentials, subscription/usage terms, jurisdictional coverage and upstream service availability."}
+
+
+class PatentMonitorWatchCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: str = Field(pattern="^(uspto_odp|epo_ops)$")
+    cadence_hours: int = Field(default=168,ge=24,le=2160)
+
+
+async def _insert_monitor_event(conn,org_id,watch_id,ip_asset_id,provider,event_type,severity,summary,previous,current,source_url):
+    return await conn.fetchrow(
+        """INSERT INTO oriom7_patent_monitor_events
+           (org_id,watch_id,ip_asset_id,provider,event_type,severity,summary,previous_value,current_value,source_url)
+           VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10)
+           RETURNING event_id::text,event_type,severity,summary,detected_at""",
+        org_id,watch_id,ip_asset_id,provider,event_type,severity,summary,
+        json.dumps(previous,default=str),json.dumps(current,default=str),source_url)
+
+
+@router.post("/organisations/{org_id}/monitor-watches",status_code=201)
+async def create_patent_monitor_watch(org_id:str,payload:PatentMonitorWatchCreateRequest,
+    request:Request,ip_asset_id:UUID=Query(...),subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        asset=await conn.fetchrow(
+            """SELECT application_number,publication_number FROM oriom7_ip_assets
+               WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid""",org_id,str(ip_asset_id))
+        if not asset: raise HTTPException(404,detail={"code":"ip_asset_not_found"})
+        identifier=asset["application_number"] if payload.provider=="uspto_odp" else asset["publication_number"]
+        if not identifier:
+            raise HTTPException(422,detail={"code":"provider_identifier_required",
+                "required_field":"application_number" if payload.provider=="uspto_odp" else "publication_number"})
+        row=await conn.fetchrow(
+            """INSERT INTO oriom7_patent_monitor_watches
+               (org_id,ip_asset_id,created_by,provider,cadence_hours)
+               VALUES($1::uuid,$2::uuid,$3,$4,$5)
+               ON CONFLICT(org_id,ip_asset_id,provider) DO UPDATE SET
+                 cadence_hours=EXCLUDED.cadence_hours,status='active',
+                 next_check_at=LEAST(oriom7_patent_monitor_watches.next_check_at,NOW()),
+                 updated_at=NOW()
+               RETURNING watch_id::text,ip_asset_id::text,provider,cadence_hours,status,last_checked_at,next_check_at""",
+            org_id,str(ip_asset_id),subject,payload.provider,payload.cadence_hours)
+    return {"watch":dict(row),"note":"Watch is configured but does not run until a scheduler or an authorised check request invokes it."}
+
+
+@router.get("/organisations/{org_id}/monitor-watches")
+async def list_patent_monitor_watches(org_id:str,request:Request,
+    subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        rows=await conn.fetch(
+            """SELECT w.watch_id::text,w.ip_asset_id::text,a.title,w.provider,w.cadence_hours,w.status,
+                      w.last_checked_at,w.next_check_at
+               FROM oriom7_patent_monitor_watches w JOIN oriom7_ip_assets a
+                 ON a.ip_asset_id=w.ip_asset_id AND a.org_id=w.org_id
+               WHERE w.org_id=$1::uuid ORDER BY w.next_check_at""",org_id)
+    return {"watches":[dict(x) for x in rows],"count":len(rows)}
+
+
+@router.post("/organisations/{org_id}/monitor-watches/{watch_id}/check")
+async def check_patent_monitor_watch(org_id:str,watch_id:UUID,request:Request,
+    subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        watch=await conn.fetchrow(
+            """SELECT w.watch_id::text,w.ip_asset_id::text,w.provider,w.cadence_hours,
+                      a.application_number,a.publication_number,a.title
+               FROM oriom7_patent_monitor_watches w JOIN oriom7_ip_assets a
+                 ON a.ip_asset_id=w.ip_asset_id AND a.org_id=w.org_id
+               WHERE w.org_id=$1::uuid AND w.watch_id=$2::uuid AND w.status='active'""",
+            org_id,str(watch_id))
+        if not watch: raise HTTPException(404,detail={"code":"active_monitor_watch_not_found"})
+        previous=await conn.fetchrow(
+            """SELECT assignment_records,continuity_records,legal_event_records,family_members,source_urls
+               FROM oriom7_patent_portfolio_snapshots
+               WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid AND provider=$3
+               ORDER BY retrieved_at DESC LIMIT 1""",org_id,watch["ip_asset_id"],watch["provider"])
+    try:
+        if watch["provider"]=="epo_ops":
+            if not watch["publication_number"]: raise HTTPException(422,detail={"code":"publication_number_required"})
+            docdb=_normalise_docdb_publication_number(watch["publication_number"])
+            raw,source_url=await _get_epo_family_legal(docdb)
+            family,legal=_parse_epo_family_legal(raw)
+            assignment=[]
+            continuity={"scope":"epo_ops_family"}
+            classification={}
+            bibliographic={"publication_number":docdb}
+        else:
+            app=_application_number(watch["application_number"] or "")
+            bibliographic,source_url=await _get_uspto_application(app)
+            assignment_data,assignment_url=await _get_uspto_application(app,"assignment")
+            continuity_data,continuity_url=await _get_uspto_application(app,"continuity")
+            priority_data,priority_url=await _get_uspto_application(app,"foreign-priority")
+            assignment=_extract_bag(assignment_data,"assignmentBag")
+            family={"parent_continuity_records":_unique_records(_walk_named_values(continuity_data,("parentcontinuity",))),
+                    "child_continuity_records":_unique_records(_walk_named_values(continuity_data,("childcontinuity",))),
+                    "foreign_priority_records":_unique_records(_walk_named_values(priority_data,("foreignpriority",)))}
+            legal=[]
+            continuity=family
+            classification=_classification_profile(bibliographic)
+            source_url=" | ".join([source_url,assignment_url,continuity_url,priority_url])
+        if watch["provider"]=="epo_ops":
+            family=family
+        current_family=family if watch["provider"]=="epo_ops" else family
+        source_urls=[source_url]
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                snapshot=await conn.fetchrow(
+                    """INSERT INTO oriom7_patent_portfolio_snapshots
+                       (org_id,ip_asset_id,created_by,provider,application_number,bibliographic_data,
+                        assignment_records,continuity_records,technology_classifications,source_urls,
+                        legal_event_records,family_members)
+                       VALUES($1::uuid,$2::uuid,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10,$11::jsonb,$12::jsonb)
+                       RETURNING snapshot_id::text,retrieved_at""",
+                    org_id,watch["ip_asset_id"],subject,watch["provider"],
+                    watch["application_number"] or watch["publication_number"],json.dumps(bibliographic,default=str),
+                    json.dumps(assignment,default=str),json.dumps(continuity,default=str),
+                    json.dumps(classification,default=str),source_urls,json.dumps(legal,default=str),
+                    json.dumps(family,default=str))
+                detected=[]
+                if previous is None:
+                    detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
+                        "baseline_created","info","Initial source baseline captured",None,
+                        {"snapshot_id":snapshot["snapshot_id"]},source_url))
+                else:
+                    old_family=previous["family_members"] or []
+                    new_family=family if watch["provider"]=="epo_ops" else [
+                        item for group in family.values() for item in group]
+                    added=[x for x in new_family if x not in old_family]
+                    removed=[x for x in old_family if x not in new_family]
+                    if added:
+                        detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
+                            "family_members_added","medium","New patent family members detected",old_family,added,source_url))
+                    if removed:
+                        detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
+                            "family_members_removed","medium","Previously observed family members absent from latest provider response",old_family,removed,source_url))
+                    old_legal=previous["legal_event_records"] or []
+                    new_legal=[x for x in legal if x not in old_legal]
+                    if new_legal:
+                        detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
+                            "legal_event_added","high","New patent legal-event records detected",old_legal,new_legal,source_url))
+                    old_assign=previous["assignment_records"] or []
+                    if assignment!=old_assign:
+                        detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
+                            "assignment_records_changed","high","Recorded assignment evidence changed",old_assign,assignment,source_url))
+                await conn.execute(
+                    """UPDATE oriom7_patent_monitor_watches SET last_checked_at=NOW(),
+                       next_check_at=NOW()+cadence_hours*INTERVAL '1 hour',last_snapshot_id=$3::uuid,
+                       updated_at=NOW() WHERE org_id=$1::uuid AND watch_id=$2::uuid""",
+                    org_id,str(watch_id),snapshot["snapshot_id"])
+        return {"watch_id":str(watch_id),"snapshot":dict(snapshot),"events":[dict(x) for x in detected],
+            "event_count":len(detected),"source_url":source_url,
+            "note":"Changes are source-record differences, not legal determinations. Family removals may reflect provider coverage changes."}
+    except Exception as exc:
+        async with pool.acquire() as conn:
+            await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
+                "provider_check_failed","medium","Patent monitoring check failed",None,
+                {"error_code":getattr(exc,"detail",{}).get("code","provider_error") if isinstance(getattr(exc,"detail",None),dict) else "provider_error"},None)
+        raise
+
+
+@router.get("/organisations/{org_id}/monitor-events")
+async def list_patent_monitor_events(org_id:str,request:Request,
+    unacknowledged_only:bool=Query(default=False),limit:int=Query(default=100,ge=1,le=500),
+    subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        rows=await conn.fetch(
+            """SELECT event_id::text,watch_id::text,ip_asset_id::text,provider,event_type,severity,
+                      summary,previous_value,current_value,source_url,detected_at,acknowledged_at
+               FROM oriom7_patent_monitor_events WHERE org_id=$1::uuid
+                 AND ($2::boolean=false OR acknowledged_at IS NULL)
+               ORDER BY detected_at DESC LIMIT $3""",org_id,unacknowledged_only,limit)
+    return {"events":[dict(x) for x in rows],"count":len(rows)}
+
+
+@router.patch("/organisations/{org_id}/monitor-events/{event_id}/acknowledge")
+async def acknowledge_patent_monitor_event(org_id:str,event_id:UUID,request:Request,
+    subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        row=await conn.fetchrow(
+            """UPDATE oriom7_patent_monitor_events SET acknowledged_at=NOW(),acknowledged_by=$3
+               WHERE org_id=$1::uuid AND event_id=$2::uuid AND acknowledged_at IS NULL
+               RETURNING event_id::text,acknowledged_at,acknowledged_by""",org_id,str(event_id),subject)
+    if not row: raise HTTPException(404,detail={"code":"unacknowledged_monitor_event_not_found"})
+    return {"event":dict(row)}
