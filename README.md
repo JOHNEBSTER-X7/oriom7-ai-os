@@ -109,3 +109,10 @@ See [`docs/ORIOM7_UNIVERSAL_INTEGRATION_AND_AGENT_ARCHITECTURE.md`](docs/ORIOM7_
 ## Global multilingual and literacy-inclusive search
 
 ORIOM7's global language and inclusion programme is specified in [Global Multilingual Search and Accessibility](docs/ORIOM7_GLOBAL_MULTILINGUAL_SEARCH_AND_ACCESSIBILITY.md). The API includes Unicode-normalized query profiling, explicit language-tag validation and writing-system evidence in search responses. It also supports an optional operator-supplied local fastText language-identification model, reporting predicted language and confidence without silently filtering cross-language results. Translation, speech, visual search, cross-language quality evaluation and per-language benchmarks remain separate implementation work. Worldwide coverage is a target, not a current support claim.
+
+
+## Developer console API foundation
+
+Organisation-level developer console endpoints now expose a plan and usage overview, daily usage series, subscription and recent checkout state, and webhook endpoint configuration. Webhook signing secrets are returned once and stored as HMAC digests. The endpoint/delivery-ledger schema is migration 018. **Webhook delivery is not active**: an SSRF-hardened dispatcher, retry worker and delivery log API must be implemented before production use. Invoice retrieval and the graphical console are also outstanding. See [Developer Console API](docs/DEVELOPER_CONSOLE_API.md).
+
+Minimal dependency-free JavaScript and Python SDK starters are in `sdks/javascript` and `sdks/python`; they are scaffolds and have not been published to package registries.
