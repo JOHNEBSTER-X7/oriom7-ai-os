@@ -179,11 +179,15 @@ async def github_catalogue(_subject: str = Depends(authenticated_subject)):
     output = []
     async with httpx.AsyncClient(timeout=httpx.Timeout(20.0,connect=5.0),follow_redirects=False) as client:
         for source in GITHUB_PROMPT_REPOSITORIES:
-            url = f"https://api.github.com/repos/{source['owner']}/{source['repo']}/git/trees/HEAD?recursive=1"
+            url = f"https://api.github.com/repos/{source['owner']}/{source['repo']}"
             try:
                 response = await client.get(url,headers=headers)
                 response.raise_for_status()
-                data = response.json()
+                repository_data = response.json()
+                branch_name = repository_data.get("default_branch", "main")
+                tree_response = await client.get(f"https://api.github.com/repos/{source['owner']}/{source['repo']}/git/trees/{branch_name}?recursive=1", headers=headers)
+                tree_response.raise_for_status()
+                data = tree_response.json()
             except (httpx.HTTPError,ValueError):
                 output.append({"repository":f"{source['owner']}/{source['repo']}","status":"unavailable","files":[]})
                 continue
@@ -242,11 +246,15 @@ async def github_catalogue_for_import():
     output = []
     async with httpx.AsyncClient(timeout=httpx.Timeout(20.0,connect=5.0),follow_redirects=False) as client:
         for source in GITHUB_PROMPT_REPOSITORIES:
-            url = f"https://api.github.com/repos/{source['owner']}/{source['repo']}/git/trees/HEAD?recursive=1"
+            url = f"https://api.github.com/repos/{source['owner']}/{source['repo']}"
             try:
                 response = await client.get(url,headers=headers)
                 response.raise_for_status()
-                data = response.json()
+                repository_data = response.json()
+                branch_name = repository_data.get("default_branch", "main")
+                tree_response = await client.get(f"https://api.github.com/repos/{source['owner']}/{source['repo']}/git/trees/{branch_name}?recursive=1", headers=headers)
+                tree_response.raise_for_status()
+                data = tree_response.json()
             except (httpx.HTTPError,ValueError):
                 output.append({"repository":f"{source['owner']}/{source['repo']}","status":"unavailable","files":[]})
                 continue
