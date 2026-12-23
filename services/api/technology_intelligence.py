@@ -273,6 +273,15 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
 
 
 
+
+class InstitutionVenturePortfolioRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    institution_name: str = Field(min_length=2, max_length=200)
+    country_code: str | None = Field(default="GB", pattern="^[A-Za-z]{2}$")
+    include_company_candidates: bool = True
+    limit: int = Field(default=25, ge=1, le=50)
+
+
 class TTODiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=2, max_length=200)
@@ -4353,3 +4362,82 @@ async def discover_technology_transfer_offices(
             "Confirm TTO identity, contact route, licensing authority and institutional mandate using official institutional sources before outreach or reliance.",
         ],
     }
+
+@router.post("/organisations/{org_id}/institution-venture-portfolio-discovery", status_code=200)
+async def discover_institution_venture_portfolio(
+    org_id: str,
+    payload: InstitutionVenturePortfolioRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Discover company-register candidates associated by search terms, not verified spinouts."""
+    pool = await _member(request, org_id, subject, True)
+    result: dict[str, Any] = {
+        "institution_name": payload.institution_name,
+        "company_candidates": [],
+        "research_outcomes": [],
+        "limitations": [],
+    }
+
+    if payload.include_company_candidates:
+        try:
+            companies, source_url, metadata = await _companies_house_search(
+                payload.institution_name, payload.limit
+            )
+            result["company_candidates"] = companies
+            async with pool.acquire() as conn:
+                await conn.execute(
+                    """INSERT INTO oriom7_public_data_queries
+                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                       VALUES($1::uuid,$2,'companies_house','institution_venture_portfolio_candidate_search',$3::jsonb,$4::jsonb,$5,$6)""",
+                    org_id, subject,
+                    json.dumps({"institution_name": payload.institution_name,
+                                "country_code": payload.country_code, "limit": payload.limit}),
+                    json.dumps(metadata, default=str), len(companies), source_url,
+                )
+        except HTTPException as exc:
+            result["limitations"].append({
+                "provider": "companies_house",
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error",
+            })
+
+    try:
+        outcomes, source_url, metadata = await _ukri_gtr_search(
+            payload.institution_name, "outcomes", payload.limit
+        )
+        result["research_outcomes"] = outcomes
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,'ukri_gtr_v3','institution_research_outcome_search',$3::jsonb,$4::jsonb,$5,$6)""",
+                org_id, subject,
+                json.dumps({"institution_name": payload.institution_name,
+                            "country_code": payload.country_code, "limit": payload.limit}),
+                json.dumps(metadata, default=str), len(outcomes), source_url,
+            )
+    except HTTPException as exc:
+        result["limitations"].append({
+            "provider": "ukri_gtr_v3",
+            "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error",
+        })
+
+    result["counts"] = {
+        "company_candidates": len(result["company_candidates"]),
+        "research_outcomes": len(result["research_outcomes"]),
+    }
+    result["interpretation"] = {
+        "status": "institution_association_candidates_only",
+        "warning": (
+            "Company-name search matches and research outcome records do not establish that a company is a university "
+            "spinout, is owned or endorsed by the institution, received institutional investment, or has rights to "
+            "commercialise a research result."
+        ),
+        "verification_required": [
+            "Confirm the company-institution relationship directly with the institution and company.",
+            "Verify incorporation, current status and persons with significant control using official registry records.",
+            "Confirm IP ownership, assignments, licence rights and any institutional equity from authoritative documents.",
+            "Confirm current operating status and any fundraising or partnership mandate directly with the company.",
+        ],
+    }
+    return result
