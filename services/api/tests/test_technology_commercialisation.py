@@ -92,3 +92,39 @@ def test_ukri_discovery_rejects_unlisted_resource():
 
     with pytest.raises(ValidationError):
         UkriResearchDiscoveryRequest(query="advanced materials", resource="spinouts")
+
+
+
+def test_technology_opportunity_request_defaults_to_unverified_candidate():
+    from technology_intelligence import TechnologyOpportunityCreateRequest
+
+    request = TechnologyOpportunityCreateRequest(
+        opportunity_type="licensing",
+        title="Battery recycling process licence",
+        description="A candidate licensing record requiring institutional and rights-holder verification.",
+        technology_keywords=["battery recycling", "hydrometallurgy"],
+    )
+    assert request.evidence_status == "unverified"
+    assert request.technology_keywords == ["battery recycling", "hydrometallurgy"]
+
+
+def test_technology_opportunity_rejects_unknown_type():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import TechnologyOpportunityCreateRequest
+
+    with pytest.raises(ValidationError):
+        TechnologyOpportunityCreateRequest(
+            opportunity_type="automatic_deal",
+            title="Candidate opportunity",
+            description="This record should not accept an unsupported opportunity type.",
+        )
+
+
+def test_technology_opportunity_status_is_bounded():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import TechnologyOpportunityStatusRequest
+
+    with pytest.raises(ValidationError):
+        TechnologyOpportunityStatusRequest(workflow_status="approved_and_paid")
