@@ -282,3 +282,19 @@ The tenant-scoped endpoint
 accepts an institution name, optional country code, source inclusion flags and a bounded result limit. It can retrieve UKRI Gateway to Research funding records and outcomes, CORDIS project candidates, optional Companies House company-name candidates, and exact-name matches in the tenant's existing technology-transfer-office directory. Successful public-provider queries are audited in `oriom7_public_data_queries`; provider failures are isolated in the response's `limitations` array.
 
 This endpoint is a public-record discovery aggregator, not a verified university investment or spinout database. Research awards and project participation do not prove investment in a company. Company-name matches do not prove institutional affiliation. A tenant TTO directory entry is not independent confirmation. The endpoint does not claim to discover verified university-affiliated venture funds, institutional investment mandates, accelerator/incubator membership, venture studio participation or spinout equity holdings. Confirm these directly using current official institutional and company records, and verify IP chain of title and licensing authority separately.
+
+## Global institutional venture and investment directory
+
+Migration 059 creates the tenant-scoped `oriom7_institutional_venture_entities` directory. It stores university venture funds, institutional investment programmes, corporate venture relationships, accelerators, incubators, venture studios, endowment investment vehicles and spinout portfolios. Records include institution/entity names, jurisdiction, country, website, investment stages, sector and geography focus, mandate summary, source URL, source-check timestamp, evidence status and notes.
+
+Tenant members with write permission can create records using:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institutional-venture-entities`
+
+Tenant members can search and filter records using:
+
+`GET /v1/technology-intelligence/organisations/{org_id}/institutional-venture-entities`
+
+Filters include institution name, entity type, country, evidence status and keyword. Results are paginated. Website and source URLs must use HTTP or HTTPS. List and create operations use organisation membership checks.
+
+Evidence statuses are `unverified`, `source_recorded` and `institution_confirmed`. These are tenant-entered classifications. In particular, `institution_confirmed` is not independently authenticated by the API. Source URLs and notes are recorded for human review; the directory does not independently verify fund existence, current mandate, available capital, portfolio holdings, investment authority, eligibility, accelerator admission or institutional endorsement. Confirm details against current official institutional and fund materials before relying on them.
