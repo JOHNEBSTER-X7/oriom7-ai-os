@@ -161,3 +161,15 @@ Indexing is explicit and user-triggered; no background sync is implied. Provider
 - The domain profiles structure evidence synthesis; they do not imply proprietary datasets or official statistical feeds. No dedicated customs, national statistics, company registry, supplier audit, tariff or industrial census integrations are included.
 - Market sizing and capacity figures must be source-backed; absent data is explicitly reported as a gap. This is not a certified market study, customs declaration, supplier audit or investment recommendation.
 - Migration 036 has not been applied. Tests, live provider access, build, CI and deployment have not been executed or verified.
+
+
+## Official Public Data Provider Network
+- Added migration 037 for tenant-scoped public-data query audit records.
+- Added public-data provider catalogue and query APIs.
+- Live adapters implemented for World Bank Indicators API v2, UN Comtrade public preview API and Eurostat Statistics API.
+- World Bank queries require an explicit country and indicator code; UN Comtrade requires reporter code and period; Eurostat requires a dataset code and optional dimension filters.
+- Query parameters, provider metadata, source URL, result count and retrieval timestamp are stored per organisation. Returned observations are bounded and retain the official provider response shape.
+- Added data:read and data:write API scopes for API keys and OAuth clients.
+- IMF, OECD, ONS, US Census and WTO are catalogued as pending adapters only; they are not presented as connected or callable.
+- Provider adapters have not been live-tested against credentials, quotas, licensing terms or every dataset. No automatic data refresh or harmonisation is claimed. Users must validate units, revisions, definitions and reuse terms.
+- Migration 037 has not been applied. Tests, CI, build and deployment have not been executed or verified.
