@@ -20,6 +20,7 @@ export default function GlobalPortfolioDashboard() {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [orgId, setOrgId] = useState("");
   const [units, setUnits] = useState<Unit[]>([]);
+  const [selectedUnitId, setSelectedUnitId] = useState("");
   const [markets, setMarkets] = useState<Market[]>([]);
   const [capacity, setCapacity] = useState<Capacity[]>([]);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -47,7 +48,7 @@ export default function GlobalPortfolioDashboard() {
         api<{capacity_plans: Capacity[]}>(`/api/developer/global-scale/organisations/${id}/capacity-plans`),
         api<Overview>(`/api/developer/global-scale/organisations/${id}/portfolio-overview`)
       ]);
-      setUnits(u.business_units || []); setMarkets(m.market_entries || []);
+      setUnits(u.business_units || []); setSelectedUnitId(current => current || u.business_units?.[0]?.unit_id || ""); setMarkets(m.market_entries || []);
       setCapacity(c.capacity_plans || []); setOverview(o); setMessage("Portfolio workspace loaded.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load portfolio data."); }
   }
@@ -105,7 +106,8 @@ export default function GlobalPortfolioDashboard() {
     </section>
     <section className="developer-panel">
       <div className="developer-panel-heading"><div><p className="eyebrow">MARKET EXPANSION</p><h2>Map a country and industry opportunity</h2></div></div>
-      {!units.length ? <p className="muted">Create a business unit before adding a market.</p> : <form className="developer-webhook-form" onSubmit={e=>submit(e,"markets",{unit_id:units[0].unit_id,country_code:country,industry,tam,sam,som,currency:"USD",target_penetration_percent:"0",status:"research",assumptions:{}}, "Market opportunity recorded.")}>
+      {!units.length ? <p className="muted">Create a business unit before adding a market.</p> : <form className="developer-webhook-form" onSubmit={e=>submit(e,"markets",{unit_id:selectedUnitId,country_code:country,industry,tam,sam,som,currency:"USD",target_penetration_percent:"0",status:"research",assumptions:{}}, "Market opportunity recorded.")}>
+        <label htmlFor="market-unit">Business unit</label><select id="market-unit" value={selectedUnitId} onChange={e=>setSelectedUnitId(e.target.value)}>{units.map(u=><option key={u.unit_id} value={u.unit_id}>{u.name}</option>)}</select>
         <label htmlFor="market-country">Country code (ISO 3166-1 alpha-2)</label><input id="market-country" value={country} onChange={e=>setCountry(e.target.value.toUpperCase())} pattern="[A-Z]{2}" required />
         <label htmlFor="market-industry">Industry</label><input id="market-industry" value={industry} onChange={e=>setIndustry(e.target.value)} minLength={2} required />
         <label htmlFor="market-tam">TAM (USD)</label><input id="market-tam" type="number" min="0" value={tam} onChange={e=>setTam(e.target.value)} required />
@@ -118,7 +120,8 @@ export default function GlobalPortfolioDashboard() {
     </section>
     <section className="developer-panel">
       <div className="developer-panel-heading"><div><p className="eyebrow">DELIVERY CAPACITY</p><h2>Plan operational capacity</h2></div></div>
-      {!units.length ? <p className="muted">Create a business unit before adding capacity.</p> : <form className="developer-webhook-form" onSubmit={e=>submit(e,"capacity-plans",{unit_id:units[0].unit_id,name:capacityName,target_date:targetDate,workforce_fte:Number(fte),annual_transaction_capacity:Number(transactions),currency:"USD",status:"proposed"}, "Capacity plan recorded.")}>
+      {!units.length ? <p className="muted">Create a business unit before adding capacity.</p> : <form className="developer-webhook-form" onSubmit={e=>submit(e,"capacity-plans",{unit_id:selectedUnitId,name:capacityName,target_date:targetDate,workforce_fte:Number(fte),annual_transaction_capacity:Number(transactions),currency:"USD",status:"proposed"}, "Capacity plan recorded.")}>
+        <label htmlFor="capacity-unit">Business unit</label><select id="capacity-unit" value={selectedUnitId} onChange={e=>setSelectedUnitId(e.target.value)}>{units.map(u=><option key={u.unit_id} value={u.unit_id}>{u.name}</option>)}</select>
         <label htmlFor="capacity-name">Plan name</label><input id="capacity-name" value={capacityName} onChange={e=>setCapacityName(e.target.value)} minLength={2} required />
         <label htmlFor="capacity-date">Target date</label><input id="capacity-date" type="date" value={targetDate} onChange={e=>setTargetDate(e.target.value)} required />
         <label htmlFor="capacity-fte">Workforce (FTE)</label><input id="capacity-fte" type="number" min="0" value={fte} onChange={e=>setFte(e.target.value)} required />
