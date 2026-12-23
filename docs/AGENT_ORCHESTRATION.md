@@ -92,3 +92,15 @@ The connector search endpoint now performs provider-native read-only searches us
 Search results are returned as provider-native metadata and content snippets where the provider supplies them. Results are external, untrusted content. The endpoint does not create, edit, delete or send messages. Expired access tokens return a reauthorisation/refresh error; refresh is a separate explicit API operation. Provider API permission and tenant-admin consent requirements still apply.
 
 - GitHub: OAuth authorisation and read-only repository search through the GitHub Search API. Configure ORIOM7_GITHUB_OAUTH_CLIENT_ID and ORIOM7_GITHUB_OAUTH_CLIENT_SECRET. The initial permission requests read:user and public_repo; it does not grant write operations.
+
+## Enterprise document and page retrieval
+Added a bounded read-only retrieval endpoint:
+- GET /v1/connectors/organisations/{org_id}/connections/{connection_id}/retrieve?resource_id=...
+- Google Drive: retrieves file metadata and text content; Google Workspace-native document formats are exported as text/plain.
+- Microsoft 365: retrieves Drive item metadata. Binary content download is intentionally not enabled in this slice because Graph returns redirect-based download URLs that need a separately hardened, host-allowlisted download path.
+- Notion: retrieves page metadata and the first page of child blocks, extracting rich-text content. The response exposes has_more so clients know when further pagination is required.
+- GitHub: lists repository directory entries or retrieves a repository file's UTF-8 content using owner/repo/optional/path as resource_id.
+- SharePoint site discovery: GET /v1/connectors/organisations/{org_id}/connections/{connection_id}/sharepoint/sites?q=...
+- Slack remains search-only; message/thread retrieval is not included.
+
+The endpoints are read-only and tenant-scoped. Retrieved provider content is untrusted input and must be isolated from system/developer instructions. File content is bounded to 2 MB per response; Notion block retrieval is bounded to one page of 100 blocks. GitHub access is limited to the granted OAuth scopes. Migration 032 now includes GitHub in the OAuth state provider constraint.
