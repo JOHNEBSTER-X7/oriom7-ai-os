@@ -107,3 +107,19 @@ def test_institution_identity_review_route_is_registered():
     assert review.decision == "confirmed"
     paths = {route.path for route in router.routes}
     assert "/v1/technology-intelligence/organisations/{org_id}/institution-identity-candidates/{candidate_id}" in paths
+
+
+def test_global_institution_directory_route_and_limits():
+    from technology_intelligence import GlobalInstitutionDirectorySearchRequest, router
+    request = GlobalInstitutionDirectorySearchRequest(query="materials science", country_code="GB", limit=20)
+    assert request.limit == 20
+    paths = {route.path for route in router.routes}
+    assert "/v1/technology-intelligence/organisations/{org_id}/global-institution-directory/search" in paths
+
+
+def test_licensing_marketplace_and_publication_routes():
+    from technology_intelligence import ListingPublicationRequest, router
+    assert ListingPublicationRequest(publication_status="published").publication_status == "published"
+    paths = {route.path for route in router.routes}
+    assert "/v1/technology-intelligence/organisations/{org_id}/licensing-marketplace" in paths
+    assert "/v1/technology-intelligence/organisations/{org_id}/technology-transfer-listings/{listing_id}/publication" in paths
