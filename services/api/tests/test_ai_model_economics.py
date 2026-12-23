@@ -261,3 +261,14 @@ def test_research_intelligence_routes_are_registered():
     paths={route.path for route in router.routes}
     assert "/v1/research-intelligence/organisations/{org_id}/reports" in paths
     assert "/v1/research-intelligence/organisations/{org_id}/reports/{report_id}" in paths
+
+def test_company_intelligence_request_rejects_unknown_profile_type():
+    from company_intelligence import CompanyProfileRequest
+    with pytest.raises(ValidationError):
+        CompanyProfileRequest(company_name="Example Company",profile_type="shell")
+
+def test_company_intelligence_routes_are_registered():
+    from company_intelligence import router
+    paths={route.path for route in router.routes}
+    assert "/v1/company-intelligence/organisations/{org_id}/profiles" in paths
+    assert "/v1/company-intelligence/organisations/{org_id}/profiles/{profile_id}" in paths
