@@ -166,3 +166,41 @@ def test_corporate_demand_model_preserves_source_url_for_endpoint_validation():
         source_url="file:///etc/passwd",
     )
     assert request.source_url.startswith("file:")
+
+
+def test_deal_room_create_requires_supported_type_and_linkage_is_endpoint_rule():
+    from technology_intelligence import DealRoomCreateRequest
+
+    request = DealRoomCreateRequest(
+        title="Advanced materials licensing review",
+        deal_type="licence",
+        opportunity_id="00000000-0000-0000-0000-000000000001",
+    )
+    assert request.deal_type == "licence"
+    assert request.confidentiality_level == "restricted"
+
+
+def test_deal_room_rejects_unsupported_status():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import DealRoomStatusRequest
+
+    with pytest.raises(ValidationError):
+        DealRoomStatusRequest(status="signed_and_executed")
+
+
+def test_deal_evidence_defaults_to_unverified_by_database_contract():
+    from technology_intelligence import DealEvidenceCreateRequest
+
+    request = DealEvidenceCreateRequest(evidence_type="chain_of_title", title="Assignment evidence")
+    assert request.evidence_type == "chain_of_title"
+    assert request.source_url is None
+
+
+def test_deal_term_requires_non_negative_amount():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import DealTermCreateRequest
+
+    with pytest.raises(ValidationError):
+        DealTermCreateRequest(version=1, term_type="royalty", amount=-1, term_text="Five percent royalty")
