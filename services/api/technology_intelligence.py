@@ -4134,7 +4134,7 @@ async def discover_institution_technology_capabilities(
     """Build an evidence-labelled institution capability profile from OpenAlex works."""
     pool = await _member(request, org_id, subject, True)
     institution_id = payload.institution_openalex_id.strip()
-    if not re.fullmatch(r"https://openalex\\.org/I[0-9A-Za-z]+", institution_id):
+    if not re.fullmatch(r"https://openalex\.org/I[0-9A-Za-z]+", institution_id):
         raise HTTPException(422, detail={"code": "invalid_openalex_institution_id"})
     filters = [f"institutions.id:{institution_id}", "type:article"]
     if payload.from_year:
