@@ -86,12 +86,68 @@ class ResponsesAPIProvider:
 
 
 class ModelOrchestrator:
+    """Policy-aware router with ordered fallback across configured providers."""
     def __init__(self, providers: list[ModelProvider]):
         self.providers = providers
 
-    async def generate(self, prompt: str, instructions: str, max_output_tokens: int) -> tuple[ModelResult, bool]:
-        failures = []
+    @staticmethod
+    def _estimate_tokens(text: str) -> int:
+        # Conservative approximation for routing only; provider usage remains authoritative.
+        return max(1, (len(text) + 3) // 4)
+
+    def rank_providers(self, prompt: str, instructions: str, max_output_tokens: int,
+                       profile: str = "balanced", mode: str = "chat",
+                       max_cost_usd: float | None = None,
+                       privacy_tier: str = "standard") -> list[ModelProvider]:
+        if profile not in {"economy", "balanced", "quality", "low_latency"}:
+            profile = "balanced"
+        estimated_input = self._estimate_tokens(prompt + instructions)
+        estimated_output = max_output_tokens
+        complexity = min(1.0, (estimated_input + estimated_output) / 12000)
+        if mode in {"research", "coding"}: complexity = min(1.0, complexity + 0.25)
+        if mode == "education": complexity = min(1.0, complexity + 0.10)
+
+        scored=[]
         for index, provider in enumerate(self.providers):
+            tier=getattr(provider,"quality_tier","standard")
+            tier_score={"economy":0.55,"standard":0.75,"premium":1.0}.get(tier,0.75)
+            input_rate=getattr(provider,"input_rate",None)
+            output_rate=getattr(provider,"output_rate",None)
+            known_cost=input_rate is not None and output_rate is not None
+            estimated_cost=((estimated_input*input_rate+estimated_output*output_rate)/1_000_000
+                            if known_cost else None)
+            if max_cost_usd is not None and estimated_cost is not None and estimated_cost>max_cost_usd:
+                continue
+            if privacy_tier=="restricted" and not getattr(provider,"private_deployment",False):
+                continue
+            latency=getattr(provider,"latency_class","standard")
+            latency_score={"fast":1.0,"standard":0.7,"slow":0.35}.get(latency,0.7)
+            if profile=="economy":
+                score=(0.75*(1.0 if known_cost else 0.25) + 0.25*tier_score
+                       - (estimated_cost or 0)*1000)
+            elif profile=="quality":
+                score=0.75*tier_score+0.15*(1.0 if known_cost else 0.5)+0.10*latency_score
+            elif profile=="low_latency":
+                score=0.75*latency_score+0.15*tier_score+0.10*(1.0 if known_cost else 0.5)
+            else:
+                score=(0.45*tier_score+0.30*latency_score+0.25*(1.0 if known_cost else 0.5)
+                       - (estimated_cost or 0)*100)
+            # For simple requests, prefer economy-tier models; complex tasks favour stronger models.
+            if complexity<0.25 and tier=="economy": score+=0.12
+            if complexity>0.65 and tier=="premium": score+=0.18
+            scored.append((score,index,provider))
+        scored.sort(key=lambda item:(-item[0],item[1]))
+        return [item[2] for item in scored]
+
+    async def generate(self, prompt: str, instructions: str, max_output_tokens: int,
+                       profile: str = "balanced", mode: str = "chat",
+                       max_cost_usd: float | None = None,
+                       privacy_tier: str = "standard") -> tuple[ModelResult, bool]:
+        ordered=self.rank_providers(prompt,instructions,max_output_tokens,profile,mode,max_cost_usd,privacy_tier)
+        if not ordered:
+            raise ProviderUnavailable("No configured provider satisfies routing constraints")
+        failures = []
+        for index, provider in enumerate(ordered):
             started = time.perf_counter()
             try:
                 result = await provider.generate(prompt, instructions, max_output_tokens)
