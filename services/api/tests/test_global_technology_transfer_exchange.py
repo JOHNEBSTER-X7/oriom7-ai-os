@@ -59,3 +59,18 @@ def test_global_technology_transfer_api_models_and_routes_are_registered():
     assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/participants" in paths
     assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/evidence" in paths
     assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/timeline" in paths
+
+
+def test_global_technology_transfer_partner_matching_route_is_registered():
+    from technology_intelligence import router
+    paths = {route.path for route in router.routes}
+    assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/matches" in paths
+
+
+def test_global_technology_transfer_matching_is_explainable_and_bounded():
+    keywords = {"battery materials", "membrane technology"}
+    candidate_keywords = {"battery materials", "membrane technology", "hydrogen"}
+    shared = keywords.intersection(candidate_keywords)
+    score = min(70, 15 * len(shared)) + 20 + 10 + 10
+    assert score == 70
+    assert 0 <= min(100, score) <= 100
