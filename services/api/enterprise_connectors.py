@@ -118,3 +118,30 @@ async def revoke(org_id:str,connection_id:str,request:Request,subject:str=Depend
   row=await c.fetchrow("UPDATE oriom7_external_connections SET status='revoked',access_token_ciphertext='',refresh_token_ciphertext=NULL,updated_at=NOW() WHERE org_id=$1::uuid AND connection_id=$2::uuid AND status<>'revoked' RETURNING connection_id::text,provider",org_id,connection_id)
  if not row: raise HTTPException(404,detail={"code":"active_connection_not_found"})
  return {"revoked":True,"connection":dict(row)}
+
+@router.post("/organisations/{org_id}/connections/{connection_id}/refresh")
+async def refresh(org_id:str,connection_id:str,request:Request,subject:str=Depends(authenticated_subject)):
+ pool=_pool(request)
+ async with pool.acquire() as c:
+  await _member(c,org_id,subject,True)
+  row=await c.fetchrow("SELECT * FROM oriom7_external_connections WHERE org_id=$1::uuid AND connection_id=$2::uuid AND status='active' FOR UPDATE",org_id,connection_id)
+ if not row: raise HTTPException(404,detail={"code":"active_connection_not_found"})
+ if not row["refresh_token_ciphertext"]: raise HTTPException(409,detail={"code":"provider_refresh_token_unavailable"})
+ cfg,cid,secret=_config(row["provider"])
+ refresh_token=_open(row["refresh_token_ciphertext"])
+ data={"grant_type":"refresh_token","refresh_token":refresh_token,"client_id":cid,"client_secret":secret}
+ auth=None; headers={}
+ if row["provider"]=="slack":
+  data.pop("client_id");data.pop("client_secret");auth=(cid,secret)
+ if row["provider"]=="notion": raise HTTPException(409,detail={"code":"notion_refresh_not_supported"})
+ async with httpx.AsyncClient(timeout=20,follow_redirects=False) as client:
+  response=await client.post(cfg["token"],data=data,auth=auth,headers=headers)
+  if response.status_code>=400: raise HTTPException(502,detail={"code":"provider_token_refresh_failed","provider":row["provider"]})
+  token=response.json()
+ if not token.get("access_token"): raise HTTPException(502,detail={"code":"provider_access_token_missing"})
+ expires=datetime.now(timezone.utc)+timedelta(seconds=int(token.get("expires_in",3600)))
+ new_refresh=token.get("refresh_token") or refresh_token
+ async with pool.acquire() as c:
+  await c.execute("""UPDATE oriom7_external_connections SET access_token_ciphertext=$2,refresh_token_ciphertext=$3,
+   token_expires_at=$4,updated_at=NOW() WHERE connection_id=$1""",connection_id,_seal(token["access_token"]),_seal(new_refresh),expires)
+ return {"refreshed":True,"provider":row["provider"],"expires_at":expires.isoformat()}
