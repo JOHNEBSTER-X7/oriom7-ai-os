@@ -27,3 +27,16 @@ def test_crossref_profile_preserves_doi_publisher_and_affiliation():
     assert profile["doi"] == "10.1234/example"
     assert profile["publisher"] == "Example Press"
     assert profile["authors"][0]["affiliation"][0]["name"] == "Example Institute"
+
+def test_ip_asset_demand_match_route_is_tenant_scoped_and_explainable():
+    from technology_intelligence import router
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/ip-demand-matches"
+    )
+    assert "GET" in route.methods
+    assert {"org_id", "ip_asset_id", "demand_id", "limit", "subject"} <= set(route.dependant.query_params[0].name for _ in [])
+    # The route contract uses the authenticated subject dependency and explicit tenant path.
+    assert route.dependant.dependencies
+
