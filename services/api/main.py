@@ -15,6 +15,7 @@ from research_agents import router as research_agents_router
 from capability_registry import router as capability_registry_router
 from language_intelligence import build_language_detector_from_env
 from prompt_sources import router as prompt_sources_router
+from prompt_discovery import router as prompt_discovery_router
 
 
 @asynccontextmanager
@@ -64,6 +65,7 @@ app.include_router(knowledge_graph_router)
 app.include_router(research_agents_router)
 app.include_router(capability_registry_router)
 app.include_router(prompt_sources_router)
+app.include_router(prompt_discovery_router)
 
 
 @app.get("/v1/status", tags=["system"])
