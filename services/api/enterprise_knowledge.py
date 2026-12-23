@@ -59,6 +59,8 @@ async def index_document(org_id:str,payload:IndexDocument,request:Request,subjec
           json.dumps({"provider":provider,"connection_id":str(payload.connection_id),"indexed_via":"explicit_user_request"}),subject)
     embedder=getattr(request.app.state,"embedding_provider",None)
     embedded=False
+    async with pool.acquire() as conn:
+        await conn.execute("DELETE FROM oriom7_enterprise_knowledge_embeddings WHERE document_id=$1::uuid AND content_hash<>$2",row["document_id"],digest)
     if embedder is not None:
         try:
             vector=(await embedder.embed([(title+"\n"+content)[:12000]]))[0]
