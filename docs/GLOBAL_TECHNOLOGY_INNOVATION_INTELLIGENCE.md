@@ -9,6 +9,9 @@
 - `POST /v1/technology-intelligence/organisations/{org_id}/research-consortium-discovery`
 - `POST /v1/technology-intelligence/organisations/{org_id}/company-registry-discovery`
 - `POST /v1/technology-intelligence/organisations/{org_id}/ukri-research-discovery`
+- `POST /v1/technology-intelligence/organisations/{org_id}/opportunities` (create)
+- `GET /v1/technology-intelligence/organisations/{org_id}/opportunities` (search/list)
+- `PUT /v1/technology-intelligence/organisations/{org_id}/opportunities/{opportunity_id}` (workflow/evidence update)
 
 Example request:
 
@@ -154,3 +157,43 @@ Example request:
 ```
 
 UKRI states that GtR exposes research and innovation it has funded, including awarded organisations, researchers, outcomes and publications. Its API is free and open; the v3 API reference was updated in November 2026. The GtR data is not a live spinout/licensing register. Records are evidence of funded research and reported outcomes, not proof of current IP ownership, commercialisation status, investment readiness or an open corporate partnership. GtR award data is refreshed quarterly, so record dates and update cadence must be considered.
+
+
+## Technology commercialisation opportunity registry
+
+Migration 038 introduces a tenant-scoped opportunity registry. It is a governed internal pipeline, not a public marketplace or a verified deal exchange.
+
+Supported opportunity types:
+
+- `licensing`
+- `research_partnership`
+- `corporate_r_and_d_need`
+- `spinout`
+- `investment`
+- `acquisition`
+
+Workflow states are `candidate`, `under_review`, `qualified`, `in_discussion`, `closed` and `withdrawn`. Evidence states are deliberately separate: `unverified`, `source_recorded`, `institution_confirmed` and `rights_holder_confirmed`. Creating a record defaults it to candidate/unverified; an operator must not promote evidence status without supporting verification.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/opportunities`
+- `GET /v1/technology-intelligence/organisations/{org_id}/opportunities`
+- `PUT /v1/technology-intelligence/organisations/{org_id}/opportunities/{opportunity_id}`
+
+The list endpoint supports filters for type, workflow status, sector and keyword, with bounded pagination. The update endpoint changes workflow/evidence state and notes. All operations are tenant-membership checked. The migration must be applied before these endpoints can be used.
+
+Example create request:
+
+```json
+{
+  "opportunity_type": "licensing",
+  "title": "Battery recycling process licence",
+  "description": "Candidate technology licence requiring institution and rights-holder verification.",
+  "sector": "CleanTech",
+  "technology_keywords": ["battery recycling", "hydrometallurgy"],
+  "geography": "United Kingdom",
+  "evidence_status": "unverified"
+}
+```
+
+This registry does not publish listings externally, match counterparties automatically, verify ownership, determine licensing authority, provide investment recommendations or execute transactions. Evidence and commercial terms require independent diligence and explicit approval.
