@@ -85,6 +85,7 @@ async def _rpc(server,method,params=None,notify=False):
   data=_decode_response(response)
   if data.get("error"): raise HTTPException(502,detail={"code":"mcp_initialize_failed","message":str(data["error"])[:500]})
   session=response.headers.get("mcp-session-id")
+  headers["MCP-Protocol-Version"]=PROTOCOL_VERSION
   if session: headers["Mcp-Session-Id"]=session
   await client.post(endpoint,headers=headers,json={"jsonrpc":"2.0","method":"notifications/initialized"})
   if notify:return {}
@@ -127,8 +128,10 @@ async def discover_server(org_id:str,server_id:uuid.UUID,request:Request,subject
  if not server: raise HTTPException(404,detail={"code":"mcp_server_not_found"})
  init=await _rpc(server,"initialize")
  tools=await _rpc(server,"tools/list")
- resources=await _rpc(server,"resources/list")
- prompts=await _rpc(server,"prompts/list")
+ try: resources=await _rpc(server,"resources/list")
+ except HTTPException: resources={}
+ try: prompts=await _rpc(server,"prompts/list")
+ except HTTPException: prompts={}
  tool_rows=tools.get("tools",[])
  if len(tool_rows)>500: raise HTTPException(502,detail={"code":"mcp_tool_catalogue_too_large"})
  async with pool.acquire() as conn:
