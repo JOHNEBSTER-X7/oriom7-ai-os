@@ -193,7 +193,7 @@ class GeminiGenerateContentProvider(ResponsesAPIProvider):
             async with httpx.AsyncClient(timeout=60.0) as client:
                 response=await client.post(
                     f"{self.base_url}/models/{self.model}:generateContent",
-                    params={"key":self.api_key},
+                    headers={"x-goog-api-key":self.api_key},
                     json={"systemInstruction":{"parts":[{"text":instructions}]},
                           "contents":[{"role":"user","parts":[{"text":prompt}]}],
                           "generationConfig":{"maxOutputTokens":max_output_tokens}},
