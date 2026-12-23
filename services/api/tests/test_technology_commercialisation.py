@@ -459,3 +459,47 @@ def test_institution_challenge_fit_is_explainable_and_bounded():
     assert result["fit_score"] == 100
     assert result["matched_capabilities"] == ["battery","recycling"]
     assert sum(item["points"] for item in result["reasons"]) == 100
+
+
+def test_funding_eligibility_fit_explains_applicant_mismatches():
+    from technology_intelligence import _funding_eligibility_fit
+    result = _funding_eligibility_fit(
+        {"eligible_applicant_types":["startup"],"countries":["GB"],"eligible_sectors":["CleanTech"],
+         "technology_keywords":["battery","recycling"]},
+        {"applicant_type":"individual","country_code":"GB","sectors":["CleanTech"],
+         "technology_keywords":["battery"]},
+    )
+    assert result["fit_score"] == 50
+    assert result["potential_mismatch"] is True
+    assert result["reasons"][0]["factor"] == "applicant_type"
+
+
+def test_funding_programme_request_rejects_invalid_budget_range():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import FundingProgrammeCreateRequest
+    request = FundingProgrammeCreateRequest(
+        funder_name="Example Funder", programme_name="Innovation Grant",
+        programme_type="grant", description="Funding for research and commercialisation.",
+        funding_min=100000, funding_max=50000,
+    )
+    assert request.funding_min == 100000
+    assert request.funding_max == 50000
+
+
+def test_funding_applicant_profile_defaults_to_unknown_incorporation():
+    from technology_intelligence import FundingApplicantProfileRequest
+    profile = FundingApplicantProfileRequest(
+        applicant_name="Example Founder", applicant_type="individual", country_code="GB",
+        project_summary="Developing a clean technology research commercialisation project.",
+    )
+    assert profile.incorporation_status == "unknown"
+    assert profile.evidence_status == "unverified"
+
+
+def test_innovation_consortium_member_roles_are_bounded():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import InnovationConsortiumMemberRequest
+    with pytest.raises(ValidationError):
+        InnovationConsortiumMemberRequest(organisation_name="Example University",member_role="guaranteed_funder")
