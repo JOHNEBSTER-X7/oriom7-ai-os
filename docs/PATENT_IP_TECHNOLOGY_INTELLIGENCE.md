@@ -190,3 +190,17 @@ Classifications are deliberately limited to:
 - `insufficient_cross_source_linkage_evidence`: neither linkage signal was observed.
 
 These are evidence classifications, not identity confidence scores or legal identity decisions. Provider data may be incomplete, stale or incorrectly attributed. DOI overlap links publication records, not necessarily a natural person. Name similarity is not used as a decision signal. Observed institutions do not prove current employment. The endpoint does not create graph edges, identify inventors or establish IP rights. Manual identity, affiliation and rights review remains required.
+
+## Global researcher identity review workflow
+
+Migration `057_researcher_identity_review_workflow.sql` adds tenant-scoped candidate and review-event tables.
+
+Endpoints:
+- `POST /v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews` — create a review candidate with one or both provider identifiers, evidence JSON and source URLs.
+- `GET /v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews` — list candidates, optionally filtered by review status.
+- `POST /v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews/{review_id}/decision` — record a reviewer decision and additional evidence.
+- `GET /v1/technology-intelligence/organisations/{org_id}/researcher-identity-reviews/{review_id}/events` — retrieve the review event history.
+
+Review states are `pending`, `needs_more_evidence`, `confirmed` and `rejected`. Decisions are tenant-scoped, use a row lock and transaction, and append an event record containing actor, prior/new state, notes and evidence delta. Review confirmation means only that an authorised tenant user recorded a review decision; it is not independent proof of legal identity, current employment, inventorship, patent ownership, licensing authority or institutional endorsement.
+
+Candidate creation does not create relationship-graph edges. Evidence is stored as supplied and is not independently authenticated by this workflow. The review event table is append-only by application convention; database grants should restrict application roles to INSERT/SELECT on that table and deny UPDATE/DELETE.
