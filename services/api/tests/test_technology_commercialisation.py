@@ -20,3 +20,21 @@ def test_crossref_author_affiliations_are_preserved_as_reported():
         "author": [{"given": "A", "family": "B", "affiliation": [{"name": "Research Centre"}]}],
     })
     assert profile["authors"][0]["affiliation"] == [{"name": "Research Centre"}]
+
+
+
+def test_institution_network_request_bounds_and_country_filter():
+    from technology_intelligence import InstitutionNetworkDiscoveryRequest
+
+    request = InstitutionNetworkDiscoveryRequest(query="materials science", country_code="GB", limit=25)
+    assert request.country_code == "GB"
+    assert request.limit == 25
+
+
+def test_institution_network_rejects_invalid_country_code():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import InstitutionNetworkDiscoveryRequest
+
+    with pytest.raises(ValidationError):
+        InstitutionNetworkDiscoveryRequest(query="materials science", country_code="United Kingdom")
