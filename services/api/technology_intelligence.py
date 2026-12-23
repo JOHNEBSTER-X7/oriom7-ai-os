@@ -28,6 +28,29 @@ class TechnologyDiscoveryRequest(BaseModel):
     limit_per_source: int = Field(default=10, ge=1, le=50)
 
 
+class TechnologyOpportunityCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    opportunity_type: str = Field(pattern="^(licensing|research_partnership|corporate_r_and_d_need|spinout|investment|acquisition)$")
+    title: str = Field(min_length=3, max_length=240)
+    description: str = Field(min_length=10, max_length=12000)
+    sector: str | None = Field(default=None, max_length=120)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=30)
+    geography: str | None = Field(default=None, max_length=160)
+    counterparty_name: str | None = Field(default=None, max_length=240)
+    counterparty_role: str | None = Field(default=None, max_length=120)
+    source_url: str | None = Field(default=None, max_length=2000)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|institution_confirmed|rights_holder_confirmed)$")
+    evidence_notes: str | None = Field(default=None, max_length=4000)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class TechnologyOpportunityStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workflow_status: str = Field(pattern="^(candidate|under_review|qualified|in_discussion|closed|withdrawn)$")
+    evidence_status: str | None = Field(default=None, pattern="^(unverified|source_recorded|institution_confirmed|rights_holder_confirmed)$")
+    evidence_notes: str | None = Field(default=None, max_length=4000)
+
+
 class UkriResearchDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=2, max_length=200)
@@ -581,6 +604,105 @@ async def discover_ukri_research(
             "limitations": [{"provider": "ukri_gtr_v3",
                              "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"}],
         }
+
+
+@router.post("/organisations/{org_id}/opportunities", status_code=201)
+async def create_technology_opportunity(
+    org_id: str,
+    payload: TechnologyOpportunityCreateRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Create a tenant-scoped candidate licensing, partnership or capital opportunity."""
+    pool = await _member(request, org_id, subject, True)
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    keywords = list(dict.fromkeys(x.strip() for x in payload.technology_keywords if x.strip()))
+    if any(len(x) > 80 for x in keywords):
+        raise HTTPException(422, detail={"code": "technology_keyword_too_long"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_technology_opportunities
+               (org_id,created_by,opportunity_type,title,description,sector,technology_keywords,
+                geography,counterparty_name,counterparty_role,source_url,evidence_status,evidence_notes,metadata)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb)
+               RETURNING opportunity_id::text,created_at,updated_at,workflow_status,evidence_status""",
+            org_id, subject, payload.opportunity_type, payload.title, payload.description,
+            payload.sector, keywords, payload.geography, payload.counterparty_name,
+            payload.counterparty_role, payload.source_url, payload.evidence_status,
+            payload.evidence_notes, json.dumps(payload.metadata),
+        )
+    return {"opportunity_id": row["opportunity_id"], "created_at": row["created_at"],
+            "updated_at": row["updated_at"], "workflow_status": row["workflow_status"],
+            "evidence_status": row["evidence_status"],
+            "note": "Candidate record created. Submission does not verify the counterparty, rights, funding or commercial availability."}
+
+
+@router.get("/organisations/{org_id}/opportunities")
+async def list_technology_opportunities(
+    org_id: str,
+    request: Request,
+    opportunity_type: str | None = Query(default=None, pattern="^(licensing|research_partnership|corporate_r_and_d_need|spinout|investment|acquisition)$"),
+    workflow_status: str | None = Query(default=None, pattern="^(candidate|under_review|qualified|in_discussion|closed|withdrawn)$"),
+    sector: str | None = Query(default=None, max_length=120),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT opportunity_id::text,opportunity_type,title,description,sector,technology_keywords,
+                      geography,counterparty_name,counterparty_role,source_url,evidence_status,workflow_status,
+                      evidence_notes,metadata,created_at,updated_at
+               FROM oriom7_technology_opportunities
+               WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR opportunity_type=$2)
+                 AND ($3::text IS NULL OR workflow_status=$3)
+                 AND ($4::text IS NULL OR lower(coalesce(sector,''))=lower($4))
+                 AND ($5::text IS NULL OR EXISTS
+                      (SELECT 1 FROM unnest(technology_keywords) AS k WHERE lower(k) LIKE '%'||lower($5)||'%')
+                      OR lower(title) LIKE '%'||lower($5)||'%' OR lower(description) LIKE '%'||lower($5)||'%')
+               ORDER BY updated_at DESC LIMIT $6 OFFSET $7""",
+            org_id, opportunity_type, workflow_status, sector, keyword, limit, offset,
+        )
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_technology_opportunities
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR opportunity_type=$2)
+                 AND ($3::text IS NULL OR workflow_status=$3)
+                 AND ($4::text IS NULL OR lower(coalesce(sector,''))=lower($4))
+                 AND ($5::text IS NULL OR EXISTS
+                      (SELECT 1 FROM unnest(technology_keywords) AS k WHERE lower(k) LIKE '%'||lower($5)||'%')
+                      OR lower(title) LIKE '%'||lower($5)||'%' OR lower(description) LIKE '%'||lower($5)||'%')""",
+            org_id, opportunity_type, workflow_status, sector, keyword,
+        )
+    return {"opportunities": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.put("/organisations/{org_id}/opportunities/{opportunity_id}", status_code=200)
+async def update_technology_opportunity_status(
+    org_id: str,
+    opportunity_id: str,
+    payload: TechnologyOpportunityStatusRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """UPDATE oriom7_technology_opportunities
+               SET workflow_status=$3,
+                   evidence_status=coalesce($4,evidence_status),
+                   evidence_notes=coalesce($5,evidence_notes),
+                   updated_at=now()
+               WHERE org_id=$1::uuid AND opportunity_id=$2::uuid
+               RETURNING opportunity_id::text,workflow_status,evidence_status,updated_at""",
+            org_id, opportunity_id, payload.workflow_status, payload.evidence_status, payload.evidence_notes,
+        )
+    if not row:
+        raise HTTPException(404, detail={"code": "technology_opportunity_not_found"})
+    return dict(row)
 
 
 @router.get("/providers")
