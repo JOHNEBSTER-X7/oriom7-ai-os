@@ -112,3 +112,14 @@ The endpoint derives a research topic from the case title and technology keyword
 Provider requests are audited in the organisation's public-data query history; patent requests use the existing patent-query audit helper. Provider failures are returned as per-source limitations so one unavailable source does not discard successful results.
 
 The dashboard now exposes a **Discover global research** action and displays source counts, sample publication titles and provider limitations. This is live-source discovery on demand, not a continuously crawling or comprehensive worldwide patent/research index. Provider quotas, API credentials, coverage and result quality remain dependent on the respective source. Records are not automatically treated as owned, licensable or institution-approved assets.
+
+
+## Institutional identity resolution
+
+Migration 050 adds a tenant-scoped identity-candidate registry. The API:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institution-identity-discovery`
+
+accepts a tenant-owned TTO or institutional partnership profile, its local UUID, the institution name and optional country code. It queries the public Research Organization Registry (ROR) API, normalises names, calculates a transparent name-similarity ratio, and stores candidate identifiers with source payload and evidence URL. Repeated searches refresh unreviewed candidates; confirmed or rejected human decisions are not overwritten.
+
+The response labels all matches as candidates. Name similarity is a triage aid, not an identity assertion. This increment does not yet implement the human confirmation/rejection workflow or automatic linking of ROR identifiers into institution profiles. Those are separate approval steps.
