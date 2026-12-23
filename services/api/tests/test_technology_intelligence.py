@@ -125,3 +125,29 @@ def test_commercialisation_discovery_exposes_uk_eu_and_company_sources():
     for category in ("ukri_research_awards", "eu_research_projects", "uk_company_candidates"):
         assert category in source
     assert "not verified spinouts" in source
+
+def test_institution_spinout_discovery_contract_and_guardrails():
+    from technology_intelligence import InstitutionSpinoutDiscoveryRequest, router
+
+    payload = InstitutionSpinoutDiscoveryRequest(
+        topic="quantum computing",
+        country_code="GB",
+        include_company_candidates=True,
+        limit=15,
+    )
+    assert payload.topic == "quantum computing"
+    assert payload.country_code == "GB"
+    assert payload.include_company_candidates is True
+    assert payload.limit == 15
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/institution-spinout-discovery"
+    )
+    assert "POST" in route.methods
+    assert {item.name for item in route.dependant.path_params} >= {"org_id"}
+    source = __import__("inspect").getsource(route.endpoint)
+    for provider in ("_ukri_gtr_search", "_cordis_consortia", "_companies_house_search"):
+        assert provider in source
+    for guardrail in ("spinout status", "IP ownership", "licensing authority"):
+        assert guardrail in source
