@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from typing import Any
 
 import httpx
@@ -25,6 +26,13 @@ class TechnologyDiscoveryRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=300)
     patent_query: str | None = Field(default=None, min_length=3, max_length=500)
     limit_per_source: int = Field(default=10, ge=1, le=50)
+
+
+class ConsortiumDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: str = Field(min_length=3, max_length=200)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    limit: int = Field(default=20, ge=1, le=50)
 
 
 class InstitutionNetworkDiscoveryRequest(BaseModel):
@@ -226,6 +234,70 @@ async def discover_commercialisation_and_funding(
     return result
 
 
+async def _cordis_consortia(topic: str, country_code: str | None, limit: int):
+    # EURIO predicates and classes follow the European Commission's CORDIS SPARQL guide.
+    # Restrict query size and never issue federated SERVICE queries.
+    escaped = json.dumps(topic)
+    country_filter = ""
+    if country_code:
+        country_filter = f"""
+          ?organisation eurio:hasSite ?site .
+          ?site eurio:hasAddress ?address .
+          ?address eurio:addressCountry {json.dumps(country_code.upper())} .
+        """
+    query = f"""
+      PREFIX eurio: <http://data.europa.eu/s66#>
+      SELECT DISTINCT ?project_title ?project_id ?organisation_name
+      WHERE {{
+        ?project a eurio:Project ;
+                 eurio:title ?project_title ;
+                 eurio:identifier ?project_id ;
+                 eurio:hasInvolvedParty ?participant .
+        ?participant eurio:isRoleOf ?organisation .
+        ?organisation eurio:legalName ?organisation_name .
+        {country_filter}
+        FILTER(CONTAINS(LCASE(STR(?project_title)), LCASE({escaped})))
+      }}
+      ORDER BY LCASE(STR(?project_title))
+      LIMIT {min(limit, 50)}
+    """
+    url = "https://cordis.europa.eu/datalab/sparql"
+    try:
+        async with httpx.AsyncClient(
+            timeout=HTTP_TIMEOUT, follow_redirects=False,
+            headers={"User-Agent": "ORIOM7-TechnologyIntelligence/1.0",
+                     "Accept": "application/sparql-results+json"}
+        ) as client:
+            response = await client.post(url, data={"query": query})
+            response.raise_for_status()
+            if len(response.content) > MAX_RESPONSE_BYTES:
+                raise HTTPException(502, detail={"code": "cordis_response_too_large"})
+            data = response.json()
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, detail={"code": "cordis_endpoint_unavailable",
+                                         "failure_type": type(exc).__name__}) from exc
+    bindings = data.get("results", {}).get("bindings", []) if isinstance(data, dict) else []
+    if not isinstance(bindings, list):
+        raise HTTPException(502, detail={"code": "cordis_unexpected_response"})
+    rows = []
+    for item in bindings:
+        if not isinstance(item, dict):
+            continue
+        def value(key):
+            node = item.get(key)
+            return node.get("value") if isinstance(node, dict) else None
+        rows.append({
+            "project_title": value("project_title"),
+            "project_identifier": value("project_id"),
+            "participant_organisation": value("organisation_name"),
+            "source": "CORDIS EURIO Knowledge Graph",
+            "evidence_status": "recorded_project_participation_not_spinout_or_current_partnership",
+        })
+    return rows, url, {"provider": "cordis_eurio", "records_returned": len(rows)}
+
+
 @router.post("/organisations/{org_id}/institution-network-discovery", status_code=200)
 async def discover_institution_network(
     org_id: str,
@@ -289,6 +361,44 @@ async def discover_institution_network(
     }
 
 
+@router.post("/organisations/{org_id}/research-consortium-discovery", status_code=200)
+async def discover_research_consortia(
+    org_id: str,
+    payload: ConsortiumDiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Find EU-funded research projects and participating organisations via CORDIS EURIO."""
+    pool = await _member(request, org_id, subject, True)
+    result = {"topic": payload.topic, "projects": [], "limitations": []}
+    try:
+        rows, source_url, metadata = await _cordis_consortia(
+            payload.topic, payload.country_code, payload.limit
+        )
+        result["projects"] = rows
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,'cordis_eurio','research_consortium_search',$3::jsonb,$4::jsonb,$5,$6)""",
+                org_id, subject, json.dumps({"topic": payload.topic, "country_code": payload.country_code,
+                                             "limit": payload.limit}),
+                json.dumps(metadata), len(rows), source_url,
+            )
+    except HTTPException as exc:
+        result["limitations"].append({
+            "provider": "cordis_eurio",
+            "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error",
+        })
+    result["counts"] = {"projects": len(result["projects"])}
+    result["interpretation_warning"] = (
+        "CORDIS project participation is historical or source-recorded consortium evidence. It does not establish "
+        "that a participant is a spinout, currently active, seeking investment, offering a licence, or open to a "
+        "new partnership. Verify current legal identity, status, IP ownership and commercialisation authority."
+    )
+    return result
+
+
 @router.get("/providers")
 async def technology_providers():
     return {
@@ -297,6 +407,7 @@ async def technology_providers():
             {"id": "crossref", "status": "live_adapter", "coverage": "DOI metadata, publication and publisher records"},
             {"id": "uspto_odp", "status": "live_adapter", "coverage": "US patent application discovery; requires USPTO_ODP_API_KEY"},
             {"id": "epo_ops", "status": "catalogued_adapter_pending", "coverage": "International patent family and legal-event data"},
+            {"id": "cordis_eurio", "status": "adapter_operational_status_unverified", "coverage": "EU-funded project and consortium participant discovery via public EURIO SPARQL endpoint"},
             {"id": "nih_reporter", "status": "live_adapter", "coverage": "US NIH and participating federal research awards; historical funded-project records"},
             {"id": "simpler_grants", "status": "live_adapter_requires_key", "coverage": "US federal grant opportunity search; requires SIMPLER_GRANTS_API_KEY"},
             {"id": "gleif", "status": "separate_live_adapter", "coverage": "Legal entity reference data; no automatic institution-to-company identity match"},
