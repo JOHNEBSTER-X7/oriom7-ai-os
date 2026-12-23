@@ -51,6 +51,23 @@ class TechnologyOpportunityStatusRequest(BaseModel):
     evidence_notes: str | None = Field(default=None, max_length=4000)
 
 
+
+class CorporateDemandCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    demand_type: str = Field(pattern="^(corporate_r_and_d|technology_acquisition|industrial_buyer|corporate_venture_capital|strategic_investor)$")
+    organisation_name: str = Field(min_length=2, max_length=240)
+    description: str = Field(min_length=10, max_length=12000)
+    sector: str | None = Field(default=None, max_length=120)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=40)
+    geography: str | None = Field(default=None, max_length=160)
+    collaboration_models: list[str] = Field(default_factory=list, max_length=20)
+    budget_band: str | None = Field(default=None, max_length=120)
+    investment_stage: str | None = Field(default=None, max_length=120)
+    source_url: str | None = Field(default=None, max_length=2000)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|organisation_confirmed)$")
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class UkriResearchDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=2, max_length=200)
@@ -604,6 +621,141 @@ async def discover_ukri_research(
             "limitations": [{"provider": "ukri_gtr_v3",
                              "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"}],
         }
+
+
+
+@router.post("/organisations/{org_id}/corporate-demand", status_code=201)
+async def create_corporate_demand_profile(
+    org_id: str,
+    payload: CorporateDemandCreateRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Record corporate technology demand or strategic capital appetite with provenance."""
+    pool = await _member(request, org_id, subject, True)
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    keywords = list(dict.fromkeys(x.strip().lower() for x in payload.technology_keywords if x.strip()))
+    models = list(dict.fromkeys(x.strip().lower() for x in payload.collaboration_models if x.strip()))
+    if any(len(x) > 80 for x in keywords + models):
+        raise HTTPException(422, detail={"code": "demand_tag_too_long"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_corporate_demand_profiles
+               (org_id,created_by,demand_type,organisation_name,description,sector,technology_keywords,
+                geography,collaboration_models,budget_band,investment_stage,source_url,evidence_status,metadata)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb)
+               RETURNING demand_id::text,created_at,status,evidence_status""",
+            org_id, subject, payload.demand_type, payload.organisation_name, payload.description,
+            payload.sector, keywords, payload.geography, models, payload.budget_band,
+            payload.investment_stage, payload.source_url, payload.evidence_status, json.dumps(payload.metadata),
+        )
+    return {"demand_id": row["demand_id"], "created_at": row["created_at"], "status": row["status"],
+            "evidence_status": row["evidence_status"],
+            "note": "Demand profile recorded as a candidate. It does not establish an active mandate, available capital or willingness to transact."}
+
+
+@router.get("/organisations/{org_id}/corporate-demand")
+async def list_corporate_demand_profiles(
+    org_id: str,
+    request: Request,
+    demand_type: str | None = Query(default=None, pattern="^(corporate_r_and_d|technology_acquisition|industrial_buyer|corporate_venture_capital|strategic_investor)$"),
+    status: str | None = Query(default=None, pattern="^(candidate|under_review|active|paused|closed)$"),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT demand_id::text,demand_type,organisation_name,description,sector,technology_keywords,
+                      geography,collaboration_models,budget_band,investment_stage,source_url,evidence_status,
+                      status,metadata,created_at,updated_at
+               FROM oriom7_corporate_demand_profiles
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR demand_type=$2)
+                 AND ($3::text IS NULL OR status=$3)
+                 AND ($4::text IS NULL OR EXISTS
+                      (SELECT 1 FROM unnest(technology_keywords) AS k WHERE k LIKE '%'||lower($4)||'%')
+                      OR lower(organisation_name) LIKE '%'||lower($4)||'%'
+                      OR lower(description) LIKE '%'||lower($4)||'%')
+               ORDER BY updated_at DESC LIMIT $5 OFFSET $6""",
+            org_id, demand_type, status, keyword, limit, offset,
+        )
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_corporate_demand_profiles
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR demand_type=$2)
+                 AND ($3::text IS NULL OR status=$3)
+                 AND ($4::text IS NULL OR EXISTS
+                      (SELECT 1 FROM unnest(technology_keywords) AS k WHERE k LIKE '%'||lower($4)||'%')
+                      OR lower(organisation_name) LIKE '%'||lower($4)||'%'
+                      OR lower(description) LIKE '%'||lower($4)||'%')""",
+            org_id, demand_type, status, keyword,
+        )
+    return {"demand_profiles": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.get("/organisations/{org_id}/candidate-matches")
+async def find_candidate_technology_matches(
+    org_id: str,
+    request: Request,
+    opportunity_id: str | None = Query(default=None),
+    demand_id: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
+    subject: str = Depends(authenticated_subject),
+):
+    """Deterministic explainable matching; returns candidates, never certified recommendations."""
+    pool = await _member(request, org_id, subject, False)
+    if not opportunity_id and not demand_id:
+        raise HTTPException(422, detail={"code": "opportunity_id_or_demand_id_required"})
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT o.opportunity_id::text,o.title,o.opportunity_type,o.sector AS opportunity_sector,
+                      o.geography AS opportunity_geography,o.technology_keywords AS opportunity_keywords,
+                      o.evidence_status AS opportunity_evidence,d.demand_id::text,d.organisation_name,
+                      d.demand_type,d.sector AS demand_sector,d.geography AS demand_geography,
+                      d.technology_keywords AS demand_keywords,d.evidence_status AS demand_evidence,
+                      d.status AS demand_status,
+                      (SELECT array_agg(k ORDER BY k) FROM unnest(o.technology_keywords) k
+                       WHERE lower(k)=ANY(SELECT lower(x) FROM unnest(d.technology_keywords) x)) AS shared_keywords
+               FROM oriom7_technology_opportunities o
+               JOIN oriom7_corporate_demand_profiles d ON d.org_id=o.org_id
+               WHERE o.org_id=$1::uuid
+                 AND o.workflow_status NOT IN ('closed','withdrawn')
+                 AND d.status IN ('candidate','under_review','active')
+                 AND ($2::uuid IS NULL OR o.opportunity_id=$2::uuid)
+                 AND ($3::uuid IS NULL OR d.demand_id=$3::uuid)
+               ORDER BY o.updated_at DESC,d.updated_at DESC LIMIT $4""",
+            org_id, opportunity_id, demand_id, limit,
+        )
+    matches = []
+    for row in rows:
+        shared = row["shared_keywords"] or []
+        sector_match = bool(row["opportunity_sector"] and row["demand_sector"]
+                            and row["opportunity_sector"].strip().casefold() == row["demand_sector"].strip().casefold())
+        geography_match = bool(row["opportunity_geography"] and row["demand_geography"]
+                               and row["opportunity_geography"].strip().casefold() == row["demand_geography"].strip().casefold())
+        score = min(70, len(shared) * 15) + (20 if sector_match else 0) + (10 if geography_match else 0)
+        reasons = []
+        if shared: reasons.append({"factor": "shared_technology_keywords", "keywords": shared, "points": min(70, len(shared) * 15)})
+        if sector_match: reasons.append({"factor": "sector_match", "points": 20})
+        if geography_match: reasons.append({"factor": "geography_match", "points": 10})
+        matches.append({
+            "opportunity": {"id": row["opportunity_id"], "title": row["title"], "type": row["opportunity_type"],
+                            "evidence_status": row["opportunity_evidence"]},
+            "demand_profile": {"id": row["demand_id"], "organisation_name": row["organisation_name"],
+                               "type": row["demand_type"], "evidence_status": row["demand_evidence"],
+                               "status": row["demand_status"]},
+            "candidate_score": score, "score_basis": reasons,
+            "verification_required": True,
+        })
+    matches.sort(key=lambda item: item["candidate_score"], reverse=True)
+    return {"matches": matches, "count": len(matches),
+            "scoring": {"technology_keyword_overlap": "15 points per shared keyword, capped at 70",
+                        "exact_sector_match": 20, "exact_geography_match": 10, "maximum": 100},
+            "limitations": ["Scores are deterministic screening signals, not AI judgement or a recommendation.",
+                            "No rights ownership, licensing authority, investment mandate, available capital or willingness to transact is verified.",
+                            "Profiles are matched only within this organisation tenant."]}
 
 
 @router.post("/organisations/{org_id}/opportunities", status_code=201)
