@@ -114,18 +114,18 @@ async def _persist_dataset_metadata(request: Request, record: dict[str, Any]) ->
         await conn.execute(
             """INSERT INTO prompt_source_datasets
                (dataset_id,revision,author,description,license_id,license_evidence_url,
-                tags,card_metadata,source_url,provenance)
-               VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9,$10::jsonb)
+                tags,card_metadata,source_url,provenance,review_status)
+               VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9,$10::jsonb,$11)
                ON CONFLICT (dataset_id) DO UPDATE SET
                  revision=EXCLUDED.revision,author=EXCLUDED.author,description=EXCLUDED.description,
                  license_id=EXCLUDED.license_id,license_evidence_url=EXCLUDED.license_evidence_url,
                  tags=EXCLUDED.tags,card_metadata=EXCLUDED.card_metadata,source_url=EXCLUDED.source_url,
-                 provenance=EXCLUDED.provenance,updated_at=NOW()""",
+                 provenance=EXCLUDED.provenance,review_status=EXCLUDED.review_status,updated_at=NOW()""",
             record["dataset_id"], record.get("revision"), record.get("author"),
             record.get("description") or "", record.get("license_id"),
             record.get("license_evidence_url"), json.dumps(record.get("tags") or []),
             json.dumps(record.get("card_metadata") or {}), record["source_url"],
-            json.dumps(record["provenance"]),
+            json.dumps(record["provenance"]), record["review_status"],
         )
 
 @router.post("/huggingface/datasets/search")
@@ -165,9 +165,7 @@ async def inspect_hf_dataset(payload: DatasetInspectRequest, request: Request,
                              _subject: str = Depends(authenticated_subject)):
     dataset_id = payload.dataset_id
     encoded_id = quote(dataset_id, safe="/")
-    params = {"expand": "author,cardData,description,downloads,likes,lastModified,sha,siblings,tags"}
-    if payload.revision:
-        params["revision"] = payload.revision
+    params = {"revision": payload.revision} if payload.revision else {}
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=5), follow_redirects=False) as client:
             info_response = await client.get(f"{HF_API}/datasets/{encoded_id}", params=params, headers=_hf_headers())
@@ -193,6 +191,7 @@ async def inspect_hf_dataset(payload: DatasetInspectRequest, request: Request,
                           "siblings": [s.get("rfilename") for s in info.get("siblings", [])[:100]
                                        if isinstance(s, dict)]},
         "source_url": f"{HF_DATASETS}/{encoded_id}",
+        "review_status": "pending" if license_id else "quarantined",
         "provenance": {"source": "huggingface", "api": f"{HF_API}/datasets/{encoded_id}",
                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
                        "revision": revision or None, "metadata_only": True}
@@ -204,7 +203,7 @@ async def inspect_hf_dataset(payload: DatasetInspectRequest, request: Request,
             "note": "Dataset licence metadata is evidence to review, not automatic permission to redistribute its rows."}
 
 @router.get("/agent-skills/catalogue")
-async def discover_agent_skills(_subject: str = Depends(authenticated_subject)):
+async def discover_agent_skills(request: Request, _subject: str = Depends(authenticated_subject)):
     results = []
     headers = _github_headers()
     async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5), follow_redirects=False) as client:
@@ -243,7 +242,7 @@ async def discover_agent_skills(_subject: str = Depends(authenticated_subject)):
                     frontmatter = None
                 if not frontmatter:
                     continue
-                skills.append({
+                skill_record = {
                     "name": frontmatter["name"], "description": frontmatter["description"],
                     "repository": repo, "path": path, "revision": commit_sha,
                     "blob_sha": entry.get("sha"),
@@ -251,7 +250,21 @@ async def discover_agent_skills(_subject: str = Depends(authenticated_subject)):
                     "content_fetched_for_frontmatter_only": True,
                     "skill_body_persisted": False,
                     "license_status": "repository_and_file_scope_review_required"
-                })
+                }
+                skills.append(skill_record)
+                pool = getattr(request.app.state, "database_pool", None)
+                if pool is not None:
+                    async with pool.acquire() as conn:
+                        await conn.execute(
+                            """INSERT INTO prompt_source_skills
+                               (repository,path,revision,skill_name,description,blob_sha,source_url,review_status)
+                               VALUES ($1,$2,$3,$4,$5,$6,$7,'pending')
+                               ON CONFLICT (repository,path) DO UPDATE SET
+                                 revision=EXCLUDED.revision,skill_name=EXCLUDED.skill_name,
+                                 description=EXCLUDED.description,blob_sha=EXCLUDED.blob_sha,
+                                 source_url=EXCLUDED.source_url,updated_at=NOW()""",
+                            repo, path, commit_sha, frontmatter["name"], frontmatter["description"],
+                            entry.get("sha"), skill_record["source_url"])
             results.append({"repository": repo, "revision": commit_sha,
                             "repository_license": meta.get("license", {}).get("spdx_id") if isinstance(meta.get("license"), dict) else None,
                             "status": "indexed", "skill_count": len(skills), "skills": skills})
