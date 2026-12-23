@@ -429,3 +429,29 @@ def test_institution_venture_portfolio_discovery_contract_and_spinout_caveats():
     assert "_ukri_gtr_search" in source
     assert "institution_venture_portfolio_candidate_search" in source
     assert "do not establish that a company is a university spinout" in source
+
+def test_institution_innovation_ecosystem_discovery_contract_and_evidence_boundaries():
+    from technology_intelligence import InstitutionInnovationEcosystemRequest, router
+
+    payload = InstitutionInnovationEcosystemRequest(
+        institution_name="Example University",
+        country_code="GB",
+        include_research_funding=True,
+        include_research_outcomes=True,
+        include_eu_projects=True,
+        include_company_candidates=False,
+        limit=20,
+    )
+    assert payload.include_research_funding is True
+    assert payload.include_company_candidates is False
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/institution-innovation-ecosystem-discovery"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "_ukri_gtr_search" in source
+    assert "_cordis_consortia" in source
+    assert "oriom7_technology_transfer_offices" in source
+    assert "university-affiliated venture capital funds" in source
+    assert "do not prove" in source
