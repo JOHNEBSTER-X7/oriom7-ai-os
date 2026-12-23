@@ -335,3 +335,31 @@ Endpoints:
 The project list supports workflow, sector, keyword and TRL-range filters. Each assessment is stored as a dated history record and updates the project's current TRL, market-readiness, development stage and evidence classification in the same database transaction. The assessment history is append-only through these endpoints.
 
 TRL and market-readiness ratings are user-entered assessments; this implementation does not certify TRL, validate test results, or automatically derive market readiness. Evidence classifications are submitter-provided and are not independent certification. Migration 044 must be applied before these endpoints can be used.
+
+
+## Global technology acquisition screening and diligence
+
+Migration 045 adds tenant-scoped acquisition screening scorecards linked to at least one existing opportunity, corporate demand profile or technology deal room. Each screen identifies a target (company, spinout, patent portfolio, technology asset, research institution or other) and records analyst-entered ratings across eight dimensions:
+
+| Dimension | Weight |
+| --- | ---: |
+| Strategic fit | 20% |
+| Technology maturity | 10% |
+| IP position | 20% |
+| Market potential | 15% |
+| Commercial evidence | 10% |
+| Team and execution | 10% |
+| Regulatory and compliance | 10% |
+| Integration feasibility | 5% |
+
+Each dimension is scored 0–5. The weighted result is a transparent 0–100 screening score. The weights are fixed in this implementation and returned with the API result.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/acquisition-screens`
+- `GET /v1/technology-intelligence/organisations/{org_id}/acquisition-screens`
+- `PUT /v1/technology-intelligence/organisations/{org_id}/acquisition-screens/{screen_id}/status`
+
+Screening workflow states: draft, under_review, diligence, shortlisted, rejected, paused and closed. Records may capture indicative value/currency, source URL, evidence status, rationale and key risks. Linked opportunity, demand and deal-room IDs are checked against the same tenant before creation.
+
+The score is a prioritisation aid, not a valuation, investment recommendation, legal opinion or transaction approval. All ratings and evidence classifications are analyst-entered. The model does not validate title, liabilities, financial statements, regulatory compliance, market demand or seller authority. Migration 045 must be applied before these endpoints can be used.
