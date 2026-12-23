@@ -164,7 +164,7 @@ async def authorization_consent(payload:ConsentRequest,request:Request,subject:s
         if "authorization_code" not in grants or not requested or not requested<=set(allowed): raise HTTPException(400,detail={"error":"invalid_scope"})
         if not payload.approved:
             await _audit(c,client["org_id"],subject,"oauth.consent.denied","oauth_client",payload.client_id,{"scopes":sorted(requested)})
-            return RedirectResponse(_redirect(payload.redirect_uri,error="access_denied",state=payload.state),status_code=303)
+            return {"approved":False,"redirect_to":_redirect(payload.redirect_uri,error="access_denied",state=payload.state)}
         await c.execute("""INSERT INTO oriom7_oauth_user_consents(client_id,subject_id,scopes,revoked_at)
           VALUES($1,$2,$3::jsonb,NULL) ON CONFLICT(client_id,subject_id) DO UPDATE SET scopes=EXCLUDED.scopes,granted_at=NOW(),revoked_at=NULL""",
           payload.client_id,subject,json.dumps(sorted(requested)))
@@ -173,7 +173,7 @@ async def authorization_consent(payload:ConsentRequest,request:Request,subject:s
           VALUES($1,$2,$3,$4,$5::jsonb,$6,'S256',$7)""",
           _hash(code),payload.client_id,subject,payload.redirect_uri,json.dumps(sorted(requested)),payload.code_challenge,expires)
         await _audit(c,client["org_id"],subject,"oauth.consent.granted","oauth_client",payload.client_id,{"scopes":sorted(requested)})
-    return RedirectResponse(_redirect(payload.redirect_uri,code=code,state=payload.state),status_code=303)
+    return {"approved":True,"redirect_to":_redirect(payload.redirect_uri,code=code,state=payload.state)}
 
 @router.post("/token")
 async def token(request:Request,authorization:str|None=Header(default=None)):
