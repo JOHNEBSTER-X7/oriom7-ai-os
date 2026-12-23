@@ -231,6 +231,15 @@ class TTOListingCreateRequest(BaseModel):
     availability_status: str = Field(default="unverified", pattern="^(unverified|reported_available|institution_confirmed_available|under_discussion|unavailable|withdrawn)$")
     source_url: str | None = Field(default=None, max_length=2000)
     evidence_notes: str | None = Field(default=None, max_length=4000)
+    field_of_use: str | None = Field(default=None, max_length=500)
+    target_territories: list[str] = Field(default_factory=list, max_length=100)
+    indicative_terms: str | None = Field(default=None, max_length=2000)
+    institution_contact_url: str | None = Field(default=None, max_length=2000)
+
+
+class ListingPublicationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    publication_status: str = Field(pattern="^(draft|published|withdrawn)$")
 
 
 class UkriResearchDiscoveryRequest(BaseModel):
@@ -1120,7 +1129,8 @@ async def create_tto_licensing_listing(
                RETURNING listing_id::text,title,licensing_model,availability_status,created_at""",
             org_id, tto_id, subject, payload.title, payload.summary, payload.technology_keywords,
             payload.sector, payload.jurisdiction, payload.patent_identifiers,
-            payload.licensing_model, payload.availability_status, payload.source_url, payload.evidence_notes)
+            payload.licensing_model, payload.availability_status, payload.source_url, payload.evidence_notes,
+             payload.field_of_use, payload.target_territories, payload.indicative_terms, payload.institution_contact_url)
     return {**dict(row), "note": "Listing is a candidate record. Availability is not verified unless confirmed by the institution."}
 
 
