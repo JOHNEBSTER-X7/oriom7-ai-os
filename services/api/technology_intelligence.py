@@ -7,6 +7,7 @@ import os
 import re
 from difflib import SequenceMatcher
 from typing import Any
+from uuid import UUID
 
 import httpx
 
@@ -2736,7 +2737,7 @@ async def discover_research_for_commercialisation_case(
 class InstitutionIdentityDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     entity_type: str = Field(pattern="^(tto|institution_profile)$")
-    local_entity_id: str = Field(min_length=36, max_length=36)
+    local_entity_id: UUID
     institution_name: str = Field(min_length=2, max_length=240)
     country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
     limit: int = Field(default=10, ge=1, le=25)
@@ -2744,7 +2745,7 @@ class InstitutionIdentityDiscoveryRequest(BaseModel):
 
 def _identity_normalize(value: str) -> str:
     value = re.sub(r"[^a-z0-9]+", " ", value.lower())
-    return re.sub(r"\\b(the|of|and|for|university|universities|college)\\b", " ", value).strip()
+    return re.sub(r"\b(the|of|and|for|university|universities|college)\b", " ", value).strip()
 
 
 @router.post("/organisations/{org_id}/institution-identity-discovery")
