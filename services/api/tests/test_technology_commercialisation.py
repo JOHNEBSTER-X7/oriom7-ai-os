@@ -474,9 +474,7 @@ def test_funding_eligibility_fit_explains_applicant_mismatches():
     assert result["reasons"][0]["factor"] == "applicant_type"
 
 
-def test_funding_programme_request_rejects_invalid_budget_range():
-    import pytest
-    from pydantic import ValidationError
+def test_funding_programme_request_preserves_budget_inputs_for_endpoint_validation():
     from technology_intelligence import FundingProgrammeCreateRequest
     request = FundingProgrammeCreateRequest(
         funder_name="Example Funder", programme_name="Innovation Grant",
