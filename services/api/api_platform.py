@@ -30,6 +30,8 @@ def _required_scope(path:str,method:str)->str|None:
         return "agent:read" if method == "GET" else "agent:write"
     if path.startswith("/v1/mcp/"):
         return "mcp:read" if method == "GET" else "mcp:write"
+    if path.startswith("/v1/patent-intelligence/"):
+        return "patent:read" if method == "GET" else "patent:write"
     if path.startswith("/v1/public-data/"):
         return "data:read" if method == "GET" else "data:write"
     if path.startswith("/v1/market-intelligence/"):
