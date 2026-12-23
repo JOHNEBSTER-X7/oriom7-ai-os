@@ -77,3 +77,21 @@ The existing FastAPI technology-intelligence router now exposes:
 The API uses the existing authenticated subject and organisation membership helper. Linked source records are checked against the same organisation before case creation. Case creation, participant/evidence insertion and corresponding event creation use database transactions. Stage changes lock the case row and reject invalid transitions.
 
 Evidence and participant status are deliberately not promoted by client input. This API slice does not yet implement privileged evidence review, consent recording, external invitations, document upload, commercial matching, TTO dashboard UI or legal contract execution. The database migration must be applied before the routes can operate.
+
+
+## Research discovery and institutional partner matching
+
+The exchange API now includes a deterministic, explainable screening endpoint:
+
+`GET /v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/matches`
+
+It compares a case against same-tenant:
+- Corporate technology demand profiles.
+- Institutional partnership profiles and capability tags.
+- Technology-transfer-office licensing listings.
+
+The screening score uses shared technology keywords (15 points each, capped at 70), sector match (20), geography match (10), and case-title term hits in the candidate description (2 each, capped at 10). The response includes each signal and evidence status. Candidates without a positive signal are omitted.
+
+The dashboard includes a “Find partner matches” action and displays candidate scores, category, evidence status and matching signals.
+
+This is not an external global research crawler. It currently screens records already present in the organisation's ORIOM7 workspace. Public publication/patent ingestion, cross-tenant discovery opt-in, institutional identity resolution, deduplication and source refresh scheduling remain subsequent work. No confidential invention details are exposed to other tenants.
