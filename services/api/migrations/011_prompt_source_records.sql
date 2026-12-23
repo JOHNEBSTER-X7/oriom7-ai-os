@@ -24,3 +24,18 @@ CREATE TABLE IF NOT EXISTS prompt_source_records (
 CREATE INDEX IF NOT EXISTS prompt_source_records_category_idx ON prompt_source_records(category);
 CREATE INDEX IF NOT EXISTS prompt_source_records_review_idx ON prompt_source_records(review_status, imported_at DESC);
 CREATE INDEX IF NOT EXISTS prompt_source_records_tags_gin_idx ON prompt_source_records USING GIN(tags);
+
+CREATE TABLE IF NOT EXISTS prompt_source_resources (
+ resource_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ repository TEXT NOT NULL,
+ path TEXT NOT NULL,
+ git_blob_sha TEXT,
+ declared_license TEXT NOT NULL,
+ ingestion_mode TEXT NOT NULL CHECK (ingestion_mode IN ('content_candidate','metadata_only','resource_metadata_only')),
+ source_url TEXT NOT NULL,
+ metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(repository,path)
+);
+CREATE INDEX IF NOT EXISTS prompt_source_resources_repository_idx ON prompt_source_resources(repository);
