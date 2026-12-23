@@ -2,7 +2,7 @@
 from __future__ import annotations
 import base64, hashlib, json, os, secrets
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
 import httpx
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -279,3 +279,17 @@ async def search_sharepoint_sites(org_id:str,connection_id:str,request:Request,q
     return {"provider":provider,"query":q,"count":len(items),
             "sites":[{"id":x.get("id"),"name":x.get("displayName"),"web_url":x.get("webUrl")} for x in items],
             "read_only":True}
+
+@router.get("/organisations/{org_id}/connections/{connection_id}/sharepoint/documents")
+async def search_sharepoint_documents(org_id:str,connection_id:str,request:Request,q:str,site_id:str,
+                                      limit:int=20,subject:str=Depends(authenticated_subject)):
+    if not q.strip() or len(q)>200 or not site_id.strip() or len(site_id)>500:
+        raise HTTPException(422,detail={"code":"invalid_sharepoint_search_parameters"})
+    if limit<1 or limit>50: raise HTTPException(422,detail={"code":"limit_must_be_between_1_and_50"})
+    provider,token=await _connection(_pool(request),org_id,connection_id,subject)
+    if provider!="microsoft_365": raise HTTPException(422,detail={"code":"microsoft_365_connection_required"})
+    endpoint="https://graph.microsoft.com/v1.0/sites/"+quote(site_id,safe="")+"/drive/root/search(q='"+q.replace("'","''")+"')"
+    result=await _provider_get(endpoint,token,{"$top":limit,"$select":"id,name,file,folder,webUrl,lastModifiedDateTime"})
+    items=result.get("value",[])
+    return {"provider":provider,"site_id":site_id,"query":q,"count":len(items),
+            "documents":items,"read_only":True}
