@@ -89,3 +89,22 @@ The assistant endpoint now attempts to append usage and latency to the organisat
 
 ## Not yet implemented
  The generic compatible adapter must not be assumed to support provider-specific features such as tool calling, image input, structured output or streaming.
+
+
+## Intelligent model routing and cost optimisation
+
+The assistant API accepts optional routing controls on `POST /v1/assistant/responses`:
+
+- `routing_profile`: `economy`, `balanced` (default), `quality`, or `low_latency`.
+- `max_cost_usd`: optional per-request estimated USD cap. When supplied, providers without configured input and output rates are excluded because their cost cannot be bounded.
+- `privacy_tier`: `standard` (default) or `restricted`. Restricted requests are routed only to providers explicitly marked as private deployments.
+- The existing assistant `mode` (chat, research, coding, business, education) contributes to a coarse task-complexity estimate.
+
+Provider routing metadata is configured per provider using:
+- `ORIOM7_<PROVIDER>_QUALITY_TIER= economy|standard|premium`
+- `ORIOM7_<PROVIDER>_LATENCY_CLASS= fast|standard|slow`
+- `ORIOM7_<PROVIDER>_PRIVATE_DEPLOYMENT=true|false`
+
+The router ranks configured providers using the requested profile, available rate-card metadata, configured quality/latency labels, task mode and privacy/budget constraints. It attempts eligible providers in ranked order and falls back after provider unavailability. It does not currently benchmark providers live, validate quality scores, infer actual regional data residency, or guarantee latency/accuracy. Operators must only mark a provider private when its deployment, contract, retention settings and data path have been verified.
+
+The API response includes the routing profile, budget cap, privacy tier, eligible provider order, selected provider and fallback indicator. Migration 027 adds routing policy, fallback and budget fields to the AI usage ledger. Budget enforcement is an estimate based on configured token rates and approximate input token count; it is not a hard guarantee against provider-side charges, taxes, retries or tokenisation variance.
