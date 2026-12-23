@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from accessibility import authenticated_subject
 
 router = APIRouter(prefix="/v1/oauth", tags=["oauth"])
-SCOPES = {"prompt:read", "prompt:write", "evaluation:run", "marketplace:read"}
+SCOPES = {"prompt:read"}
 TOKEN_TTL_SECONDS = 900
 
 def _pool(request: Request):
@@ -104,6 +104,8 @@ async def revoke_client(org_id:str,client_id:str,request:Request,subject:str=Dep
 
 @router.post("/token")
 async def token(request:Request,authorization:str|None=Header(default=None)):
+    if request.headers.get("content-type","").split(";",1)[0].lower()!="application/x-www-form-urlencoded":
+        raise HTTPException(415,detail={"error":"unsupported_media_type"})
     raw=(await request.body()).decode("utf-8","strict")
     form=parse_qs(raw,keep_blank_values=True)
     grant=form.get("grant_type",[""])[0]
