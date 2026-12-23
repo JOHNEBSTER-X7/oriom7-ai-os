@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import date, datetime, timezone
 from typing import Any
 from uuid import UUID
 from urllib.parse import quote
@@ -849,3 +850,131 @@ async def acknowledge_patent_monitor_event(org_id:str,event_id:UUID,request:Requ
                RETURNING event_id::text,acknowledged_at,acknowledged_by""",org_id,str(event_id),subject)
     if not row: raise HTTPException(404,detail={"code":"unacknowledged_monitor_event_not_found"})
     return {"event":dict(row)}
+
+
+def _assessment_band(score: int, thresholds: tuple[int,int,int]) -> str:
+    if score < thresholds[0]: return "low"
+    if score < thresholds[1]: return "moderate" if thresholds==(25,50,75) else "developing"
+    if score < thresholds[2]: return "high" if thresholds==(25,50,75) else "promising"
+    return "critical" if thresholds==(25,50,75) else "high"
+
+
+def _patent_portfolio_assessment(asset: dict, latest_snapshot: dict | None,
+                                 event_counts: dict, valuation_count: int, today: date | None = None) -> dict:
+    today=today or date.today()
+    legal=str(asset.get("legal_status") or "unverified")
+    ownership=str(asset.get("ownership_status") or "unverified")
+    expiry=asset.get("expiry_date")
+    if isinstance(expiry,datetime): expiry=expiry.date()
+    elif isinstance(expiry,str):
+        try: expiry=date.fromisoformat(expiry[:10])
+        except ValueError: expiry=None
+    days_to_expiry=(expiry-today).days if expiry else None
+    legal_risk=0 if legal=="granted" else 20 if legal=="pending" else 35 if legal=="unverified" else 55 if legal in ("disputed","lapsed","expired","withdrawn") else 25
+    ownership_risk=0 if ownership=="independently_verified" else 12 if ownership=="documents_reviewed" else 25 if ownership=="reported" else 40 if ownership=="disputed" else 30
+    expiry_risk=0 if days_to_expiry is None else 10 if days_to_expiry>730 else 25 if days_to_expiry>365 else 45 if days_to_expiry>180 else 65 if days_to_expiry>90 else 85 if days_to_expiry>0 else 100
+    evidence_risk=35
+    if latest_snapshot:
+        evidence_risk=5 if latest_snapshot.get("review_status")=="reviewed" else 18 if latest_snapshot.get("review_status")=="unreviewed" else 45
+    monitor_risk=min(100,int(event_counts.get("high",0))*15+int(event_counts.get("medium",0))*7+int(event_counts.get("critical",0))*30)
+    components={"legal_status_risk":legal_risk,"ownership_evidence_risk":ownership_risk,
+        "expiry_proximity_risk":expiry_risk,"evidence_review_risk":evidence_risk,
+        "monitor_event_risk":monitor_risk}
+    risk=round(legal_risk*.25+ownership_risk*.25+expiry_risk*.20+evidence_risk*.15+monitor_risk*.15)
+    risk=max(0,min(100,risk))
+    readiness_components={
+        "legal_status":25 if legal=="granted" else 12 if legal=="pending" else 0,
+        "ownership":25 if ownership=="independently_verified" else 15 if ownership=="documents_reviewed" else 5 if ownership=="reported" else 0,
+        "technical_evidence":20 if latest_snapshot else 0,
+        "commercial_valuation":15 if valuation_count else 0,
+        "portfolio_metadata":15 if asset.get("technology_keywords") and asset.get("jurisdiction") else 5 if asset.get("technology_keywords") or asset.get("jurisdiction") else 0
+    }
+    readiness=sum(readiness_components.values())
+    sufficient=bool(latest_snapshot or asset.get("source_url") or asset.get("application_number") or asset.get("publication_number"))
+    risk_band="insufficient_evidence" if not sufficient else "low" if risk<25 else "moderate" if risk<50 else "high" if risk<75 else "critical"
+    readiness_band="insufficient_evidence" if not sufficient else "low" if readiness<25 else "developing" if readiness<50 else "promising" if readiness<75 else "high"
+    return {"risk_score":risk,"risk_band":risk_band,"commercial_readiness_score":readiness,
+        "commercial_readiness_band":readiness_band,"component_scores":{"risk":components,"commercial_readiness":readiness_components},
+        "evidence_summary":{"legal_status_recorded":legal,"ownership_status_recorded":ownership,
+            "days_to_recorded_expiry":days_to_expiry,"latest_snapshot_at":str(latest_snapshot.get("retrieved_at")) if latest_snapshot else None,
+            "latest_snapshot_provider":latest_snapshot.get("provider") if latest_snapshot else None,
+            "monitor_events_by_severity":event_counts,"valuation_scenarios":valuation_count},
+        "limitations":[
+            "Scores are deterministic screening indicators, not legal opinions, patent validity findings, freedom-to-operate analysis or investment recommendations.",
+            "Legal and ownership inputs are taken from the tenant's IP asset record and are not independently verified by this assessment.",
+            "An absent expiry date is treated as unknown, not as proof of long remaining term.",
+            "Monitoring events represent source-record differences and may require national-register confirmation.",
+            "Commercial readiness is a documentation/completeness proxy, not evidence of market demand, revenue or licensing willingness."
+        ]}
+
+
+@router.post("/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-assessment")
+async def assess_patent_portfolio_asset(org_id:str,ip_asset_id:UUID,request:Request,
+    subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        asset=await conn.fetchrow(
+            """SELECT ip_asset_id::text,title,asset_type,jurisdiction,application_number,publication_number,
+                      expiry_date,recorded_owner,technology_keywords,source_url,legal_status,ownership_status
+               FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid""",org_id,str(ip_asset_id))
+        if not asset: raise HTTPException(404,detail={"code":"ip_asset_not_found"})
+        latest=await conn.fetchrow(
+            """SELECT provider,review_status,retrieved_at FROM oriom7_patent_portfolio_snapshots
+               WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid ORDER BY retrieved_at DESC LIMIT 1""",
+            org_id,str(ip_asset_id))
+        events=await conn.fetch(
+            """SELECT severity,count(*)::int AS count FROM oriom7_patent_monitor_events
+               WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid AND detected_at>NOW()-INTERVAL '365 days'
+               GROUP BY severity""",org_id,str(ip_asset_id))
+        valuations=await conn.fetchval(
+            "SELECT count(*) FROM oriom7_ip_valuation_scenarios WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid",
+            org_id,str(ip_asset_id))
+        event_counts={row["severity"]:row["count"] for row in events}
+        assessment=_patent_portfolio_assessment(dict(asset),dict(latest) if latest else None,event_counts,int(valuations or 0))
+        row=await conn.fetchrow(
+            """INSERT INTO oriom7_patent_portfolio_assessments
+               (org_id,ip_asset_id,created_by,risk_score,risk_band,commercial_readiness_score,
+                commercial_readiness_band,component_scores,evidence_summary,limitations)
+               VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10)
+               RETURNING assessment_id::text,assessed_at,assessment_version""",
+            org_id,str(ip_asset_id),subject,assessment["risk_score"],assessment["risk_band"],
+            assessment["commercial_readiness_score"],assessment["commercial_readiness_band"],
+            json.dumps(assessment["component_scores"]),json.dumps(assessment["evidence_summary"],default=str),
+            assessment["limitations"])
+    return {"assessment":dict(row),"asset":{"ip_asset_id":asset["ip_asset_id"],"title":asset["title"]},**assessment}
+
+
+@router.get("/organisations/{org_id}/portfolio-assessments")
+async def get_patent_portfolio_assessments(org_id:str,request:Request,
+    limit:int=Query(default=100,ge=1,le=500),subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        rows=await conn.fetch(
+            """SELECT DISTINCT ON (a.ip_asset_id) a.assessment_id::text,a.ip_asset_id::text,
+                      i.title,a.risk_score,a.risk_band,a.commercial_readiness_score,
+                      a.commercial_readiness_band,a.assessed_at,a.component_scores,a.evidence_summary
+               FROM oriom7_patent_portfolio_assessments a JOIN oriom7_ip_assets i
+                 ON i.ip_asset_id=a.ip_asset_id AND i.org_id=a.org_id
+               WHERE a.org_id=$1::uuid ORDER BY a.ip_asset_id,a.assessed_at DESC LIMIT $2""",org_id,limit)
+    items=[dict(row) for row in rows]
+    return {"assessments":items,"count":len(items),
+        "portfolio_summary":{"asset_count":len(items),
+            "average_risk_score":round(sum(x["risk_score"] for x in items)/len(items),1) if items else None,
+            "average_commercial_readiness_score":round(sum(x["commercial_readiness_score"] for x in items)/len(items),1) if items else None,
+            "risk_bands":{band:sum(1 for x in items if x["risk_band"]==band) for band in ("low","moderate","high","critical","insufficient_evidence")}},
+        "warning":"Only assets with saved assessments are included; scores are screening indicators and do not establish legal status or commercial value."}
+
+
+@router.get("/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-assessments")
+async def list_patent_portfolio_asset_assessments(org_id:str,ip_asset_id:UUID,request:Request,
+    limit:int=Query(default=20,ge=1,le=100),subject:str=Depends(authenticated_subject)):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        exists=await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_ip_assets WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid)",org_id,str(ip_asset_id))
+        if not exists: raise HTTPException(404,detail={"code":"ip_asset_not_found"})
+        rows=await conn.fetch(
+            """SELECT assessment_id::text,risk_score,risk_band,commercial_readiness_score,
+                      commercial_readiness_band,component_scores,evidence_summary,limitations,assessed_at
+               FROM oriom7_patent_portfolio_assessments WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid
+               ORDER BY assessed_at DESC LIMIT $3""",org_id,str(ip_asset_id),limit)
+    return {"assessments":[dict(row) for row in rows],"count":len(rows)}
