@@ -72,6 +72,11 @@ async def execute_job(pool,job,orchestrator,retrieval):
   "output_tokens":result.output_tokens,"estimated_cost_usd":result.estimated_cost_usd,"fallback_used":fallback}
  async with pool.acquire() as conn:
   async with conn.transaction():
+   run_status=await conn.fetchval("SELECT status FROM oriom7_agent_runs WHERE run_id=$1 FOR UPDATE",job["run_id"])
+   if run_status=="cancelled":
+    await conn.execute("UPDATE oriom7_agent_jobs SET status='cancelled',locked_at=NULL,locked_by=NULL,updated_at=NOW() WHERE job_id=$1",job["job_id"])
+    await conn.execute("UPDATE oriom7_agent_steps SET status='skipped',completed_at=NOW() WHERE step_id=$1 AND status='running'",job["step_id"])
+    return
    await conn.execute("UPDATE oriom7_agent_steps SET status='completed',result=$2::jsonb,completed_at=NOW() WHERE step_id=$1",job["step_id"],json.dumps(data))
    await conn.execute("UPDATE oriom7_agent_jobs SET status='completed',locked_at=NULL,locked_by=NULL,updated_at=NOW() WHERE job_id=$1",job["job_id"])
    await conn.execute("""INSERT INTO oriom7_agent_audit_events(run_id,step_id,actor_subject,event_type,detail)
@@ -91,6 +96,11 @@ async def execute_job(pool,job,orchestrator,retrieval):
 async def fail_job(pool,job,exc):
  async with pool.acquire() as conn:
   async with conn.transaction():
+   run_status=await conn.fetchval("SELECT status FROM oriom7_agent_runs WHERE run_id=$1 FOR UPDATE",job["run_id"])
+   if run_status=="cancelled":
+    await conn.execute("UPDATE oriom7_agent_jobs SET status='cancelled',locked_at=NULL,locked_by=NULL,updated_at=NOW() WHERE job_id=$1",job["job_id"])
+    await conn.execute("UPDATE oriom7_agent_steps SET status='skipped',completed_at=NOW() WHERE step_id=$1 AND status='running'",job["step_id"])
+    return
    retry=job["attempts"]+1<job["max_attempts"]
    if retry:
     delay=retry_delay_seconds(job["attempts"]+1)
