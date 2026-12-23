@@ -160,6 +160,126 @@ class ChatCompletionsAPIProvider(ResponsesAPIProvider):
         )
 
 
+
+class AnthropicMessagesProvider(ResponsesAPIProvider):
+    """Native Anthropic Messages API adapter."""
+    async def generate(self, prompt: str, instructions: str, max_output_tokens: int) -> ModelResult:
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    f"{self.base_url}/messages",
+                    headers={"x-api-key": self.api_key, "anthropic-version": "2023-06-01",
+                             "content-type": "application/json"},
+                    json={"model": self.model, "system": instructions, "messages":[{"role":"user","content":prompt}],
+                          "max_tokens":max_output_tokens},
+                )
+            response.raise_for_status()
+            data=response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ProviderUnavailable(self.name) from exc
+        blocks=data.get("content") or []
+        answer="".join(x.get("text","") for x in blocks if x.get("type")=="text")
+        if not answer.strip(): raise ProviderUnavailable(self.name)
+        usage=data.get("usage") or {}
+        it,ot=usage.get("input_tokens"),usage.get("output_tokens")
+        cost=(it*self.input_rate+ot*self.output_rate)/1_000_000 if isinstance(it,int) and isinstance(ot,int) and self.input_rate is not None and self.output_rate is not None else None
+        return ModelResult(self.name,str(data.get("model") or self.model),answer.strip(),it if isinstance(it,int) else None,ot if isinstance(ot,int) else None,(it+ot) if isinstance(it,int) and isinstance(ot,int) else None,cost,data.get("id"))
+
+
+class GeminiGenerateContentProvider(ResponsesAPIProvider):
+    """Native Google Gemini generateContent API adapter."""
+    async def generate(self, prompt: str, instructions: str, max_output_tokens: int) -> ModelResult:
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response=await client.post(
+                    f"{self.base_url}/models/{self.model}:generateContent",
+                    params={"key":self.api_key},
+                    json={"systemInstruction":{"parts":[{"text":instructions}]},
+                          "contents":[{"role":"user","parts":[{"text":prompt}]}],
+                          "generationConfig":{"maxOutputTokens":max_output_tokens}},
+                )
+            response.raise_for_status()
+            data=response.json()
+        except (httpx.HTTPError,ValueError) as exc:
+            raise ProviderUnavailable(self.name) from exc
+        candidates=data.get("candidates") or []
+        parts=(candidates[0].get("content",{}).get("parts",[]) if candidates else [])
+        answer="".join(x.get("text","") for x in parts if isinstance(x,dict))
+        if not answer.strip(): raise ProviderUnavailable(self.name)
+        usage=data.get("usageMetadata") or {}
+        it,ot=usage.get("promptTokenCount"),usage.get("candidatesTokenCount")
+        cost=(it*self.input_rate+ot*self.output_rate)/1_000_000 if isinstance(it,int) and isinstance(ot,int) and self.input_rate is not None and self.output_rate is not None else None
+        return ModelResult(self.name,self.model,answer.strip(),it if isinstance(it,int) else None,ot if isinstance(ot,int) else None,usage.get("totalTokenCount") if isinstance(usage.get("totalTokenCount"),int) else None,cost,data.get("responseId"))
+
+
+class BedrockClaudeProvider(ResponsesAPIProvider):
+    """AWS Bedrock Converse API adapter for Anthropic Claude models."""
+    def __init__(self,name:str,region:str,model:str,input_rate:float|None=None,output_rate:float|None=None):
+        super().__init__(name,"", "aws-sdk",model,input_rate,output_rate)
+        self.region=region
+
+    async def generate(self,prompt:str,instructions:str,max_output_tokens:int)->ModelResult:
+        try:
+            import asyncio
+            import boto3
+            def invoke():
+                client=boto3.client("bedrock-runtime",region_name=self.region)
+                return client.converse(modelId=self.model,
+                    system=[{"text":instructions}],
+                    messages=[{"role":"user","content":[{"text":prompt}]}],
+                    inferenceConfig={"maxTokens":max_output_tokens})
+            data=await asyncio.to_thread(invoke)
+        except Exception as exc:
+            raise ProviderUnavailable(self.name) from exc
+        blocks=data.get("output",{}).get("message",{}).get("content",[])
+        answer="".join(x.get("text","") for x in blocks if isinstance(x,dict))
+        if not answer.strip(): raise ProviderUnavailable(self.name)
+        usage=data.get("usage") or {}
+        it,ot=usage.get("inputTokens"),usage.get("outputTokens")
+        cost=(it*self.input_rate+ot*self.output_rate)/1_000_000 if isinstance(it,int) and isinstance(ot,int) and self.input_rate is not None and self.output_rate is not None else None
+        return ModelResult(self.name,self.model,answer.strip(),it if isinstance(it,int) else None,ot if isinstance(ot,int) else None,(it+ot) if isinstance(it,int) and isinstance(ot,int) else None,cost,None)
+
+
+class VertexGeminiProvider(ResponsesAPIProvider):
+    """Google Vertex AI Gemini adapter using Application Default Credentials."""
+    def __init__(self,name:str,project:str,region:str,model:str,input_rate:float|None=None,output_rate:float|None=None):
+        super().__init__(name,"","google-adc",model,input_rate,output_rate)
+        self.project,self.region=project,region
+
+    async def generate(self,prompt:str,instructions:str,max_output_tokens:int)->ModelResult:
+        try:
+            import asyncio
+            import google.auth
+            from google.auth.transport.requests import Request as GoogleAuthRequest
+            def token_and_project():
+                credentials,default_project=google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+                credentials.refresh(GoogleAuthRequest())
+                return credentials.token,default_project
+            token,default_project=await asyncio.to_thread(token_and_project)
+            project=self.project or default_project
+            if not project: raise ProviderUnavailable(self.name)
+            endpoint=f"https://{self.region}-aiplatform.googleapis.com/v1/projects/{project}/locations/{self.region}/publishers/google/models/{self.model}:generateContent"
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response=await client.post(endpoint,headers={"Authorization":f"Bearer {token}","Content-Type":"application/json"},
+                    json={"systemInstruction":{"parts":[{"text":instructions}]},
+                          "contents":[{"role":"user","parts":[{"text":prompt}]}],
+                          "generationConfig":{"maxOutputTokens":max_output_tokens}})
+            response.raise_for_status()
+            data=response.json()
+        except ProviderUnavailable:
+            raise
+        except Exception as exc:
+            raise ProviderUnavailable(self.name) from exc
+        candidates=data.get("candidates") or []
+        parts=candidates[0].get("content",{}).get("parts",[]) if candidates else []
+        answer="".join(x.get("text","") for x in parts if isinstance(x,dict))
+        if not answer.strip(): raise ProviderUnavailable(self.name)
+        usage=data.get("usageMetadata") or {}
+        it,ot=usage.get("promptTokenCount"),usage.get("candidatesTokenCount")
+        cost=(it*self.input_rate+ot*self.output_rate)/1_000_000 if isinstance(it,int) and isinstance(ot,int) and self.input_rate is not None and self.output_rate is not None else None
+        return ModelResult(self.name,self.model,answer.strip(),it if isinstance(it,int) else None,ot if isinstance(ot,int) else None,usage.get("totalTokenCount") if isinstance(usage.get("totalTokenCount"),int) else None,cost,None)
+
+
 # OpenAI-compatible hosted and local inference endpoints. Provider-specific
 # APIs (for example Anthropic Messages and Gemini generateContent) require
 # dedicated adapters and are intentionally not treated as compatible here.
@@ -199,6 +319,27 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
                      "in": _rate("ORIOM7_DEEPSEEK_INPUT_USD_PER_MILLION"), "out": _rate("ORIOM7_DEEPSEEK_OUTPUT_USD_PER_MILLION")},
     }
     enabled = [item.strip().lower() for item in os.getenv("ORIOM7_COMPATIBLE_PROVIDERS", "").split(",") if item.strip()]
+    # Native provider integrations use their own authentication and request contracts.
+    native = [item.strip().lower() for item in os.getenv("ORIOM7_NATIVE_PROVIDERS", "").split(",") if item.strip()]
+    for name in native:
+        if name == "anthropic" and os.getenv("ANTHROPIC_API_KEY") and os.getenv("ORIOM7_ANTHROPIC_MODEL"):
+            configs[name] = {"key":os.getenv("ANTHROPIC_API_KEY"),"model":os.getenv("ORIOM7_ANTHROPIC_MODEL"),
+                "url":os.getenv("ORIOM7_ANTHROPIC_BASE_URL","https://api.anthropic.com/v1"),
+                "in":_rate("ORIOM7_ANTHROPIC_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_ANTHROPIC_OUTPUT_USD_PER_MILLION")}
+        elif name == "gemini" and os.getenv("GOOGLE_API_KEY") and os.getenv("ORIOM7_GEMINI_MODEL"):
+            configs[name] = {"key":os.getenv("GOOGLE_API_KEY"),"model":os.getenv("ORIOM7_GEMINI_MODEL"),
+                "url":os.getenv("ORIOM7_GEMINI_BASE_URL","https://generativelanguage.googleapis.com/v1beta"),
+                "in":_rate("ORIOM7_GEMINI_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_GEMINI_OUTPUT_USD_PER_MILLION")}
+        elif name == "bedrock" and os.getenv("ORIOM7_BEDROCK_MODEL"):
+            configs[name] = {"key":"aws-sdk","model":os.getenv("ORIOM7_BEDROCK_MODEL"),
+                "url":os.getenv("AWS_REGION","us-east-1"),"in":_rate("ORIOM7_BEDROCK_INPUT_USD_PER_MILLION"),
+                "out":_rate("ORIOM7_BEDROCK_OUTPUT_USD_PER_MILLION")}
+        elif name == "vertex" and os.getenv("ORIOM7_VERTEX_MODEL"):
+            configs[name] = {"key":"google-adc","model":os.getenv("ORIOM7_VERTEX_MODEL"),
+                "url":os.getenv("GOOGLE_CLOUD_LOCATION","us-central1"),"project":os.getenv("GOOGLE_CLOUD_PROJECT"),
+                "in":_rate("ORIOM7_VERTEX_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_VERTEX_OUTPUT_USD_PER_MILLION")}
+        else:
+            logger.warning("native_provider_not_configured",extra={"provider":name})
     for name in enabled:
         if name not in COMPATIBLE_PROVIDER_DEFAULTS:
             logger.warning("unknown_compatible_provider", extra={"provider": name})
@@ -212,11 +353,21 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
         }
 
     preferred = [os.getenv("ORIOM7_MODEL_PRIMARY", "openai").lower(),
-                 os.getenv("ORIOM7_MODEL_FALLBACK", "deepseek").lower(), "openai", "deepseek", *enabled]
+                 os.getenv("ORIOM7_MODEL_FALLBACK", "deepseek").lower(), "openai", "deepseek", *native, *enabled]
     providers: list[ModelProvider] = []
     for name in dict.fromkeys(preferred):
         cfg = configs.get(name)
         if cfg and cfg["key"] and cfg["model"]:
-            adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider
-            providers.append(adapter(name, cfg["url"], cfg["key"], cfg["model"], cfg["in"], cfg["out"]))
+            if name == "anthropic":
+                provider=AnthropicMessagesProvider(name,cfg["url"],cfg["key"],cfg["model"],cfg["in"],cfg["out"])
+            elif name == "gemini":
+                provider=GeminiGenerateContentProvider(name,cfg["url"],cfg["key"],cfg["model"],cfg["in"],cfg["out"])
+            elif name == "bedrock":
+                provider=BedrockClaudeProvider(name,cfg["url"],cfg["model"],cfg["in"],cfg["out"])
+            elif name == "vertex":
+                provider=VertexGeminiProvider(name,cfg.get("project"),cfg["url"],cfg["model"],cfg["in"],cfg["out"])
+            else:
+                adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider
+                provider=adapter(name,cfg["url"],cfg["key"],cfg["model"],cfg["in"],cfg["out"])
+            providers.append(provider)
     return ModelOrchestrator(providers)
