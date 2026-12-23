@@ -21,3 +21,41 @@ def test_global_technology_transfer_case_event_log_is_append_only_by_contract():
     assert "oriom7_commercialisation_case_events" in migration
     assert "event_type TEXT NOT NULL" in migration
     assert "actor_subject TEXT NOT NULL" in migration
+
+
+def test_global_technology_transfer_api_models_and_routes_are_registered():
+    from technology_intelligence import (
+        CommercialisationCaseCreateRequest,
+        CommercialisationCaseStageRequest,
+        CommercialisationParticipantRequest,
+        CommercialisationEvidenceRequest,
+        router,
+    )
+
+    case = CommercialisationCaseCreateRequest(
+        case_reference="GTT-001",
+        title="Advanced materials licensing",
+        summary="Candidate research output for structured licensing assessment.",
+        case_type="patent_licensing",
+        technology_keywords=["advanced materials"],
+    )
+    assert case.case_type == "patent_licensing"
+    participant = CommercialisationParticipantRequest(
+        participant_type="university", organisation_name="Example University"
+    )
+    assert participant.organisation_name == "Example University"
+    evidence = CommercialisationEvidenceRequest(
+        evidence_type="patent_record", title="Patent publication record"
+    )
+    assert evidence.content_sha256 is None
+    stage = CommercialisationCaseStageRequest(
+        lifecycle_stage="initial_screening", event_summary="Initial screening started"
+    )
+    assert stage.lifecycle_stage == "initial_screening"
+
+    paths = {route.path for route in router.routes}
+    assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases" in paths
+    assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/stage" in paths
+    assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/participants" in paths
+    assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/evidence" in paths
+    assert "/v1/technology-intelligence/organisations/{org_id}/commercialisation-cases/{case_id}/timeline" in paths
