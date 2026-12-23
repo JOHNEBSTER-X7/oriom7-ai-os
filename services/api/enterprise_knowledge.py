@@ -163,3 +163,21 @@ async def review_relation(org_id:str,relation_id:UUID,request:Request,decision:s
           org_id,relation_id,"accepted" if decision=="accept" else "rejected",subject)
     if not row: raise HTTPException(404,detail={"code":"pending_relation_not_found"})
     return dict(row)
+@router.get("/organisations/{org_id}/entities/{entity_id}")
+async def get_enterprise_entity(org_id:str,entity_id:UUID,request:Request,
+                                limit:int=Query(default=50,ge=1,le=200),subject:str=Depends(authenticated_subject)):
+    pool=_pool(request)
+    async with pool.acquire() as conn:
+        await _member(conn,org_id,subject)
+        entity=await conn.fetchrow("SELECT entity_id::text,entity_type,canonical_name FROM oriom7_enterprise_knowledge_entities WHERE org_id=$1::uuid AND entity_id=$2",org_id,entity_id)
+        if not entity: raise HTTPException(404,detail={"code":"enterprise_entity_not_found"})
+        rows=await conn.fetch("""SELECT r.relation_id::text,r.predicate,r.evidence_excerpt,r.confidence,
+          s.canonical_name AS subject_name,s.entity_type AS subject_type,o.canonical_name AS object_name,o.entity_type AS object_type,
+          d.document_id::text,d.title,d.canonical_url,d.provider,d.indexed_at
+          FROM oriom7_enterprise_knowledge_relations r
+          JOIN oriom7_enterprise_knowledge_entities s ON s.entity_id=r.subject_id
+          JOIN oriom7_enterprise_knowledge_entities o ON o.entity_id=r.object_id
+          JOIN oriom7_enterprise_knowledge_documents d ON d.document_id=r.document_id
+          WHERE r.org_id=$1::uuid AND r.status='accepted' AND (r.subject_id=$2 OR r.object_id=$2)
+          ORDER BY r.confidence DESC,r.created_at DESC LIMIT $3""",org_id,entity_id,limit)
+    return {"entity":dict(entity),"relations":[dict(row) for row in rows],"only_reviewed_facts":True}
