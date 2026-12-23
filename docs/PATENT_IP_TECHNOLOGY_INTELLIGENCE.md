@@ -115,3 +115,19 @@ Request fields:
 The endpoint searches UKRI Gateway to Research organisation and outcome resources, CORDIS EURIO project participants, and optionally Companies House. Successful queries are audited in the tenant public-data query log. Provider failures are isolated and returned in `limitations`.
 
 The output is deliberately labelled as discovery candidates. UKRI organisation/outcome records and CORDIS project participation do not establish a university spinout, active institutional affiliation or current partnership. Companies House records do not prove that a company is a spinout or owns a technology. The endpoint does not resolve researcher identities across sources, prove inventorship, verify IP title or licensing authority, or confirm commercial availability. Those checks require direct institutional and rights-holder confirmation plus authoritative IP records.
+
+## Researcher and inventor candidate discovery
+
+A new endpoint is available:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/researcher-inventor-discovery`
+
+Request:
+- `topic` (required): research or technology theme.
+- `institution_openalex_id` (optional): restrict results to an OpenAlex institution identifier.
+- `from_year` (optional): earliest publication year.
+- `limit` (1–50; default 20).
+
+The endpoint searches OpenAlex works, groups publication author records by OpenAlex author ID, and returns observed publication affiliations and linked works. ORCID identifiers are included when supplied by OpenAlex. The query is audited in the tenant public-data query log.
+
+This is publication-author candidate discovery, not a verified researcher directory. An OpenAlex author record or publication affiliation does not prove legal identity, current employment, inventorship, patent ownership, institutional endorsement or willingness to commercialise. ORCID matching and patent-inventor comparisons are not automatically performed by this endpoint; identity and rights verification must occur independently before outreach or commercial decisions.
