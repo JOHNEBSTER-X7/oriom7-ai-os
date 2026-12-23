@@ -186,11 +186,14 @@ async def create_response(
                 await connection.execute(
                     """INSERT INTO oriom7_ai_model_usage
                     (org_id,provider_key,model_id,task_type,request_count,successful_requests,
-                     input_tokens,output_tokens,latency_ms,cost_microusd,cost_source)
-                    VALUES($1::uuid,$2,$3,'text',1,1,$4,$5,$6,$7,$8)""",
+                     input_tokens,output_tokens,latency_ms,cost_microusd,cost_source,
+                     routing_profile,fallback_used,budget_cap_microusd,privacy_tier)
+                    VALUES($1::uuid,$2,$3,'text',1,1,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
                     org_id, result.provider, result.model, result.input_tokens or 0,
                     result.output_tokens or 0, generation_latency_ms, cost_microusd,
-                    cost_source,
+                    cost_source, payload.routing_profile, fallback_used,
+                    round(payload.max_cost_usd * 1000000) if payload.max_cost_usd is not None else None,
+                    payload.privacy_tier,
                 )
         except Exception:
             import logging
