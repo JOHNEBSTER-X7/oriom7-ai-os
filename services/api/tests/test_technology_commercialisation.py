@@ -56,3 +56,21 @@ def test_consortium_discovery_rejects_invalid_country():
 
     with pytest.raises(ValidationError):
         ConsortiumDiscoveryRequest(topic="battery recycling", country_code="GBR")
+
+
+
+def test_company_registry_request_bounds():
+    from technology_intelligence import CompanyRegistryDiscoveryRequest
+
+    request = CompanyRegistryDiscoveryRequest(company_query="University spinout", limit=30)
+    assert request.company_query == "University spinout"
+    assert request.limit == 30
+
+
+def test_company_registry_request_rejects_empty_query():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import CompanyRegistryDiscoveryRequest
+
+    with pytest.raises(ValidationError):
+        CompanyRegistryDiscoveryRequest(company_query=" ")
