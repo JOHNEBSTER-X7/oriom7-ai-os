@@ -29,7 +29,7 @@ def test_application_number_rejects_path_and_query_injection():
     from patent_intelligence import _application_number
 
     assert _application_number("14104993") == "14104993"
-    assert _application_number("PCT/US07/19317") == "PCT/US07/19317"
+    assert _application_number("PCTUS0719317") == "PCTUS0719317"
     with pytest.raises(HTTPException):
         _application_number("../secrets")
     with pytest.raises(HTTPException):
