@@ -131,3 +131,16 @@ def test_agent_worker_retry_backoff_is_bounded():
 def test_agent_step_input_rejects_unapproved_tool_types():
     with pytest.raises(ValidationError):
         StepInput(agent_role="researcher",objective="Research the subject and cite evidence.",required_tool="shell.exec")
+
+from agent_orchestration import ScheduleCreate
+
+def test_recurring_schedule_defaults_to_human_approval():
+    payload=ScheduleCreate(name="Daily market scan",objective="Research the current market opportunity",
+        steps=[StepInput(agent_role="researcher",objective="Collect and summarise market evidence.")])
+    assert payload.interval_minutes==1440
+    assert payload.steps[0].requires_approval is True
+
+def test_recurring_schedule_rejects_too_frequent_runs():
+    with pytest.raises(ValidationError):
+        ScheduleCreate(name="Fast schedule",objective="Research the current market opportunity",
+            interval_minutes=5,steps=[StepInput(agent_role="researcher",objective="Collect market evidence.")])
