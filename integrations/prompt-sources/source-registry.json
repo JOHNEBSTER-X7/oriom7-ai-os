@@ -273,5 +273,27 @@
       "Plan catalogue not connected to billing",
       "No email invitations"
     ]
+  },
+  "developer_platform": {
+    "status": "implemented_unvalidated",
+    "migration": "services/api/migrations/017_developer_platform_billing.sql",
+    "routes": [
+      "POST /v1/billing/checkout",
+      "POST /v1/billing/stripe/webhook"
+    ],
+    "authentication": "Bearer API keys verified by HMAC-SHA256 digest; revocation and route scope checks",
+    "metering": "API-key requests recorded in monthly usage ledger; request-count quota checks",
+    "quotas": {
+      "free": 1000,
+      "builder": 25000,
+      "pro": 150000,
+      "enterprise": "unlimited"
+    },
+    "limitations": [
+      "Quota check is count-then-insert and can race under concurrency",
+      "Token and cost metering not yet populated",
+      "Stripe webhook event deduplication and full billing lifecycle outstanding",
+      "Stripe test-mode end-to-end validation required"
+    ]
   }
 }
