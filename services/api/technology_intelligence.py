@@ -28,6 +28,12 @@ class TechnologyDiscoveryRequest(BaseModel):
     limit_per_source: int = Field(default=10, ge=1, le=50)
 
 
+class CompanyRegistryDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    company_query: str = Field(min_length=2, max_length=100)
+    limit: int = Field(default=20, ge=1, le=50)
+
+
 class ConsortiumDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: str = Field(min_length=3, max_length=200)
@@ -234,6 +240,52 @@ async def discover_commercialisation_and_funding(
     return result
 
 
+async def _companies_house_search(query: str, limit: int):
+    api_key = os.getenv("COMPANIES_HOUSE_API_KEY")
+    if not api_key:
+        raise HTTPException(503, detail={"code": "companies_house_api_key_not_configured"})
+    url = "https://api.company-information.service.gov.uk/advanced-search/companies"
+    try:
+        async with httpx.AsyncClient(
+            timeout=HTTP_TIMEOUT, follow_redirects=False,
+            auth=(api_key, ""),
+            headers={"User-Agent": "ORIOM7-CompanyIntelligence/1.0"},
+        ) as client:
+            response = await client.get(url, params={"search": query, "size": min(limit, 50), "start_index": 0})
+            response.raise_for_status()
+            if len(response.content) > MAX_RESPONSE_BYTES:
+                raise HTTPException(502, detail={"code": "companies_house_response_too_large"})
+            data = response.json()
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, detail={"code": "companies_house_unavailable",
+                                         "failure_type": type(exc).__name__}) from exc
+    items = data.get("items", []) if isinstance(data, dict) else []
+    if not isinstance(items, list):
+        raise HTTPException(502, detail={"code": "companies_house_unexpected_response"})
+    records = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        records.append({
+            "company_number": item.get("company_number"),
+            "company_name": item.get("company_name"),
+            "company_status": item.get("company_status"),
+            "company_type": item.get("company_type"),
+            "date_of_creation": item.get("date_of_creation"),
+            "registered_office_address": item.get("registered_office_address"),
+            "sic_codes": item.get("sic_codes", []),
+            "links": item.get("links", {}),
+            "source": "UK Companies House",
+            "evidence_status": "registry_identity_candidate_not_verified_spinout",
+        })
+    return records, str(response.url), {
+        "provider": "companies_house", "total_results": data.get("total_results") if isinstance(data, dict) else None,
+        "records_returned": len(records),
+    }
+
+
 async def _cordis_consortia(topic: str, country_code: str | None, limit: int):
     # EURIO predicates and classes follow the European Commission's CORDIS SPARQL guide.
     # Restrict query size and never issue federated SERVICE queries.
@@ -399,6 +451,47 @@ async def discover_research_consortia(
     return result
 
 
+@router.post("/organisations/{org_id}/company-registry-discovery", status_code=200)
+async def discover_company_registry_records(
+    org_id: str,
+    payload: CompanyRegistryDiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Search official UK company register records; do not infer spinout status."""
+    pool = await _member(request, org_id, subject, True)
+    try:
+        rows, source_url, metadata = await _companies_house_search(payload.company_query, payload.limit)
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO oriom7_public_data_queries
+                   (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                   VALUES($1::uuid,$2,'companies_house','company_registry_search',$3::jsonb,$4::jsonb,$5,$6)""",
+                org_id, subject, json.dumps({"company_query": payload.company_query, "limit": payload.limit}),
+                json.dumps(metadata), len(rows), source_url,
+            )
+        return {
+            "company_query": payload.company_query,
+            "companies": rows,
+            "count": len(rows),
+            "source_url": source_url,
+            "warning": (
+                "Companies House records establish register-reported company details, not a university spinout "
+                "relationship, beneficial ownership, IP ownership, trading activity, investment readiness or "
+                "licensing rights. Verify the company number, filings, persons with significant control, institution "
+                "confirmation and IP chain of title before making a match."
+            ),
+        }
+    except HTTPException as exc:
+        return {
+            "company_query": payload.company_query,
+            "companies": [],
+            "count": 0,
+            "limitations": [{"provider": "companies_house",
+                             "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"}],
+        }
+
+
 @router.get("/providers")
 async def technology_providers():
     return {
@@ -407,6 +500,7 @@ async def technology_providers():
             {"id": "crossref", "status": "live_adapter", "coverage": "DOI metadata, publication and publisher records"},
             {"id": "uspto_odp", "status": "live_adapter", "coverage": "US patent application discovery; requires USPTO_ODP_API_KEY"},
             {"id": "epo_ops", "status": "catalogued_adapter_pending", "coverage": "International patent family and legal-event data"},
+            {"id": "companies_house", "status": "live_adapter_requires_key", "coverage": "UK company register advanced search; requires COMPANIES_HOUSE_API_KEY"},
             {"id": "cordis_eurio", "status": "adapter_operational_status_unverified", "coverage": "EU-funded project and consortium participant discovery via public EURIO SPARQL endpoint"},
             {"id": "nih_reporter", "status": "live_adapter", "coverage": "US NIH and participating federal research awards; historical funded-project records"},
             {"id": "simpler_grants", "status": "live_adapter_requires_key", "coverage": "US federal grant opportunity search; requires SIMPLER_GRANTS_API_KEY"},
