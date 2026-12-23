@@ -165,3 +165,17 @@ def test_mcp_action_requires_tool_name_and_structured_arguments():
     assert payload.arguments["query"]=="public information"
     with pytest.raises(ValidationError):
         ActionCreate(tool_name="",arguments={})
+
+from enterprise_connectors import PROVIDERS, _seal, _open
+
+def test_enterprise_connector_provider_catalogue():
+    assert {"google_workspace","microsoft_365","slack","notion"} == set(PROVIDERS)
+    assert all(PROVIDERS[p]["authorize"].startswith("https://") for p in PROVIDERS)
+
+def test_external_connector_tokens_are_encrypted_at_rest(monkeypatch):
+    import base64
+    monkeypatch.setenv("ORIOM7_CONNECTOR_ENCRYPTION_KEY",base64.urlsafe_b64encode(b"x"*32).decode())
+    token="sensitive-provider-access-token"
+    encrypted=_seal(token)
+    assert token not in encrypted
+    assert _open(encrypted)==token
