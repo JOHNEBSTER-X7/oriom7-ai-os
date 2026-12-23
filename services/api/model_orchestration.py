@@ -116,7 +116,7 @@ class ModelOrchestrator:
             known_cost=input_rate is not None and output_rate is not None
             estimated_cost=((estimated_input*input_rate+estimated_output*output_rate)/1_000_000
                             if known_cost else None)
-            if max_cost_usd is not None and estimated_cost is not None and estimated_cost>max_cost_usd:
+            if max_cost_usd is not None and (estimated_cost is None or estimated_cost>max_cost_usd):
                 continue
             if privacy_tier=="restricted" and not getattr(provider,"private_deployment",False):
                 continue
@@ -429,5 +429,8 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
             else:
                 adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider
                 provider=adapter(name,cfg["url"],cfg["key"],cfg["model"],cfg["in"],cfg["out"])
+            provider.quality_tier = os.getenv(_provider_env_name(name, "QUALITY_TIER"), "standard").lower()
+            provider.latency_class = os.getenv(_provider_env_name(name, "LATENCY_CLASS"), "standard").lower()
+            provider.private_deployment = os.getenv(_provider_env_name(name, "PRIVATE_DEPLOYMENT"), "false").lower() == "true"
             providers.append(provider)
     return ModelOrchestrator(providers)
