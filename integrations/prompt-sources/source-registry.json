@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-23",
+  "target_repository": "JOHNEBSTER-X7/oriom7-ai-os",
+  "sources": [
+    {
+      "id": "prompts-chat",
+      "name": "prompts.chat",
+      "kind": "prompt_catalogue_api",
+      "base_url": "https://prompts.chat/api/mcp",
+      "access": "MCP over HTTP JSON-RPC",
+      "public_read": true,
+      "auth_for_public_read": false,
+      "auth_for_private_or_write": true,
+      "operations": [
+        "prompts/list",
+        "prompts/get",
+        "search_prompts",
+        "get_prompt"
+      ],
+      "pagination": "cursor",
+      "documented_limit": 50,
+      "content_license": "CC0-1.0",
+      "license_scope": "prompt content and data; verify current terms",
+      "ingestion": "fetch_prompt_text",
+      "status": "documented_api_not_live_smoke_tested",
+      "source_docs": "https://prompts.chat/docs/api",
+      "repository": "https://github.com/f/prompts.chat"
+    },
+    {
+      "id": "f-prompts-chat-github",
+      "name": "prompts.chat GitHub prompt data",
+      "kind": "github_repository",
+      "repository": "https://github.com/f/prompts.chat",
+      "access": "GitHub REST Contents/Trees API or public clone",
+      "public_read": true,
+      "content_license": "CC0-1.0",
+      "license_scope": "prompt content/data; source code/site content MIT",
+      "ingestion": "bulk_snapshot_with_commit_sha",
+      "status": "repository_and_license_reviewed"
+    },
+    {
+      "id": "ai-boost-awesome-prompts",
+      "name": "ai-boost/awesome-prompts",
+      "kind": "github_repository",
+      "repository": "https://github.com/ai-boost/awesome-prompts",
+      "access": "GitHub REST Contents/Trees API or public clone",
+      "public_read": true,
+      "content_license": "GPL-3.0",
+      "license_scope": "repository; verify individual files",
+      "ingestion": "metadata_and_links_only_by_default",
+      "status": "repository_and_root_license_reviewed"
+    },
+    {
+      "id": "promptslab-awesome-prompt-engineering",
+      "name": "promptslab/Awesome-Prompt-Engineering",
+      "kind": "github_repository_resource_directory",
+      "repository": "https://github.com/promptslab/awesome-prompt-engineering",
+      "access": "GitHub REST Contents/Trees API or public clone",
+      "public_read": true,
+      "content_license": "Apache-2.0",
+      "license_scope": "repository contents; linked resources have separate licences",
+      "ingestion": "resource_metadata_and_urls",
+      "status": "repository_and_root_license_reviewed"
+    },
+    {
+      "id": "promptbase",
+      "name": "PromptBase",
+      "kind": "commercial_marketplace",
+      "website": "https://promptbase.com/marketplace",
+      "access": "Marketplace website; no public catalogue API identified in this review",
+      "public_read": "partial_web_browsing_only",
+      "content_license": "creator and marketplace terms; paid prompt rights required",
+      "ingestion": "no_prompt_text_ingestion_without_permission",
+      "status": "no_public_api_confirmed"
+    },
+    {
+      "id": "promptfoo",
+      "name": "promptfoo",
+      "kind": "evaluation_framework",
+      "repository": "https://github.com/promptfoo/promptfoo",
+      "website": "https://www.promptfoo.dev/",
+      "access": "Open-source package and CLI; provider APIs for model calls",
+      "public_read": true,
+      "content_license": "MIT",
+      "license_scope": "project code; evaluate example assets individually",
+      "ingestion": "evaluation_tool_not_prompt_source",
+      "status": "repository_and_license_reviewed"
+    }
+  ],
+  "policy": {
+    "preserve_attribution": true,
+    "preserve_original_license": true,
+    "require_license_for_full_text": true,
+    "keep_proprietary_and_third_party_assets_separate": true,
+    "no_paid_marketplace_scraping": true,
+    "imported_prompts_are_untrusted": true
+  }
+}
