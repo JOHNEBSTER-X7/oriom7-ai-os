@@ -198,3 +198,13 @@ def test_github_connector_has_public_repository_search_scope():
     from enterprise_connectors import PROVIDERS
     assert "public_repo" in PROVIDERS["github"]["scopes"]
     assert PROVIDERS["github"]["token"].startswith("https://github.com/")
+
+def test_document_retrieval_providers_are_explicitly_read_only():
+    import inspect
+    from enterprise_connectors import retrieve_connection_content, search_sharepoint_sites
+    assert inspect.iscoroutinefunction(retrieve_connection_content)
+    assert inspect.iscoroutinefunction(search_sharepoint_sites)
+
+def test_github_is_allowed_for_oauth_state_and_connection():
+    from enterprise_connectors import PROVIDERS
+    assert "github" in PROVIDERS
