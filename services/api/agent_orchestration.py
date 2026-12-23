@@ -154,6 +154,10 @@ async def execute_step(org_id:str,run_id:uuid.UUID,step_id:uuid.UUID,request:Req
    if not row: raise HTTPException(404,detail={"code":"agent_step_not_found"})
    if row["status"]!="ready": raise HTTPException(409,detail={"code":"step_not_ready"})
    if row["requires_approval"] and not row["approved_by"]: raise HTTPException(403,detail={"code":"approval_required"})
+   if await conn.fetchval("SELECT status FROM oriom7_agent_runs WHERE run_id=$1",run_id) in {"cancelled","completed","failed"}:
+    raise HTTPException(409,detail={"code":"agent_run_terminal"})
+   earlier=await conn.fetchval("SELECT count(*) FROM oriom7_agent_steps WHERE run_id=$1 AND sequence_no<$2 AND status<>'completed'",run_id,row["sequence_no"])
+   if earlier: raise HTTPException(409,detail={"code":"earlier_steps_incomplete"})
    await conn.execute("UPDATE oriom7_agent_steps SET status='running',started_at=NOW() WHERE step_id=$1",step_id)
    await conn.execute("UPDATE oriom7_agent_runs SET status='running',started_at=COALESCE(started_at,NOW()) WHERE run_id=$1",run_id)
    await conn.execute("""INSERT INTO oriom7_agent_audit_events(run_id,step_id,actor_subject,event_type)
