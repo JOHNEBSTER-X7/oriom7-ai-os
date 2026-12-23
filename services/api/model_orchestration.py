@@ -321,23 +321,27 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
     enabled = [item.strip().lower() for item in os.getenv("ORIOM7_COMPATIBLE_PROVIDERS", "").split(",") if item.strip()]
     # Native provider integrations use their own authentication and request contracts.
     native = [item.strip().lower() for item in os.getenv("ORIOM7_NATIVE_PROVIDERS", "").split(",") if item.strip()]
-    for name in native:
+    native_names = []
+    native_aliases = {"gemini":"google_ai","bedrock":"aws_bedrock","vertex":"google_vertex"}
+    for requested_name in native:
+        name = native_aliases.get(requested_name, requested_name)
+        if name not in native_names: native_names.append(name)
         if name == "anthropic" and os.getenv("ANTHROPIC_API_KEY") and os.getenv("ORIOM7_ANTHROPIC_MODEL"):
             configs[name] = {"key":os.getenv("ANTHROPIC_API_KEY"),"model":os.getenv("ORIOM7_ANTHROPIC_MODEL"),
                 "url":os.getenv("ORIOM7_ANTHROPIC_BASE_URL","https://api.anthropic.com/v1"),
                 "in":_rate("ORIOM7_ANTHROPIC_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_ANTHROPIC_OUTPUT_USD_PER_MILLION")}
-        elif name == "gemini" and os.getenv("GOOGLE_API_KEY") and os.getenv("ORIOM7_GEMINI_MODEL"):
-            configs[name] = {"key":os.getenv("GOOGLE_API_KEY"),"model":os.getenv("ORIOM7_GEMINI_MODEL"),
-                "url":os.getenv("ORIOM7_GEMINI_BASE_URL","https://generativelanguage.googleapis.com/v1beta"),
-                "in":_rate("ORIOM7_GEMINI_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_GEMINI_OUTPUT_USD_PER_MILLION")}
-        elif name == "bedrock" and os.getenv("ORIOM7_BEDROCK_MODEL"):
-            configs[name] = {"key":"aws-sdk","model":os.getenv("ORIOM7_BEDROCK_MODEL"),
-                "url":os.getenv("AWS_REGION","us-east-1"),"in":_rate("ORIOM7_BEDROCK_INPUT_USD_PER_MILLION"),
-                "out":_rate("ORIOM7_BEDROCK_OUTPUT_USD_PER_MILLION")}
-        elif name == "vertex" and os.getenv("ORIOM7_VERTEX_MODEL"):
-            configs[name] = {"key":"google-adc","model":os.getenv("ORIOM7_VERTEX_MODEL"),
+        elif name == "google_ai" and os.getenv("GOOGLE_API_KEY") and os.getenv("ORIOM7_GOOGLE_AI_MODEL"):
+            configs[name] = {"key":os.getenv("GOOGLE_API_KEY"),"model":os.getenv("ORIOM7_GOOGLE_AI_MODEL"),
+                "url":os.getenv("ORIOM7_GOOGLE_AI_BASE_URL","https://generativelanguage.googleapis.com/v1beta"),
+                "in":_rate("ORIOM7_GOOGLE_AI_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_GOOGLE_AI_OUTPUT_USD_PER_MILLION")}
+        elif name == "aws_bedrock" and os.getenv("ORIOM7_AWS_BEDROCK_MODEL"):
+            configs[name] = {"key":"aws-sdk","model":os.getenv("ORIOM7_AWS_BEDROCK_MODEL"),
+                "url":os.getenv("AWS_REGION","us-east-1"),"in":_rate("ORIOM7_AWS_BEDROCK_INPUT_USD_PER_MILLION"),
+                "out":_rate("ORIOM7_AWS_BEDROCK_OUTPUT_USD_PER_MILLION")}
+        elif name == "google_vertex" and os.getenv("ORIOM7_GOOGLE_VERTEX_MODEL"):
+            configs[name] = {"key":"google-adc","model":os.getenv("ORIOM7_GOOGLE_VERTEX_MODEL"),
                 "url":os.getenv("GOOGLE_CLOUD_LOCATION","us-central1"),"project":os.getenv("GOOGLE_CLOUD_PROJECT"),
-                "in":_rate("ORIOM7_VERTEX_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_VERTEX_OUTPUT_USD_PER_MILLION")}
+                "in":_rate("ORIOM7_GOOGLE_VERTEX_INPUT_USD_PER_MILLION"),"out":_rate("ORIOM7_GOOGLE_VERTEX_OUTPUT_USD_PER_MILLION")}
         else:
             logger.warning("native_provider_not_configured",extra={"provider":name})
     for name in enabled:
@@ -353,18 +357,18 @@ def build_orchestrator_from_env() -> ModelOrchestrator:
         }
 
     preferred = [os.getenv("ORIOM7_MODEL_PRIMARY", "openai").lower(),
-                 os.getenv("ORIOM7_MODEL_FALLBACK", "deepseek").lower(), "openai", "deepseek", *native, *enabled]
+                 os.getenv("ORIOM7_MODEL_FALLBACK", "deepseek").lower(), "openai", "deepseek", *native_names, *enabled]
     providers: list[ModelProvider] = []
     for name in dict.fromkeys(preferred):
         cfg = configs.get(name)
         if cfg and cfg["key"] and cfg["model"]:
             if name == "anthropic":
                 provider=AnthropicMessagesProvider(name,cfg["url"],cfg["key"],cfg["model"],cfg["in"],cfg["out"])
-            elif name == "gemini":
+            elif name == "google_ai":
                 provider=GeminiGenerateContentProvider(name,cfg["url"],cfg["key"],cfg["model"],cfg["in"],cfg["out"])
-            elif name == "bedrock":
+            elif name == "aws_bedrock":
                 provider=BedrockClaudeProvider(name,cfg["url"],cfg["model"],cfg["in"],cfg["out"])
-            elif name == "vertex":
+            elif name == "google_vertex":
                 provider=VertexGeminiProvider(name,cfg.get("project"),cfg["url"],cfg["model"],cfg["in"],cfg["out"])
             else:
                 adapter = ResponsesAPIProvider if name in {"openai", "deepseek"} else ChatCompletionsAPIProvider
