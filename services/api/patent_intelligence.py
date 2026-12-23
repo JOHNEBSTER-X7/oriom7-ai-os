@@ -4,10 +4,11 @@ from __future__ import annotations
 import json
 import os
 from typing import Any
+from uuid import UUID
 from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from accessibility import authenticated_subject
