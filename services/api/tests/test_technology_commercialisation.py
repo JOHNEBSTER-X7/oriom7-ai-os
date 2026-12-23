@@ -74,3 +74,21 @@ def test_company_registry_request_rejects_empty_query():
 
     with pytest.raises(ValidationError):
         CompanyRegistryDiscoveryRequest(company_query=" ")
+
+
+
+def test_ukri_discovery_resource_allowlist():
+    from technology_intelligence import UkriResearchDiscoveryRequest
+
+    request = UkriResearchDiscoveryRequest(query="advanced materials", resource="outcomes", limit=40)
+    assert request.resource == "outcomes"
+    assert request.limit == 40
+
+
+def test_ukri_discovery_rejects_unlisted_resource():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import UkriResearchDiscoveryRequest
+
+    with pytest.raises(ValidationError):
+        UkriResearchDiscoveryRequest(query="advanced materials", resource="spinouts")
