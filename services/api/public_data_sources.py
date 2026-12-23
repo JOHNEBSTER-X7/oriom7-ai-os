@@ -32,7 +32,7 @@ class PublicDataQuery(BaseModel):
  reporter_code:int|None=Field(default=None,ge=0,le=999)
  partner_code:int=Field(default=0,ge=0,le=999)
  commodity_code:str=Field(default="TOTAL",pattern="^[A-Za-z0-9.]{1,20}$")
- flow_code:str=Field(default="X",pattern="^(X|M| re-exports|re-imports|X|M|RX|RM)$")
+ flow_code:str=Field(default="X",pattern="^(X|M|RX|RM)$")
  period:str|None=Field(default=None,pattern="^[0-9,]{4,40}$")
  dataset_code:str|None=Field(default=None,pattern="^[A-Za-z0-9_.-]{2,80}$")
  filters:dict[str,str]=Field(default_factory=dict)
@@ -78,7 +78,7 @@ async def _execute(payload):
    raise HTTPException(422,detail={"code":"comtrade_requires_reporter_and_period"})
   url="https://comtradeapi.un.org/public/v1/preview/C/A/HS"
   params={"reporterCode":payload.reporter_code,"period":payload.period,"partnerCode":payload.partner_code,
-   "cmdCode":payload.commodity_code,"flowCode":payload.flow_code,"motCode":0,"aggregateBy":"6"}
+   "cmdCode":payload.commodity_code,"flowCode":payload.flow_code}
   data,source_url=await _get_json(url,params)
   if not isinstance(data,dict) or not isinstance(data.get("data"),list):
    raise HTTPException(502,detail={"code":"comtrade_unexpected_response"})
