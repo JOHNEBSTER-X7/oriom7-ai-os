@@ -20,6 +20,8 @@ from prompt_catalogue import router as prompt_catalogue_router
 from prompt_evaluation import router as prompt_evaluation_router
 from marketplace import router as marketplace_router
 from enterprise import router as enterprise_router
+from billing import router as billing_router
+from api_platform import api_platform_middleware
 
 
 @asynccontextmanager
@@ -74,6 +76,8 @@ app.include_router(prompt_catalogue_router)
 app.include_router(prompt_evaluation_router)
 app.include_router(marketplace_router)
 app.include_router(enterprise_router)
+app.include_router(billing_router)
+app.middleware('http')(api_platform_middleware)
 
 
 @app.get("/v1/status", tags=["system"])
