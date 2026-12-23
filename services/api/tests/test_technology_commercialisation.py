@@ -204,3 +204,48 @@ def test_deal_term_requires_non_negative_amount():
 
     with pytest.raises(ValidationError):
         DealTermCreateRequest(version=1, term_type="royalty", amount=-1, term_text="Five percent royalty")
+
+
+def test_ip_asset_defaults_to_unverified_legal_and_ownership_status():
+    from technology_intelligence import IPAssetCreateRequest
+
+    asset = IPAssetCreateRequest(asset_type="patent_application", title="Solid-state battery electrolyte")
+    assert asset.legal_status == "unverified"
+    assert asset.ownership_status == "unverified"
+
+
+def test_ip_asset_rejects_unsupported_asset_type():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import IPAssetCreateRequest
+
+    with pytest.raises(ValidationError):
+        IPAssetCreateRequest(asset_type="tokenized_claim", title="Unsupported IP asset")
+
+
+def test_ip_valuation_scenario_bounds_and_currency():
+    from technology_intelligence import IPValuationScenarioRequest
+
+    scenario = IPValuationScenarioRequest(
+        scenario_name="Base case",
+        currency="GBP",
+        forecast_revenue=1_000_000,
+        royalty_rate=0.05,
+        forecast_years=5,
+        discount_rate=0.12,
+        annual_growth_rate=0.04,
+    )
+    assert scenario.currency == "GBP"
+    assert scenario.forecast_years == 5
+
+
+def test_ip_valuation_scenario_rejects_invalid_currency_and_rate():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import IPValuationScenarioRequest
+
+    with pytest.raises(ValidationError):
+        IPValuationScenarioRequest(
+            scenario_name="Invalid case", currency="POUNDS", forecast_revenue=100,
+            royalty_rate=1.2, forecast_years=5, discount_rate=0.1, annual_growth_rate=0.02,
+        )
