@@ -27,7 +27,7 @@ export default function OAuthClientManager({orgId}:{orgId:string}){
  async function revoke(id:string){if(!window.confirm("Revoke this OAuth client and all its tokens?"))return;try{
   await call(`/api/developer/oauth/organisations/${orgId}/clients/${id}`,{method:"DELETE"});setMessage("OAuth client revoked.");await load();
  }catch(e){setMessage(e instanceof Error?e.message:"Revocation failed.");}}
- const choices=["prompt:read","prompt:write","evaluation:run","marketplace:read"];
+ const choices=["prompt:read"];
  return <section className="developer-panel"><div className="developer-panel-heading"><div><p className="eyebrow">APPLICATION SECURITY</p><h2>OAuth applications</h2></div></div>
  <p className="note">Confidential machine-to-machine clients use OAuth 2.0 client_credentials. This is not an interactive end-user login or authorisation-code flow. Keep client secrets server-side.</p>
  <form className="developer-webhook-form" onSubmit={create}><label htmlFor="oauth-name">Application name</label><input id="oauth-name" value={name} onChange={e=>setName(e.target.value)} minLength={2} maxLength={120} required/>
