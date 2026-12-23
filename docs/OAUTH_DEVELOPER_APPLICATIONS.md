@@ -31,7 +31,7 @@ Redirect URIs are exact-match validated. HTTPS is required except for localhost 
 1. The application creates a cryptographically random PKCE `code_verifier` (43–128 permitted characters) and its S256 `code_challenge`.
 2. Redirect the signed-in user to `GET /v1/oauth/authorize` with `client_id`, exact `redirect_uri`, `response_type=code`, `scope`, random `state`, `code_challenge` and `code_challenge_method=S256`.
 3. ORIOM7 validates the client, redirect URI, grant and scope, and returns consent details. The first-party consent page is `/oauth/consent`.
-4. The user approves or denies at `POST /v1/oauth/authorize/consent`. Approval records consent and returns a redirect target containing a short-lived, single-use authorisation code and the original state. Denial returns `access_denied` with the original state.
+4. The first-party consent page receives a short-lived, single-use request handle bound to the signed-in subject and exact client, redirect URI, state, scope and PKCE challenge. The user approves or denies at `POST /v1/oauth/authorize/consent`; the handle is consumed atomically to prevent replay or altered consent submissions. Approval records consent and returns a redirect target containing a short-lived, single-use authorisation code and the original state. Denial returns `access_denied` with the original state.
 5. The application exchanges the code at `POST /v1/oauth/token` using URL-encoded form data, confidential client authentication, `grant_type=authorization_code`, the same `redirect_uri`, the code and the original `code_verifier`.
 6. The code is consumed atomically, expires after five minutes and cannot be reused. The token endpoint verifies the S256 challenge.
 
@@ -63,6 +63,6 @@ Client creation, secret rotation, revocation, consent decisions and token issuan
 
 ## Required migration and production controls
 
-Apply migrations 019 and 020 after 011–018. Migration 020 adds authorisation-code, consent and refresh-token storage. Configure `ORIOM7_OAUTH_SECRET_PEPPER` independently from the API-key pepper. Protect the database and all signing/pepper secrets.
+Apply migrations 019–021 after 011–018. Migration 020 adds authorisation-code, consent and refresh-token storage; migration 021 adds single-use, subject-bound consent request handles. Configure `ORIOM7_OAUTH_SECRET_PEPPER` independently from the API-key pepper. Protect the database and all signing/pepper secrets.
 
 The current resource scope is only `prompt:read`. OAuth bearer tokens are accepted by approved prompt catalogue and assistant resource routes; each endpoint still enforces scope mapping. This implementation has not been security-audited, load-tested or deployment-validated. Add CSRF/origin protections appropriate to the deployment's session model, test cookie and proxy behaviour, rate-limit token and consent endpoints, and validate all flows before production.
