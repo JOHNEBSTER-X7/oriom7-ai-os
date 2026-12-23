@@ -25,6 +25,10 @@
 - `GET /v1/technology-intelligence/organisations/{org_id}/ip-assets` (filter/search IP assets and expiry dates)
 - `POST /v1/technology-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios` (create valuation scenario)
 - `GET /v1/technology-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/valuation-scenarios` (list valuation scenarios)
+- `POST /v1/technology-intelligence/organisations/{org_id}/technology-transfer-offices` (create TTO directory entry)
+- `GET /v1/technology-intelligence/organisations/{org_id}/technology-transfer-offices` (search TTO directory)
+- `POST /v1/technology-intelligence/organisations/{org_id}/technology-transfer-offices/{tto_id}/listings` (record candidate licensing listing)
+- `GET /v1/technology-intelligence/organisations/{org_id}/technology-transfer-listings` (search licensing listings)
 
 Example request:
 
@@ -283,3 +287,21 @@ The scenario uses a transparent relief-from-royalty screening calculation. User-
 The result is an illustrative model output, not a professional IP appraisal, fair-market-value opinion, tax valuation or investment recommendation. It does not independently verify ownership, enforceability, legal status, remaining useful life, market comparables, tax or commercial demand. No automated patent valuation or market-data calibration is claimed.
 
 Migration 041 must be applied before these endpoints can be used. The register and scenario records are organisation-tenant scoped.
+
+
+## Technology transfer office network and licensing listings
+
+Migration 042 adds a tenant-managed technology transfer office (TTO) directory and associated candidate technology listings.
+
+TTO directory entries store institution name/type, jurisdiction, country code, official website/TTO/contact URLs, technology focus and an evidence status. Listing records store technology descriptions, keywords, sector, jurisdiction, patent identifiers, proposed licensing model, source URL and an availability status.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/technology-transfer-offices`
+- `GET /v1/technology-intelligence/organisations/{org_id}/technology-transfer-offices`
+- `POST /v1/technology-intelligence/organisations/{org_id}/technology-transfer-offices/{tto_id}/listings`
+- `GET /v1/technology-intelligence/organisations/{org_id}/technology-transfer-listings`
+
+Availability states distinguish `unverified`, `reported_available`, `institution_confirmed_available`, `under_discussion`, `unavailable` and `withdrawn`. New listings default to `unverified`. The platform does not crawl or ingest external TTO catalogues in this milestone; users record candidate directory/listing data with provenance. A source URL or a submitted record does not prove that an institution controls the rights or that a technology is available. Confirm directly with the institution and rights holder.
+
+Migration 042 must be applied before the endpoints can be used. This is a tenant-managed directory, not a global, pre-populated TTO dataset.
