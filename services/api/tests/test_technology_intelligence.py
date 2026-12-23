@@ -455,3 +455,37 @@ def test_institution_innovation_ecosystem_discovery_contract_and_evidence_bounda
     assert "oriom7_technology_transfer_offices" in source
     assert "university-affiliated venture capital funds" in source
     assert "do not prove" in source
+
+def test_institutional_venture_entity_directory_contract_and_tenant_scope():
+    from technology_intelligence import InstitutionalVentureEntityCreateRequest, router
+
+    payload = InstitutionalVentureEntityCreateRequest(
+        institution_name="Example University",
+        entity_name="Example University Ventures",
+        entity_type="university_venture_fund",
+        country_code="GB",
+        investment_stage=["pre-seed", "seed"],
+        sector_focus=["deep tech", "AI"],
+        source_url="https://example.edu/ventures",
+        evidence_status="source_recorded",
+    )
+    assert payload.entity_type == "university_venture_fund"
+    assert payload.evidence_status == "source_recorded"
+    post = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/institutional-venture-entities"
+        and "POST" in item.methods
+    )
+    get = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/institutional-venture-entities"
+        and "GET" in item.methods
+    )
+    assert "POST" in post.methods and "GET" in get.methods
+    post_source = __import__("inspect").getsource(post.endpoint)
+    get_source = __import__("inspect").getsource(get.endpoint)
+    assert "_member(request, org_id, subject, True)" in post_source
+    assert "_member(request, org_id, subject, False)" in get_source
+    assert "oriom7_institutional_venture_entities" in post_source
+    assert "oriom7_institutional_venture_entities" in get_source
+    assert "not independently authenticated" in get_source
