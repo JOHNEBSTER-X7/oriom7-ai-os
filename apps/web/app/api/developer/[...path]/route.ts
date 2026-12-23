@@ -8,8 +8,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!path?.length || path.some(part => part === "." || part === "..")) {
     return NextResponse.json({ error: "Invalid API path." }, { status: 400 });
   }
-  const namespace = path[0] === "enterprise" ? "enterprise" : path[0] === "catalogue" ? "prompt-catalogue" : path[0] === "oauth" ? "oauth" : "developer";
-  const resourcePath = namespace === "enterprise" || namespace === "prompt-catalogue" || namespace === "oauth" ? path.slice(1) : path;
+  const namespace = path[0] === "enterprise" ? "enterprise" : path[0] === "catalogue" ? "prompt-catalogue" : path[0] === "oauth" ? "oauth" : path[0] === "global-scale" ? "global-scale" : "developer";
+  const resourcePath = namespace === "enterprise" || namespace === "prompt-catalogue" || namespace === "oauth" ? path.slice(1) : namespace === "global-scale" ? path.slice(1) : path;
   if (!resourcePath.length) return NextResponse.json({ error: "Invalid API path." }, { status: 400 });
   const upstreamPath = "/v1/" + namespace + "/" + resourcePath.map(part => encodeURIComponent(part)).join("/");
   const target = new URL(upstreamPath, apiOrigin);
