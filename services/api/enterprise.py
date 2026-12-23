@@ -98,7 +98,7 @@ async def add_member(org_id:str,payload:MemberAdd,request:Request,subject:str=De
 
 @router.post("/organisations/{org_id}/api-keys")
 async def create_key(org_id:str,payload:KeyCreate,request:Request,subject:str=Depends(authenticated_subject)):
-    allowed={"prompt:read","prompt:write","evaluation:run","marketplace:read","growth:read","growth:write","global-scale:read","global-scale:write","portfolio:read","portfolio:write"}
+    allowed={"prompt:read","prompt:write","evaluation:run","marketplace:read","growth:read","growth:write","global-scale:read","global-scale:write","portfolio:read","portfolio:write","ai-economics:read","ai-economics:write"}
     if not set(payload.scopes)<=allowed: raise HTTPException(422,detail={"code":"unsupported_api_scope"})
     pool=_pool(request)
     token="oriom7_"+secrets.token_urlsafe(32)
