@@ -8,7 +8,7 @@ async function call<T>(path:string,init?:RequestInit):Promise<T>{
 }
 export default function OAuthClientManager({orgId}:{orgId:string}){
  const [clients,setClients]=useState<Client[]>([]);const [events,setEvents]=useState<Audit[]>([]);
- const [name,setName]=useState("My integration");const [scopes,setScopes]=useState(["prompt:read"]);
+ const [name,setName]=useState("My integration");const [redirectUri,setRedirectUri]=useState("");const [scopes,setScopes]=useState(["prompt:read"]);
  const [secret,setSecret]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  const load=useCallback(async()=>{if(!orgId)return;try{const [c,a]=await Promise.all([
   call<{clients:Client[]}>(`/api/developer/oauth/organisations/${orgId}/clients`),
@@ -17,7 +17,7 @@ export default function OAuthClientManager({orgId}:{orgId:string}){
  }catch(e){setMessage(e instanceof Error?e.message:"Could not load OAuth data.");}},[orgId]);
  useEffect(()=>{void load();},[load]);
  async function create(e:React.FormEvent){e.preventDefault();setBusy(true);try{
-  const r=await call<{client_secret:string}>(`/api/developer/oauth/organisations/${orgId}/clients`,{method:"POST",body:JSON.stringify({name,scopes,redirect_uris:[]})});
+  const r=await call<{client_secret:string}>(`/api/developer/oauth/organisations/${orgId}/clients`,{method:"POST",body:JSON.stringify({name,scopes,redirect_uris:[redirectUri],grant_types:["client_credentials","authorization_code","refresh_token"]})});
   setSecret(r.client_secret);setMessage("OAuth client created. Copy the secret now; it is shown once.");await load();
  }catch(e){setMessage(e instanceof Error?e.message:"Could not create client.");}finally{setBusy(false);}}
  async function rotate(id:string){if(!window.confirm("Rotate this client secret? Existing access tokens will be revoked."))return;try{
@@ -29,10 +29,10 @@ export default function OAuthClientManager({orgId}:{orgId:string}){
  }catch(e){setMessage(e instanceof Error?e.message:"Revocation failed.");}}
  const choices=["prompt:read"];
  return <section className="developer-panel"><div className="developer-panel-heading"><div><p className="eyebrow">APPLICATION SECURITY</p><h2>OAuth applications</h2></div></div>
- <p className="note">Confidential machine-to-machine clients use OAuth 2.0 client_credentials. This is not an interactive end-user login or authorisation-code flow. Keep client secrets server-side.</p>
+ <p className="note">Confidential applications support OAuth 2.0 client_credentials and authorisation-code + PKCE. Register the exact HTTPS callback URL. Keep client secrets server-side; browser and mobile apps should not embed a client secret.</p>
  <form className="developer-webhook-form" onSubmit={create}><label htmlFor="oauth-name">Application name</label><input id="oauth-name" value={name} onChange={e=>setName(e.target.value)} minLength={2} maxLength={120} required/>
- <label>Allowed scopes</label><div className="oauth-scope-list">{choices.map(scope=><label key={scope}><input type="checkbox" checked={scopes.includes(scope)} onChange={e=>setScopes(old=>e.target.checked?[...old,scope]:old.filter(x=>x!==scope))}/>{scope}</label>)}</div>
- <button className="primary-button" disabled={busy||!scopes.length}>{busy?"Creating…":"Register OAuth client"}</button></form>
+ <label htmlFor="oauth-redirect">OAuth callback URL (HTTPS)</label><input id="oauth-redirect" type="url" value={redirectUri} onChange={e=>setRedirectUri(e.target.value)} placeholder="https://your-app.example.com/oauth/callback" required/><label>Allowed scopes</label><div className="oauth-scope-list">{choices.map(scope=><label key={scope}><input type="checkbox" checked={scopes.includes(scope)} onChange={e=>setScopes(old=>e.target.checked?[...old,scope]:old.filter(x=>x!==scope))}/>{scope}</label>)}</div>
+ <button className="primary-button" disabled={busy||!scopes.length||!redirectUri.trim()}>{busy?"Creating…":"Register OAuth client"}</button></form>
  {secret&&<div className="secret-reveal"><strong>Copy client secret now</strong><code>{secret}</code><button className="secondary-button" onClick={()=>navigator.clipboard?.writeText(secret)}>Copy</button><button className="secondary-button" onClick={()=>setSecret("")}>Dismiss</button></div>}
  <p className="status" role="status" aria-live="polite">{message}</p>
  <div className="developer-list">{clients.map(c=><div className="developer-list-row" key={c.client_id}><div><strong>{c.name}</strong><small>{c.client_id} · {c.status} · {(c.scopes||[]).join(", ")}</small></div>
