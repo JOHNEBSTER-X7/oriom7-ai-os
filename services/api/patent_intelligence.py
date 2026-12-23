@@ -98,7 +98,7 @@ async def _audit_patent_query(pool, org_id: str, subject: str, query_type: str,
 
 
 def _application_number(value: str) -> str:
-    if not value or len(value) > 40 or not all(ch.isalnum() or ch in "/-." for ch in value):
+    if not value or len(value) > 40 or not all(ch.isalnum() or ch in "-." for ch in value):
         raise HTTPException(status_code=422, detail={"code": "invalid_application_number"})
     return value
 
