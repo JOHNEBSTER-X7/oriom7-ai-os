@@ -142,6 +142,11 @@ async def authenticated_subject(request: Request) -> str:
     must be verified by the deployment's OIDC/session middleware before this runs.
     """
     subject = getattr(request.state, "user_id", None)
+    if getattr(request.state, "oauth_client_credentials", False):
+        # Machine credentials must never inherit interactive workspace-owner privileges.
+        allowed = ("/v1/prompt-catalogue/", "/v1/assistant/")
+        if not request.url.path.startswith(allowed):
+            raise HTTPException(status_code=403, detail={"code":"oauth_client_not_allowed_for_user_endpoint"})
     if not subject and os.getenv("ORIOM7_ALLOW_DEV_USER_HEADER") == "true":
         subject = request.headers.get("X-ORIOM7-DEV-USER")
     if not subject:
