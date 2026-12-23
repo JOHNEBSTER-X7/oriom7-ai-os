@@ -123,3 +123,12 @@ Migration 050 adds a tenant-scoped identity-candidate registry. The API:
 accepts a tenant-owned TTO or institutional partnership profile, its local UUID, the institution name and optional country code. It queries the public Research Organization Registry (ROR) API, normalises names, calculates a transparent name-similarity ratio, and stores candidate identifiers with source payload and evidence URL. Repeated searches refresh unreviewed candidates; confirmed or rejected human decisions are not overwritten.
 
 The response labels all matches as candidates. Name similarity is a triage aid, not an identity assertion. This increment does not yet implement the human confirmation/rejection workflow or automatic linking of ROR identifiers into institution profiles. Those are separate approval steps.
+
+
+### Human review and confirmation
+
+A reviewer can confirm or reject a stored candidate:
+
+`PATCH /v1/technology-intelligence/organisations/{org_id}/institution-identity-candidates/{candidate_id}`
+
+The decision requires a reasoned review note. Confirming a candidate writes the ROR identifier and a confirmed identity state to the linked local TTO/institution profile. The database prevents multiple confirmed ROR candidates for the same local record. Rejecting a candidate does not create a confirmed identity. These controls apply only to registry identity; they do not confer authority over patents, inventions or licensing.
