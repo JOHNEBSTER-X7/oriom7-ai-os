@@ -131,3 +131,13 @@ Request:
 The endpoint searches OpenAlex works, groups publication author records by OpenAlex author ID, and returns observed publication affiliations and linked works. ORCID identifiers are included when supplied by OpenAlex. The query is audited in the tenant public-data query log.
 
 This is publication-author candidate discovery, not a verified researcher directory. An OpenAlex author record or publication affiliation does not prove legal identity, current employment, inventorship, patent ownership, institutional endorsement or willingness to commercialise. ORCID matching and patent-inventor comparisons are not automatically performed by this endpoint; identity and rights verification must occur independently before outreach or commercial decisions.
+
+## Patent inventor candidate extraction
+
+A USPTO application-level endpoint is available:
+
+`GET /v1/patent-intelligence/organisations/{org_id}/applications/{application_number}/inventor-candidates`
+
+It reads the existing USPTO ODP application bibliographic response, extracts records under inventor-labelled fields when present, preserves each source record, and audits the extraction. The response labels records as `provider_record_unverified`.
+
+This is not a legal inventorship determination. Provider response coverage and field naming may vary; an empty result does not establish that an application has no inventors. The endpoint does not automatically match patent inventor names to OpenAlex or ORCID author records, and it does not create relationship-graph edges. Identity, inventorship, affiliation, ownership and licensing authority must be reviewed independently. Assignment history remains a separate source of ownership evidence.
