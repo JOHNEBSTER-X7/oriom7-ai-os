@@ -25,6 +25,8 @@ async def claim_job(pool):
     JOIN oriom7_agent_runs r ON r.run_id=j.run_id
     WHERE j.status='pending' AND j.available_at<=NOW()
       AND s.status='ready' AND r.status NOT IN ('cancelled','completed','failed')
+      AND NOT EXISTS (SELECT 1 FROM oriom7_agent_steps prior
+        WHERE prior.run_id=s.run_id AND prior.sequence_no<s.sequence_no AND prior.status<>'completed')
     ORDER BY j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1""")
    if not row:return None
    await conn.execute("""UPDATE oriom7_agent_jobs SET status='running',attempts=attempts+1,
@@ -42,7 +44,9 @@ async def execute_job(pool,job,orchestrator,retrieval):
    FROM oriom7_agent_steps s JOIN oriom7_agent_runs r ON r.run_id=s.run_id
    LEFT JOIN oriom7_agents a ON a.agent_id=s.agent_id
    WHERE s.step_id=$1 AND r.status<>'cancelled'""",job["step_id"])
-  if not row:return
+  if not row:
+   await conn.execute("UPDATE oriom7_agent_jobs SET status='cancelled',updated_at=NOW() WHERE job_id=$1",job["job_id"])
+   return
   prior=await conn.fetch("""SELECT result FROM oriom7_agent_steps WHERE run_id=$1 AND sequence_no<$2
     AND status='completed' ORDER BY sequence_no""",job["run_id"],row["sequence_no"])
   budget=row["budget_cap_microusd"]/1_000_000 if row["budget_cap_microusd"] is not None else None
@@ -70,8 +74,16 @@ async def execute_job(pool,job,orchestrator,retrieval):
    await conn.execute("""INSERT INTO oriom7_agent_audit_events(run_id,step_id,actor_subject,event_type,detail)
     VALUES($1,$2,$3,'step_completed',$4::jsonb)""",job["run_id"],job["step_id"],"system:"+WORKER_ID,json.dumps({"provider":result.provider,"fallback_used":fallback}))
    pending=await conn.fetchval("SELECT count(*) FROM oriom7_agent_steps WHERE run_id=$1 AND status NOT IN ('completed','skipped')",job["run_id"])
-   if pending==0: await conn.execute("UPDATE oriom7_agent_runs SET status='completed',completed_at=NOW() WHERE run_id=$1",job["run_id"])
-   else: await conn.execute("UPDATE oriom7_agent_runs SET status='awaiting_approval' WHERE run_id=$1 AND status='running'",job["run_id"])
+   if pending==0:
+    await conn.execute("UPDATE oriom7_agent_runs SET status='completed',completed_at=NOW() WHERE run_id=$1",job["run_id"])
+   else:
+    await conn.execute("UPDATE oriom7_agent_runs SET status='awaiting_approval' WHERE run_id=$1 AND status='running'",job["run_id"])
+    await conn.execute("""INSERT INTO oriom7_agent_jobs(run_id,step_id)
+     SELECT run_id,step_id FROM oriom7_agent_steps
+     WHERE run_id=$1 AND status='ready'
+       AND NOT EXISTS (SELECT 1 FROM oriom7_agent_steps p WHERE p.run_id=oriom7_agent_steps.run_id
+         AND p.sequence_no<oriom7_agent_steps.sequence_no AND p.status<>'completed')
+     ON CONFLICT(step_id) DO NOTHING""",job["run_id"])
 
 async def fail_job(pool,job,exc):
  async with pool.acquire() as conn:
