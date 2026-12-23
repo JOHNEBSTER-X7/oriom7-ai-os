@@ -4,6 +4,7 @@
 
 - `GET /v1/technology-intelligence/providers`
 - `POST /v1/technology-intelligence/organisations/{org_id}/discover`
+- `POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-discovery`
 
 Example request:
 
@@ -33,3 +34,33 @@ All discovery is tenant-membership checked. API-key and OAuth clients require `t
 ## Validation status
 
 Unit tests have been authored for OpenAlex and Crossref metadata extraction but have not been executed. No live provider calls, CI run, build, migration or deployment is claimed.
+
+
+## Research awards and funding opportunity discovery
+
+The commercialisation discovery endpoint can query two additional official services:
+
+- **NIH RePORTER V2**: public research award/project search via `POST https://api.reporter.nih.gov/v2/projects/search`. Returns historical/currently recorded funded project metadata, investigator and organisation fields, award amounts and project dates where supplied. It is a record of awards, not an open grant application feed.
+- **Simpler.Grants.gov**: federal US funding opportunity search via `POST https://api.simpler.grants.gov/v1/opportunities/search`. Configure `SIMPLER_GRANTS_API_KEY` in the server environment. The API supports status and applicant-type filters; the adapter requests posted and forecasted opportunities and can optionally filter applicant types.
+
+Example request:
+
+```json
+{
+  "topic": "advanced battery materials",
+  "include_nih_awards": true,
+  "include_us_grants": true,
+  "applicant_types": ["nonprofits"],
+  "limit": 10
+}
+```
+
+The endpoint is `POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-discovery`. Provider results are audited in the existing public-data query ledger. API credentials are server-side only.
+
+## Technology transfer and commercialisation boundaries
+
+The endpoint provides documented candidate pathways (university technology-transfer office, spinout and industry collaboration), not a directory of verified live licensing deals. A publication affiliation is not proof of current employment, IP ownership or licensing authority. Historical research awards are not current funding calls. Grant opportunities are not eligibility determinations; confirm deadlines, applicant eligibility, geography, match-funding and award terms with the issuing agency. No automatic licensing marketplace, university TTO contact scraper, spinout verification or rights-holder approval is implemented.
+
+## Validation status
+
+Tests are authored but have not been executed. The NIH and Simpler.Grants.gov adapters have not been live-tested in this repository workflow. Simpler.Grants.gov requires an operator-provisioned API key. No CI/build/deployment is claimed.
