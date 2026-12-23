@@ -213,3 +213,8 @@ def test_sharepoint_document_search_route_exists():
     import inspect
     from enterprise_connectors import search_sharepoint_documents
     assert inspect.iscoroutinefunction(search_sharepoint_documents)
+
+def test_federated_enterprise_search_route_exists():
+    import inspect
+    from enterprise_connectors import federated_search
+    assert inspect.iscoroutinefunction(federated_search)
