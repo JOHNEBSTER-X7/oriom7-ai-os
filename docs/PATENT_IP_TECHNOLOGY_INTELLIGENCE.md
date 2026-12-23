@@ -85,3 +85,17 @@ Optional query parameters:
 The response preserves each source category rather than merging unlike records into a synthetic score. Source records retain their own evidence and workflow statuses. IP assets and acquisition screens expose the latest stored portfolio assessment when one exists.
 
 This is a consolidated tenant portfolio view, not a global discovery engine or a cross-category investment ranking. It only aggregates records already present in the tenant. It does not establish IP ownership, chain of title, licensing authority, freedom to operate, buyer intent, willingness to transact, investor interest, grant eligibility or funding availability. User-entered evidence/readiness statuses and portfolio scores require independent validation before material commercial, legal or investment decisions. Missing evidence is not proof of low risk or lack of potential.
+
+## Expanded UK and European commercialisation discovery
+
+The existing endpoint
+`POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-discovery`
+now supports additional source families:
+
+- UKRI Gateway to Research: research-funding records via the existing v3 adapter (`include_ukri_awards`, enabled by default).
+- CORDIS EURIO: EU research-project and participant organisation candidates (`include_cordis_projects`, enabled by default; optional two-letter `country_code` filter).
+- UK Companies House: company-register candidate matches (`include_uk_company_candidates`, disabled by default; requires `COMPANIES_HOUSE_API_KEY`).
+
+The existing NIH Reporter and US Simpler.Grants.gov search options remain available. Each successful source query is written to the tenant public-data query audit table with provider, query type, parameters, response metadata, result count and source URL. Provider failures are returned as per-provider limitations rather than suppressing successful results from other sources.
+
+These sources have different meanings: UKRI and NIH records are research-award history; CORDIS records describe EU project participation; Companies House results identify registered companies. None proves an active spinout, current institutional affiliation, IP ownership, commercial availability, investor interest or grant eligibility. Company search is deliberately opt-in because searching a technology phrase in a company register may produce broad or weak identity candidates. The endpoint does not yet perform automated cross-source entity resolution or verify TTO authority.
