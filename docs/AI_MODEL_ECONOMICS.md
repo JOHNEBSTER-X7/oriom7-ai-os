@@ -26,8 +26,51 @@ API key scopes: `ai-economics:read` and `ai-economics:write`.
 - Provider owner and inference host are separate concepts. Record the platform actually billing for inference.
 - Do not combine currencies without an explicit FX rate, timestamp and conversion provenance.
 
+## Pricing and invoice APIs
+- `POST /v1/ai-economics/organisations/{org_id}/rate-cards`: add a dated, sourced model rate card.
+- `GET /v1/ai-economics/organisations/{org_id}/rate-cards`: list rate-card snapshots.
+- `POST /v1/ai-economics/organisations/{org_id}/invoices/import`: import an invoice and its line items as structured JSON.
+- `GET /v1/ai-economics/organisations/{org_id}/invoices`: list imported invoices and line reconciliation counts.
+- `POST /v1/ai-economics/organisations/{org_id}/invoices/{invoice_id}/reconcile`: reconcile eligible USD invoice lines against the model usage ledger.
+
+Rate cards are not scraped automatically. Each record requires a source label, effective date and optional source URL/verification timestamp. Assistant usage accounting can use a matching active USD rate card when the provider adapter did not return a priced estimate. The rate card cost formula is input tokens × input USD per million / 1,000,000 plus output tokens × output USD per million / 1,000,000.
+
+Invoice imports are structured JSON, not yet native CSV/PDF parsing or direct provider billing API ingestion. Reconciliation only matches USD lines that include a model identifier and invoice period. It compares invoice line amounts against recorded usage costs with one-cent tolerance. Non-USD lines remain variance pending an explicit FX conversion layer. This is a first-pass reconciliation aid, not accounting-grade invoice approval.
+
+## Native provider integrations
+Native adapters are included for Anthropic Messages, Google Gemini generateContent, AWS Bedrock Converse (Claude model requests) and Google Vertex AI Gemini using Google Application Default Credentials. They are opt-in and require explicit model identifiers.
+
+Set `ORIOM7_NATIVE_PROVIDERS` to a comma-separated list, for example:
+`ORIOM7_NATIVE_PROVIDERS=anthropic,google_ai,aws_bedrock,google_vertex`.
+
+Anthropic:
+- `ANTHROPIC_API_KEY`
+- `ORIOM7_ANTHROPIC_MODEL`
+- Optional `ORIOM7_ANTHROPIC_BASE_URL`
+- Optional input/output USD-per-million environment rates.
+
+Google Gemini Developer API:
+- `GOOGLE_API_KEY`
+- `ORIOM7_GOOGLE_AI_MODEL`
+- Optional `ORIOM7_GOOGLE_AI_BASE_URL`
+- Optional input/output USD-per-million environment rates.
+
+AWS Bedrock:
+- `ORIOM7_AWS_BEDROCK_MODEL`
+- `AWS_REGION` and AWS SDK credential chain (IAM role or supported credential provider).
+- Optional input/output USD-per-million environment rates.
+- The adapter currently uses the Bedrock Converse API and is intended for compatible Claude models; model-specific support must be verified.
+
+Google Vertex AI:
+- `ORIOM7_GOOGLE_VERTEX_MODEL`
+- `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
+- Google Application Default Credentials with Vertex AI permissions.
+- Optional input/output USD-per-million environment rates.
+
+Aliases `gemini`, `bedrock` and `vertex` are accepted in the native provider allowlist and normalised to catalogue keys `google_ai`, `aws_bedrock` and `google_vertex`. Provider identifiers in the usage ledger use catalogue keys.
+
 ## Limitations / next integrations
-This foundation does not yet call provider APIs, ingest provider billing exports, discover models dynamically, reconcile invoices, apply rate cards, or calculate customer-level AI gross margin. Those require provider-specific adapters, credential management, pricing snapshots and usage attribution. Tests are authored but must be executed in CI before deployment. Migration 025 must be applied after migrations 011–024.
+Provider-specific native request adapters are implemented for the four integrations above, but no live provider connectivity has been verified. Provider model discovery, automatic pricing scraping, native provider billing API connectors, CSV/PDF invoice parsers, non-USD FX conversion, invoice reconciliation workflows/approvals, provider health probes, dynamic quality/cost/latency routing, per-customer workload attribution and a production credential vault remain outstanding. Migration 026 follows migrations 011–025. Tests are authored but have not been executed in CI; no migration or production deployment is claimed.
 
 ## Provider orchestration configuration
 
@@ -45,4 +88,4 @@ For example, `ORIOM7_COMPATIBLE_PROVIDERS=groq,together_ai,mistral`. Existing pr
 The assistant endpoint now attempts to append usage and latency to the organisation ledger when the request carries a tenant organisation context from API-key authentication. Cookie-authenticated requests are not assigned to an organisation by guesswork. Ledger failures are logged and do not fail an otherwise successful assistant response. If provider rate cards are not configured, the recorded cost is zero and must be treated as unpriced rather than free inference.
 
 ## Not yet implemented
-Anthropic Messages and Gemini native adapters, AWS Bedrock and Vertex native adapters, provider model discovery, automated invoice import/reconciliation, provider health probes, dynamic quality/cost/latency routing, per-customer workload attribution, live FX and billing currency conversion, and production-grade credential vault integration remain separate work items. The generic compatible adapter must not be assumed to support provider-specific features such as tool calling, image input, structured output or streaming.
+ The generic compatible adapter must not be assumed to support provider-specific features such as tool calling, image input, structured output or streaming.
