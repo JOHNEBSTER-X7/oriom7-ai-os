@@ -147,3 +147,25 @@ def test_patent_inventor_candidate_route_contract():
     source = __import__("inspect").getsource(route.endpoint)
     assert "_extract_inventor_candidates" in source
     assert "No automatic fuzzy name matching" in source
+
+def test_researcher_inventor_comparison_request_and_route_guardrails():
+    from patent_intelligence import ResearcherInventorComparisonRequest, router
+
+    payload = ResearcherInventorComparisonRequest(
+        application_number="17123456",
+        researcher_name="Ada Example",
+        openalex_author_id="https://openalex.org/A123",
+        orcid="0000-0002-1825-0097",
+    )
+    assert payload.researcher_name == "Ada Example"
+    assert payload.orcid == "0000-0002-1825-0097"
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/organisations/{org_id}/researcher-inventor-comparison"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    assert "exact_normalised_name_match" in source
+    assert "automatic_graph_write" in source
+    assert "not identity resolution" in source
