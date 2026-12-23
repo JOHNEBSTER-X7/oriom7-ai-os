@@ -2575,3 +2575,77 @@ async def commercialisation_case_timeline(org_id: str,case_id: str,request: Requ
                FROM oriom7_commercialisation_case_events WHERE org_id=$1::uuid AND case_id=$2::uuid
                ORDER BY created_at DESC LIMIT $3 OFFSET $4""",org_id,case_id,limit,offset)
     return {"events":[dict(x) for x in rows],"limit":limit,"offset":offset}
+
+
+
+@router.get("/organisations/{org_id}/commercialisation-cases/{case_id}/matches")
+async def match_commercialisation_case(org_id: str,case_id: str,request: Request,
+    limit: int = Query(default=25,ge=1,le=100),
+    subject: str = Depends(authenticated_subject)):
+    """Explainable same-tenant candidate matching across institutional, TTO and corporate demand records."""
+    pool = await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        case = await conn.fetchrow(
+            """SELECT title,summary,technology_keywords,sector_tags,jurisdiction_codes,target_market
+               FROM oriom7_commercialisation_cases WHERE org_id=$1::uuid AND case_id=$2::uuid""",
+            org_id,case_id)
+        if not case: raise HTTPException(404,detail={"code":"commercialisation_case_not_found"})
+        demands = await conn.fetch(
+            """SELECT demand_id::text AS candidate_id,organisation_name AS candidate_name,demand_type AS candidate_type,
+                      description,technology_keywords,sector,geography,evidence_status
+               FROM oriom7_corporate_demand_profiles
+               WHERE org_id=$1::uuid AND status IN ('candidate','under_review','active')""",org_id)
+        institutions = await conn.fetch(
+            """SELECT institution_profile_id::text AS candidate_id,institution_name AS candidate_name,
+                      institution_type AS candidate_type,technology_capabilities AS technology_keywords,
+                      sectors,evidence_status,jurisdiction
+               FROM oriom7_institution_partnership_profiles
+               WHERE org_id=$1::uuid AND profile_status IN ('candidate','screened','qualified')""",org_id)
+        listings = await conn.fetch(
+            """SELECT l.listing_id::text AS candidate_id,l.title AS candidate_name,
+                      'tto_licensing_listing'::text AS candidate_type,l.summary AS description,
+                      l.technology_keywords,l.sector,l.jurisdiction,l.availability_status AS evidence_status,
+                      t.institution_name
+               FROM oriom7_technology_transfer_listings l
+               JOIN oriom7_technology_transfer_offices t
+                 ON t.org_id=l.org_id AND t.tto_id=l.tto_id
+               WHERE l.org_id=$1::uuid AND l.availability_status NOT IN ('unavailable','withdrawn')""",org_id)
+    case_terms = {str(x).strip().lower() for x in (case["technology_keywords"] or []) if str(x).strip()}
+    case_sectors = {str(x).strip().lower() for x in (case["sector_tags"] or []) if str(x).strip()}
+    case_text = (str(case["title"] or "")+" "+str(case["summary"] or "")).lower()
+    case_geo = {str(x).strip().lower() for x in (case["jurisdiction_codes"] or []) if str(x).strip()}
+    if case["target_market"]: case_geo.add(str(case["target_market"]).lower())
+    results = []
+    for category,rows in (("corporate_demand",demands),("institution",institutions),("tto_listing",listings)):
+        for row in rows:
+            terms = {str(x).strip().lower() for x in (row.get("technology_keywords") or []) if str(x).strip()}
+            if row.get("sectors"):
+                terms.update(str(x).strip().lower() for x in (row["sectors"] or []) if str(x).strip())
+            shared = sorted(case_terms.intersection(terms))
+            candidate_sector = str(row.get("sector") or "").lower()
+            sector_match = bool(candidate_sector and candidate_sector in case_sectors)
+            geo = str(row.get("geography") or row.get("jurisdiction") or "").lower()
+            geo_match = bool(geo and any(g in geo or geo in g for g in case_geo))
+            haystack = str(row.get("description") or "").lower()
+            title_terms = [x for x in re.findall(r"[a-z0-9]{4,}",str(case["title"] or "").lower())]
+            text_hits = sorted({x for x in title_terms if x in haystack})
+            score = min(70,15*len(shared)) + (20 if sector_match else 0) + (10 if geo_match else 0) + min(10,2*len(text_hits))
+            if score <= 0: continue
+            evidence = str(row.get("evidence_status") or "unverified")
+            results.append({
+                "candidate_id":row["candidate_id"],"candidate_name":row["candidate_name"],
+                "candidate_type":row.get("candidate_type") or category,"category":category,
+                "score":min(100,score),
+                "signals":{"shared_technology_keywords":shared,"sector_match":sector_match,
+                           "geography_match":geo_match,"title_term_hits":text_hits},
+                "evidence_status":evidence,
+                "institution_name":row.get("institution_name"),
+                "limitations":["Candidate match is based on tenant-entered profile fields, not independently verified external research.",
+                               "A match does not establish rights ownership, authority, consent, commercial availability or willingness to transact."]
+            })
+    results.sort(key=lambda x:(x["score"],x["candidate_name"].lower()),reverse=True)
+    return {"case_id":case_id,"matching_method":"deterministic_explainable_screening_v1",
+            "candidate_count":len(results),"matches":results[:limit],
+            "score_weights":{"shared_technology_keywords":"15 points each, capped at 70","sector_match":20,
+                             "geography_match":10,"title_term_hits":"2 points each, capped at 10"},
+            "note":"Scores prioritise candidates for human review; they are not AI conclusions, legal clearance or endorsements."}
