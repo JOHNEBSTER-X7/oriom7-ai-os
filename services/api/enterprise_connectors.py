@@ -69,7 +69,7 @@ async def begin(org_id:str,provider:str,request:Request,subject:str=Depends(auth
  return {"authorization_url":cfg["authorize"]+"?"+urlencode(params),"state_expires_in":600,"provider":provider}
 
 @router.get("/oauth/callback")
-async def callback(provider:str,code:str|None=None,state:str|None=None,error:str|None=None,request:Request=None):
+async def callback(provider:str,request:Request,code:str|None=None,state:str|None=None,error:str|None=None):
  if error: raise HTTPException(400,detail={"code":"provider_authorization_denied","provider_error":error[:120]})
  if not code or not state: raise HTTPException(400,detail={"code":"oauth_callback_parameters_missing"})
  cfg,cid,secret=_config(provider); pool=_pool(request)
@@ -81,18 +81,20 @@ async def callback(provider:str,code:str|None=None,state:str|None=None,error:str
  headers={}
  auth=None
  if provider=="notion":
-  auth=(cid,secret); headers["Notion-Version"]="2022-06-28"
+  auth=(cid,secret); headers["Notion-Version"]="2022-06-28"; headers["Content-Type"]="application/json"
+  data={"grant_type":"authorization_code","code":code,"redirect_uri":_redirect()}
  elif provider=="slack":
   data.pop("client_id");data.pop("client_secret");auth=(cid,secret)
  async with httpx.AsyncClient(timeout=20,follow_redirects=False) as client:
-  response=await client.post(cfg["token"],data=data,headers=headers,auth=auth)
+  response=await client.post(cfg["token"],json=data if provider=="notion" else None,data=None if provider=="notion" else data,headers=headers,auth=auth)
   if response.status_code>=400: raise HTTPException(502,detail={"code":"provider_token_exchange_failed","provider":provider})
   token=response.json()
  if provider=="slack" and not token.get("ok"): raise HTTPException(502,detail={"code":"slack_oauth_failed"})
  access=token.get("access_token"); refresh=token.get("refresh_token")
  if not access: raise HTTPException(502,detail={"code":"provider_access_token_missing"})
- account=(token.get("team") or {}).get("id") or (token.get("workspace_id")) or token.get("workspace_name") or token.get("id_token") or "default"
- label=(token.get("team") or {}).get("name") or (token.get("workspace_name")) or provider
+ owner=token.get("owner") or {}
+ account=(token.get("team") or {}).get("id") or token.get("workspace_id") or owner.get("user",{}).get("id") or token.get("workspace_name") or "default"
+ label=(token.get("team") or {}).get("name") or token.get("workspace_name") or owner.get("workspace",{}).get("name") or provider
  expires=datetime.now(timezone.utc)+timedelta(seconds=int(token.get("expires_in",3600)))
  async with pool.acquire() as c:
   await c.execute("""INSERT INTO oriom7_external_connections(org_id,provider,provider_account_id,account_label,access_token_ciphertext,refresh_token_ciphertext,token_expires_at,granted_scopes,connected_by)
