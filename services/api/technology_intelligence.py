@@ -2865,3 +2865,120 @@ async def review_institution_identity_candidate(
                 org_id,row["local_entity_id"],ror_id,identity_status)
     return {"candidate_id":str(candidate_id),"decision":status,
             "ror_id":ror_id,"note":"Human review decision recorded. This does not establish IP ownership, licensing rights or institutional authority."}
+
+
+class GlobalInstitutionDirectorySearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=2, max_length=240)
+    country_code: str | None = Field(default=None, pattern="^[A-Za-z]{2}$")
+    limit: int = Field(default=20, ge=1, le=50)
+
+
+@router.post("/organisations/{org_id}/global-institution-directory/search")
+async def search_global_institution_directory(
+    org_id: str, payload: GlobalInstitutionDirectorySearchRequest,
+    request: Request, subject: str = Depends(authenticated_subject)
+):
+    """Search and cache public ROR institution records; results are not TTO endorsements."""
+    pool = await _member(request,org_id,subject,False)
+    params = {"query":payload.query,"page":"1","page_size":str(payload.limit)}
+    if payload.country_code:
+        params["filter"] = f"locations.geonames_details.country_code:{payload.country_code.lower()}"
+    data,source_url = await _get_json("https://api.ror.org/v2/organizations",params)
+    if not isinstance(data,dict) or not isinstance(data.get("items"),list):
+        raise HTTPException(502,detail={"code":"ror_unexpected_response"})
+    institutions=[]
+    async with pool.acquire() as conn:
+        for row in data["items"][:payload.limit]:
+            if not isinstance(row,dict) or not row.get("id"): continue
+            names=row.get("names") or []
+            name=next((x.get("value") for x in names if isinstance(x,dict) and "ror_display" in (x.get("types") or [])),None)
+            if not name:
+                name=next((x.get("value") for x in names if isinstance(x,dict) and x.get("value")),None)
+            if not name: continue
+            locations=[x for x in row.get("locations",[]) if isinstance(x,dict)]
+            geo=next((x.get("geonames_details") for x in locations if x.get("geonames_details")),{})
+            website=next((x.get("value") for x in (row.get("links") or []) if isinstance(x,dict) and x.get("type")=="website"),None)
+            item={"ror_id":row["id"],"institution_name":name,"aliases":[x.get("value") for x in names if isinstance(x,dict) and x.get("value")],
+                  "institution_types":row.get("types",[]),"country_code":geo.get("country_code"),"city":geo.get("name"),
+                  "website_url":website,"registry_url":row["id"],"source_payload":row}
+            await conn.execute(
+                """INSERT INTO oriom7_global_research_institutions
+                   (ror_id,institution_name,aliases,institution_types,country_code,city,website_url,registry_url,source_payload)
+                   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
+                   ON CONFLICT(ror_id) DO UPDATE SET institution_name=EXCLUDED.institution_name,aliases=EXCLUDED.aliases,
+                   institution_types=EXCLUDED.institution_types,country_code=EXCLUDED.country_code,city=EXCLUDED.city,
+                   website_url=EXCLUDED.website_url,registry_url=EXCLUDED.registry_url,source_payload=EXCLUDED.source_payload,
+                   source_retrieved_at=now(),updated_at=now()""",
+                item["ror_id"],item["institution_name"],item["aliases"],item["institution_types"],item["country_code"],
+                item["city"],item["website_url"],item["registry_url"],json.dumps(item["source_payload"]))
+            item.pop("source_payload",None)
+            institutions.append(item)
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'ror','global_institution_directory',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id,subject,json.dumps({"query":payload.query,"country_code":payload.country_code,"limit":payload.limit}),
+            json.dumps({"provider":"ror"}),len(institutions),source_url)
+    return {"institutions":institutions,"count":len(institutions),"source":"Research Organization Registry",
+            "warning":"Registry records identify research organisations. They do not confirm an active technology transfer office, licensing mandate, contact validity or willingness to collaborate."}
+
+
+@router.patch("/organisations/{org_id}/technology-transfer-listings/{listing_id}/publication")
+async def set_licensing_listing_publication_status(
+    org_id: str, listing_id: UUID, payload: ListingPublicationRequest,
+    request: Request, subject: str = Depends(authenticated_subject)
+):
+    """Allow tenant-controlled publication of candidate listings after internal review."""
+    pool = await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        row=await conn.fetchrow(
+            """UPDATE oriom7_technology_transfer_listings SET publication_status=$3,updated_at=now()
+               WHERE org_id=$1::uuid AND listing_id=$2::uuid
+               RETURNING listing_id::text,publication_status,availability_status""",
+            org_id,str(listing_id),payload.publication_status)
+    if not row: raise HTTPException(404,detail={"code":"technology_transfer_listing_not_found"})
+    return {**dict(row),"warning":"Publication status controls visibility only. It does not verify availability, rights, ownership or authority."}
+
+
+@router.get("/organisations/{org_id}/licensing-marketplace")
+async def search_licensing_marketplace(
+    org_id: str, request: Request,
+    keyword: str | None = Query(default=None,min_length=2,max_length=80),
+    country_code: str | None = Query(default=None,pattern="^[A-Za-z]{2}$"),
+    licensing_model: str | None = Query(default=None,pattern="^(exclusive|non_exclusive|field_limited|research_only|assignment|unspecified)$"),
+    limit: int = Query(default=25,ge=1,le=100), offset: int = Query(default=0,ge=0),
+    subject: str = Depends(authenticated_subject)
+):
+    pool=await _member(request,org_id,subject,False)
+    async with pool.acquire() as conn:
+        rows=await conn.fetch(
+            """SELECT l.listing_id::text,l.title,l.summary,l.technology_keywords,l.sector,l.jurisdiction,
+                      l.patent_identifiers,l.licensing_model,l.availability_status,l.field_of_use,l.target_territories,
+                      l.indicative_terms,l.institution_contact_url,l.source_url,l.publication_status,
+                      t.institution_name,t.country_code,t.website_url,t.tto_url,t.evidence_status AS institution_evidence_status,
+                      t.identity_status
+               FROM oriom7_technology_transfer_listings l
+               JOIN oriom7_technology_transfer_offices t ON t.org_id=l.org_id AND t.tto_id=l.tto_id
+               WHERE l.org_id=$1::uuid AND l.publication_status='published'
+                 AND l.availability_status NOT IN ('unavailable','withdrawn')
+                 AND ($2::text IS NULL OR t.country_code=upper($2))
+                 AND ($3::text IS NULL OR l.licensing_model=$3)
+                 AND ($4::text IS NULL OR lower(l.title) LIKE '%'||lower($4)||'%'
+                   OR lower(l.summary) LIKE '%'||lower($4)||'%'
+                   OR EXISTS(SELECT 1 FROM unnest(l.technology_keywords) k WHERE lower(k) LIKE '%'||lower($4)||'%'))
+               ORDER BY l.updated_at DESC LIMIT $5 OFFSET $6""",
+            org_id,country_code,licensing_model,keyword,limit,offset)
+        total=await conn.fetchval(
+            """SELECT count(*) FROM oriom7_technology_transfer_listings l
+               JOIN oriom7_technology_transfer_offices t ON t.org_id=l.org_id AND t.tto_id=l.tto_id
+               WHERE l.org_id=$1::uuid AND l.publication_status='published'
+                 AND l.availability_status NOT IN ('unavailable','withdrawn')
+                 AND ($2::text IS NULL OR t.country_code=upper($2))
+                 AND ($3::text IS NULL OR l.licensing_model=$3)
+                 AND ($4::text IS NULL OR lower(l.title) LIKE '%'||lower($4)||'%'
+                   OR lower(l.summary) LIKE '%'||lower($4)||'%'
+                   OR EXISTS(SELECT 1 FROM unnest(l.technology_keywords) k WHERE lower(k) LIKE '%'||lower($4)||'%'))""",
+            org_id,country_code,licensing_model,keyword)
+    return {"listings":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset,
+            "warning":"Marketplace entries are published by tenant users. Institution identity, listing authority and licensing availability must be independently confirmed."}
