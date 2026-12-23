@@ -1753,3 +1753,202 @@ async def update_technology_acquisition_screen_status(
     return dict(row)
 
 
+
+
+class InnovationChallengeCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    organisation_name: str = Field(min_length=2, max_length=240)
+    title: str = Field(min_length=3, max_length=240)
+    description: str = Field(min_length=10, max_length=12000)
+    sector: str | None = Field(default=None, max_length=120)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=40)
+    target_geographies: list[str] = Field(default_factory=list, max_length=30)
+    collaboration_models: list[str] = Field(default_factory=list, max_length=20)
+    budget_currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    budget_min: float | None = Field(default=None, ge=0)
+    budget_max: float | None = Field(default=None, ge=0)
+    minimum_trl: int | None = Field(default=None, ge=1, le=9)
+    maximum_trl: int | None = Field(default=None, ge=1, le=9)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|organisation_confirmed)$")
+    workflow_status: str = Field(default="draft", pattern="^(draft|open|reviewing|partner_selected|paused|closed|withdrawn)$")
+    source_url: str | None = Field(default=None, max_length=2000)
+
+
+class StrategicPartnershipCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    challenge_id: str
+    project_id: str | None = None
+    partner_name: str = Field(min_length=2, max_length=240)
+    partner_type: str = Field(pattern="^(university|research_institute|company|government|investor|nonprofit|other)$")
+    collaboration_model: str = Field(pattern="^(research|joint_development|licensing|pilot|commercialisation|investment|joint_venture|other)$")
+    fit_score: float = Field(ge=0, le=100)
+    qualification_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|identity_checked|authority_checked)$")
+    pipeline_status: str = Field(default="identified", pattern="^(identified|screening|contact_planned|engaged|negotiation|approved|declined|on_hold|completed)$")
+    rationale: str = Field(min_length=10, max_length=5000)
+    source_url: str | None = Field(default=None, max_length=2000)
+
+
+class StrategicPartnershipStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pipeline_status: str = Field(pattern="^(identified|screening|contact_planned|engaged|negotiation|approved|declined|on_hold|completed)$")
+    qualification_status: str | None = Field(default=None, pattern="^(unverified|source_recorded|identity_checked|authority_checked)$")
+
+
+def _innovation_fit_score(challenge: dict[str, Any], project: dict[str, Any]) -> dict[str, Any]:
+    challenge_terms = {str(x).strip().lower() for x in challenge.get("technology_keywords", []) if str(x).strip()}
+    project_terms = {str(x).strip().lower() for x in project.get("technology_keywords", []) if str(x).strip()}
+    shared = sorted(challenge_terms & project_terms)
+    score = min(60, len(shared) * 15)
+    reasons = [{"factor": "shared_technology_keywords", "points": min(60, len(shared) * 15), "matched": shared}]
+    sector_match = bool(challenge.get("sector") and project.get("sector") and challenge["sector"].lower() == project["sector"].lower())
+    if sector_match:
+        score += 20
+    reasons.append({"factor": "sector", "points": 20 if sector_match else 0})
+    trl = project.get("technology_readiness_level")
+    trl_match = trl is not None and (challenge.get("minimum_trl") is None or trl >= challenge["minimum_trl"]) and (challenge.get("maximum_trl") is None or trl <= challenge["maximum_trl"])
+    if trl_match:
+        score += 15
+    reasons.append({"factor": "trl_range", "points": 15 if trl_match else 0, "project_trl": trl})
+    geography_match = bool(challenge.get("target_geographies") and project.get("jurisdiction") and any(x.lower() in project["jurisdiction"].lower() for x in challenge["target_geographies"]))
+    if geography_match:
+        score += 5
+    reasons.append({"factor": "geography", "points": 5 if geography_match else 0})
+    return {"fit_score": min(100, score), "reasons": reasons, "matched_keywords": shared}
+
+
+@router.post("/organisations/{org_id}/innovation-challenges", status_code=201)
+async def create_innovation_challenge(org_id: str, payload: InnovationChallengeCreateRequest,
+                                      request: Request, subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, True)
+    if payload.budget_min is not None and payload.budget_max is not None and payload.budget_max < payload.budget_min:
+        raise HTTPException(422, detail={"code": "budget_max_below_budget_min"})
+    if payload.minimum_trl is not None and payload.maximum_trl is not None and payload.maximum_trl < payload.minimum_trl:
+        raise HTTPException(422, detail={"code": "maximum_trl_below_minimum_trl"})
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_innovation_challenges
+               (org_id,created_by,organisation_name,title,description,sector,technology_keywords,
+                target_geographies,collaboration_models,budget_currency,budget_min,budget_max,
+                minimum_trl,maximum_trl,evidence_status,workflow_status,source_url)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+               RETURNING challenge_id::text,organisation_name,title,workflow_status,evidence_status,created_at""",
+            org_id, subject, payload.organisation_name, payload.title, payload.description, payload.sector,
+            payload.technology_keywords, payload.target_geographies, payload.collaboration_models,
+            payload.budget_currency, payload.budget_min, payload.budget_max, payload.minimum_trl,
+            payload.maximum_trl, payload.evidence_status, payload.workflow_status, payload.source_url)
+    return {**dict(row), "warning": "Challenge details and evidence are submitter-provided; an open status does not prove an active mandate, budget approval or authority to contract."}
+
+
+@router.get("/organisations/{org_id}/innovation-challenges")
+async def list_innovation_challenges(org_id: str, request: Request,
+                                     workflow_status: str | None = Query(default=None, pattern="^(draft|open|reviewing|partner_selected|paused|closed|withdrawn)$"),
+                                     keyword: str | None = Query(default=None, min_length=2, max_length=80),
+                                     limit: int = Query(default=25, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                                     subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT challenge_id::text,organisation_name,title,description,sector,technology_keywords,
+                      target_geographies,collaboration_models,budget_currency,budget_min,budget_max,
+                      minimum_trl,maximum_trl,evidence_status,workflow_status,source_url,created_at,updated_at
+               FROM oriom7_innovation_challenges WHERE org_id=$1::uuid
+                 AND ($2::text IS NULL OR workflow_status=$2)
+                 AND ($3::text IS NULL OR lower(title) LIKE '%'||lower($3)||'%'
+                      OR lower(description) LIKE '%'||lower($3)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($3)||'%'))
+               ORDER BY updated_at DESC LIMIT $4 OFFSET $5""", org_id, workflow_status, keyword, limit, offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_innovation_challenges WHERE org_id=$1::uuid
+               AND ($2::text IS NULL OR workflow_status=$2)
+               AND ($3::text IS NULL OR lower(title) LIKE '%'||lower($3)||'%' OR lower(description) LIKE '%'||lower($3)||'%')""",
+            org_id, workflow_status, keyword)
+    return {"challenges": [dict(x) for x in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.get("/organisations/{org_id}/innovation-challenges/{challenge_id}/matches")
+async def match_innovation_challenge(org_id: str, challenge_id: str, request: Request,
+                                     minimum_score: float = Query(default=0, ge=0, le=100),
+                                     limit: int = Query(default=25, ge=1, le=100),
+                                     subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        challenge = await conn.fetchrow(
+            """SELECT challenge_id::text,sector,technology_keywords,target_geographies,minimum_trl,maximum_trl
+               FROM oriom7_innovation_challenges WHERE org_id=$1::uuid AND challenge_id=$2::uuid""", org_id, challenge_id)
+        if not challenge:
+            raise HTTPException(404, detail={"code": "innovation_challenge_not_found"})
+        projects = await conn.fetch(
+            """SELECT project_id::text,title,sector,technology_keywords,jurisdiction,technology_readiness_level,
+                      originating_institution,workflow_status,evidence_status
+               FROM oriom7_technology_readiness_projects WHERE org_id=$1::uuid
+                 AND workflow_status NOT IN ('withdrawn','completed')""", org_id)
+    matches = []
+    for project in projects:
+        result = _innovation_fit_score(dict(challenge), dict(project))
+        if result["fit_score"] >= minimum_score:
+            matches.append({"project": dict(project), **result,
+                            "warning": "Algorithmic candidate fit only; it does not establish institutional consent, IP ownership, availability or willingness to partner."})
+    matches.sort(key=lambda x: x["fit_score"], reverse=True)
+    return {"challenge_id": challenge_id, "matches": matches[:limit], "total_candidates": len(matches),
+            "scoring_method": "15 points per shared keyword up to 60; exact sector 20; TRL range 15; geography 5."}
+
+
+@router.post("/organisations/{org_id}/strategic-partnerships", status_code=201)
+async def create_strategic_partnership(org_id: str, payload: StrategicPartnershipCreateRequest,
+                                       request: Request, subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, True)
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            if not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_innovation_challenges WHERE org_id=$1::uuid AND challenge_id=$2::uuid)", org_id, payload.challenge_id):
+                raise HTTPException(404, detail={"code": "innovation_challenge_not_found"})
+            if payload.project_id and not await conn.fetchval("SELECT EXISTS(SELECT 1 FROM oriom7_technology_readiness_projects WHERE org_id=$1::uuid AND project_id=$2::uuid)", org_id, payload.project_id):
+                raise HTTPException(404, detail={"code": "technology_project_not_found"})
+            row = await conn.fetchrow(
+                """INSERT INTO oriom7_strategic_partnerships
+                   (org_id,created_by,challenge_id,project_id,partner_name,partner_type,collaboration_model,
+                    fit_score,qualification_status,pipeline_status,rationale,source_url)
+                   VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12)
+                   RETURNING partnership_id::text,challenge_id::text,project_id::text,partner_name,partner_type,
+                     collaboration_model,fit_score,qualification_status,pipeline_status,created_at""",
+                org_id, subject, payload.challenge_id, payload.project_id, payload.partner_name, payload.partner_type,
+                payload.collaboration_model, payload.fit_score, payload.qualification_status, payload.pipeline_status,
+                payload.rationale, payload.source_url)
+    return {**dict(row), "warning": "Qualification status is operator-entered. Identity, authority, funding and willingness to partner require independent confirmation."}
+
+
+@router.get("/organisations/{org_id}/strategic-partnerships")
+async def list_strategic_partnerships(org_id: str, request: Request,
+                                      pipeline_status: str | None = Query(default=None, pattern="^(identified|screening|contact_planned|engaged|negotiation|approved|declined|on_hold|completed)$"),
+                                      limit: int = Query(default=25, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                                      subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT partnership_id::text,challenge_id::text,project_id::text,partner_name,partner_type,
+                      collaboration_model,fit_score,qualification_status,pipeline_status,rationale,source_url,
+                      created_at,updated_at FROM oriom7_strategic_partnerships
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR pipeline_status=$2)
+               ORDER BY fit_score DESC,updated_at DESC LIMIT $3 OFFSET $4""", org_id, pipeline_status, limit, offset)
+        total = await conn.fetchval("SELECT count(*) FROM oriom7_strategic_partnerships WHERE org_id=$1::uuid AND ($2::text IS NULL OR pipeline_status=$2)", org_id, pipeline_status)
+    return {"partnerships": [dict(x) for x in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.put("/organisations/{org_id}/strategic-partnerships/{partnership_id}/status")
+async def update_strategic_partnership_status(org_id: str, partnership_id: str,
+                                              payload: StrategicPartnershipStatusRequest,
+                                              request: Request, subject: str = Depends(authenticated_subject)):
+    pool = await _member(request, org_id, subject, True)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """UPDATE oriom7_strategic_partnerships SET pipeline_status=$3,
+                      qualification_status=coalesce($4,qualification_status),updated_at=now()
+               WHERE org_id=$1::uuid AND partnership_id=$2::uuid
+               RETURNING partnership_id::text,partner_name,pipeline_status,qualification_status,updated_at""",
+            org_id, partnership_id, payload.pipeline_status, payload.qualification_status)
+    if not row:
+        raise HTTPException(404, detail={"code": "strategic_partnership_not_found"})
+    return dict(row)
