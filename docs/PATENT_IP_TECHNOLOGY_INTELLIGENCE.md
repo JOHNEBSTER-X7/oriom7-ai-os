@@ -172,3 +172,21 @@ Configure `ORCID_PUBLIC_API_TOKEN` in the API runtime. The adapter calls the ORC
 The response extracts public name and other-name fields, biography, researcher URLs, employment summaries, education summaries and works where present. The query is audited in `oriom7_public_data_queries`. Only public record fields are returned; private or restricted fields are not accessible through this integration.
 
 An ORCID identifier and profile are not proof of legal identity, current employment, patent inventorship, IP ownership or institutional authority. Profile information may be user- or trusted-party supplied, incomplete or outdated. Check current affiliation directly with the institution and verify patent and rights evidence separately. The endpoint does not automatically link the ORCID record to OpenAlex or create graph edges.
+
+## OpenAlex–ORCID researcher identity reconciliation
+
+A tenant-scoped comparison endpoint is available:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/researcher-identity-reconciliation`
+
+Request:
+`{"openalex_author_id":"https://openalex.org/A123456789","orcid":"0000-0002-1825-0097","works_limit":50}`
+
+The endpoint retrieves the OpenAlex author record and a bounded set of that author's works, then retrieves the ORCID public record. It reports whether the OpenAlex author record contains the exact supplied ORCID identifier and whether DOI identifiers overlap between the returned OpenAlex works and ORCID works. It records the source URLs and audits the reconciliation in the tenant public-data query log.
+
+Classifications are deliberately limited to:
+- `provider_identifier_link_match`: OpenAlex contains the same ORCID identifier.
+- `publication_identifier_overlap_only`: one or more DOI identifiers overlap, without an exact ORCID link in the OpenAlex author record.
+- `insufficient_cross_source_linkage_evidence`: neither linkage signal was observed.
+
+These are evidence classifications, not identity confidence scores or legal identity decisions. Provider data may be incomplete, stale or incorrectly attributed. DOI overlap links publication records, not necessarily a natural person. Name similarity is not used as a decision signal. Observed institutions do not prove current employment. The endpoint does not create graph edges, identify inventors or establish IP rights. Manual identity, affiliation and rights review remains required.
