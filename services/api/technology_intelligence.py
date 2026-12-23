@@ -4870,7 +4870,7 @@ async def match_institutional_funding_opportunities(
         if criteria["technology_keywords"]:
             shared = sorted(set(criteria["technology_keywords"]) & sectors)
             if shared:
-                score += min(15, 5 * len(shared))
+                score += min(10, 5 * len(shared))
                 reasons.append("Shared exact mandate focus terms: " + ", ".join(shared))
             else:
                 unknowns.append("No exact technology keyword overlap with the mandate's sector restrictions.")
@@ -4950,10 +4950,10 @@ async def match_institutional_funding_opportunities(
         "returned": min(len(matches), payload.limit),
         "methodology": {
             "score_maximum": 100,
-            "weights": {"stage": 20, "sector": 15, "technology_terms": 15,
+            "weights": {"stage": 20, "sector": 15, "technology_terms": 10,
                         "geography": 15, "ticket_range": 20, "instrument": 10,
                         "commitment_text": 5, "open_or_rolling_status": 5},
-            "note": "The listed weights are indicative and may sum above 100; final score is capped at 100. Missing fields are unknown, not matches. Exact text comparison is used; no semantic or FX inference is performed.",
+            "note": "Weights total 100. Missing fields are unknown, not matches. Exact text comparison is used; no semantic or FX inference is performed.",
         },
         "guardrails": [
             "This is a tenant-recorded mandate matching aid, not an eligibility determination, funding offer, investment recommendation or approval.",
