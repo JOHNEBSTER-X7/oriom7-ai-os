@@ -76,3 +76,26 @@ def test_acquisition_screen_can_link_ip_asset_and_exposes_latest_ip_assessment()
     migration = (Path(__file__).parents[1] / "migrations" / "056_acquisition_ip_asset_linkage.sql").read_text()
     assert "ADD COLUMN IF NOT EXISTS ip_asset_id UUID" in migration
     assert "REFERENCES oriom7_ip_assets(ip_asset_id)" in migration
+
+def test_consolidated_commercialisation_intelligence_route_contract():
+    from technology_intelligence import router
+
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/commercialisation-intelligence"
+    )
+    assert "GET" in route.methods
+    assert {item.name for item in route.dependant.query_params} >= {"sector", "keyword", "limit"}
+    assert {item.name for item in route.dependant.path_params} >= {"org_id"}
+    source = __import__("inspect").getsource(route.endpoint)
+    for table in (
+        "oriom7_technology_readiness_projects",
+        "oriom7_technology_opportunities",
+        "oriom7_corporate_demand_profiles",
+        "oriom7_ip_assets",
+        "oriom7_patent_portfolio_assessments",
+        "oriom7_technology_acquisition_screens",
+    ):
+        assert table in source
+    assert "tenant-scoped" in source
+    assert "willingness to transact" in source
