@@ -29,7 +29,7 @@ def test_usage_rejects_success_count_over_request_count():
         UsageCreate(provider_key="openai",model_id="test-model",request_count=1,successful_requests=2)
 
 from ai_billing import InvoiceImport, InvoiceLineInput, RateCardCreate
-from model_orchestration import AnthropicMessagesProvider, BedrockClaudeProvider, GeminiGenerateContentProvider, VertexGeminiProvider
+from model_orchestration import AnthropicMessagesProvider, BedrockClaudeProvider, GeminiGenerateContentProvider, VertexGeminiProvider, build_orchestrator_from_env
 
 def test_native_provider_adapters_are_available():
     assert AnthropicMessagesProvider.__name__ == "AnthropicMessagesProvider"
@@ -46,3 +46,17 @@ def test_invoice_import_rejects_line_total_mismatch():
     with pytest.raises(ValidationError):
         InvoiceImport(provider_key="openai",external_invoice_id="inv-1",currency="USD",
                       invoice_total_minor=100,lines=[InvoiceLineInput(description="model usage",amount_minor=99)])
+
+def test_native_provider_configuration_is_opt_in(monkeypatch):
+    monkeypatch.setenv("ORIOM7_NATIVE_PROVIDERS","anthropic,google_ai,aws_bedrock,google_vertex")
+    monkeypatch.setenv("ANTHROPIC_API_KEY","test-anthropic")
+    monkeypatch.setenv("ORIOM7_ANTHROPIC_MODEL","claude-test")
+    monkeypatch.setenv("GOOGLE_API_KEY","test-google")
+    monkeypatch.setenv("ORIOM7_GOOGLE_AI_MODEL","gemini-test")
+    monkeypatch.setenv("ORIOM7_AWS_BEDROCK_MODEL","anthropic.claude-test")
+    monkeypatch.setenv("ORIOM7_GOOGLE_VERTEX_MODEL","gemini-test")
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT","oriom-test")
+    monkeypatch.setenv("ORIOM7_MODEL_PRIMARY","anthropic")
+    monkeypatch.setenv("ORIOM7_MODEL_FALLBACK","google_ai")
+    orchestrator=build_orchestrator_from_env()
+    assert [p.name for p in orchestrator.providers][:4] == ["anthropic","google_ai","aws_bedrock","google_vertex"]
