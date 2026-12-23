@@ -133,3 +133,21 @@ def test_licensing_publication_requires_institution_identity_and_authority_gate(
     assert "institution_identity_and_authority_confirmation_required" in source
     assert "t.evidence_status='institution_confirmed'" in source
     assert "t.identity_status='confirmed'" in source
+
+
+def test_patent_portfolio_intelligence_refresh_and_history_routes():
+    from patent_intelligence import PatentPortfolioRefreshRequest, router
+    request = PatentPortfolioRefreshRequest(application_number="17/123456")
+    assert request.application_number == "17/123456"
+    paths = {route.path for route in router.routes}
+    assert "/v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence/refresh" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence" in paths
+
+
+def test_patent_portfolio_refresh_persists_separate_evidence_categories():
+    from patent_intelligence import router
+    route = next(route for route in router.routes if route.path.endswith("/portfolio-intelligence/refresh"))
+    source = __import__("inspect").getsource(route.endpoint)
+    for category in ("bibliographic_data", "assignment_records", "continuity_records", "technology_classifications", "source_urls"):
+        assert category in source
+    assert "chain of title" in source
