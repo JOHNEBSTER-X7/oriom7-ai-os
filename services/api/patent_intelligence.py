@@ -120,6 +120,40 @@ def _extract_bag(data: Any, key: str) -> list[dict[str, Any]]:
     return output
 
 
+def _walk_named_values(value: Any, fragments: tuple[str, ...]) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            key_norm = str(key).lower().replace("_", "").replace("-", "")
+            if any(fragment in key_norm for fragment in fragments):
+                if isinstance(child, dict):
+                    found.append(child)
+                elif isinstance(child, list):
+                    found.extend(item for item in child if isinstance(item, dict))
+            found.extend(_walk_named_values(child, fragments))
+    elif isinstance(value, list):
+        for child in value:
+            found.extend(_walk_named_values(child, fragments))
+    return found
+
+
+def _unique_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seen: set[str] = set()
+    output: list[dict[str, Any]] = []
+    for record in records:
+        marker = json.dumps(record, sort_keys=True, default=str)
+        if marker not in seen:
+            seen.add(marker)
+            output.append(record)
+    return output
+
+
+def _classification_profile(data: Any) -> dict[str, list[dict[str, Any]]]:
+    cpc = _unique_records(_walk_named_values(data, ("cpcclassification", "cpcclassifications", "cpc")))
+    ipc = _unique_records(_walk_named_values(data, ("ipcclassification", "ipcclassifications", "internationalclassification")))
+    return {"cpc": cpc, "ipc": ipc}
+
+
 @router.get("/providers")
 async def patent_provider_catalogue():
     return {
@@ -214,6 +248,64 @@ async def get_patent_assignments(
         "assignments": assignments,
         "raw_response": data,
         "warning": "Assignment records are recorded transactions, not a guaranteed current chain-of-title opinion. Review execution, recordation, corrective documents and subsequent transfers.",
+    }
+
+
+@router.get("/organisations/{org_id}/applications/{application_number}/family")
+async def get_patent_family(
+    org_id: str,
+    application_number: str,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    application_number = _application_number(application_number)
+    continuity, continuity_url = await _get_uspto_application(application_number, "continuity")
+    foreign_priority, priority_url = await _get_uspto_application(application_number, "foreign-priority")
+    parents = _unique_records(_walk_named_values(continuity, ("parentcontinuity",)))
+    children = _unique_records(_walk_named_values(continuity, ("childcontinuity",)))
+    priorities = _unique_records(_walk_named_values(foreign_priority, ("foreignpriority",)))
+    await _audit_patent_query(
+        pool, org_id, subject, "patent_family_continuity",
+        {"application_number": application_number}, 
+        {"continuity": continuity, "foreign_priority": foreign_priority},
+        continuity_url + " | " + priority_url,
+    )
+    return {
+        "provider": "uspto_odp",
+        "application_number": application_number,
+        "family_scope": "USPTO domestic continuity and recorded foreign-priority relationships; not a complete worldwide patent family",
+        "parent_continuity_records": parents,
+        "child_continuity_records": children,
+        "foreign_priority_records": priorities,
+        "raw_continuity_response": continuity,
+        "raw_foreign_priority_response": foreign_priority,
+        "source_urls": [continuity_url, priority_url],
+        "warning": "Continuity and priority links are sourced register relationships. They do not establish that every related application is active, granted, in force, commonly owned or legally equivalent across jurisdictions.",
+    }
+
+
+@router.get("/organisations/{org_id}/applications/{application_number}/technology-profile")
+async def get_patent_technology_profile(
+    org_id: str,
+    application_number: str,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    application_number = _application_number(application_number)
+    data, source_url = await _get_uspto_application(application_number)
+    profile = _classification_profile(data)
+    await _audit_patent_query(
+        pool, org_id, subject, "patent_technology_classification",
+        {"application_number": application_number}, data, source_url,
+    )
+    return {
+        "provider": "uspto_odp",
+        "application_number": application_number,
+        "classification_sources": profile,
+        "source_url": source_url,
+        "warning": "Classifications are reproduced from the retrieved record. Missing classification data is not evidence that an application lacks a technology classification.",
     }
 
 
