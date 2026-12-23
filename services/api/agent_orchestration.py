@@ -256,3 +256,63 @@ async def cancel_run(org_id:str,run_id:uuid.UUID,request:Request,subject:str=Dep
    await conn.execute("""INSERT INTO oriom7_agent_audit_events(run_id,actor_subject,event_type)
     VALUES($1,$2,'run_cancelled')""",run_id,subject)
  return {"run_id":str(run_id),"status":"cancelled"}
+
+class IntelligenceOrchestrationRequest(BaseModel):
+ model_config=ConfigDict(extra="forbid")
+ objective:str=Field(min_length=12,max_length=6000)
+ domains:list[Literal[
+  "global_research","technology","patent_ip","researcher","investment_funding",
+  "commercialisation","corporate","market","financial","supply_chain","regulatory"
+ ]]=Field(min_length=1,max_length=8)
+ routing_profile:Literal["economy","balanced","quality","low_latency"]="balanced"
+ max_cost_usd:float|None=Field(default=None,gt=0,le=100)
+ privacy_tier:Literal["standard","restricted"]="standard"
+
+
+INTELLIGENCE_DOMAIN_STEPS={
+ "global_research":("researcher","knowledge.search","Discover relevant evidence, sources and research gaps."),
+ "technology":("researcher","knowledge.search","Identify technologies, capabilities, maturity signals and source provenance."),
+ "patent_ip":("analyst","knowledge.search","Examine patent, IP, ownership and legal-status evidence; flag matters requiring professional review."),
+ "researcher":("researcher","knowledge.search","Identify relevant researchers, affiliations and collaboration evidence without inferring identity."),
+ "investment_funding":("analyst","knowledge.search","Assess funding sources, investment mandates, eligibility evidence and unknown requirements."),
+ "commercialisation":("analyst","knowledge.search","Assess technology-transfer, licensing, spinout and commercialisation pathways."),
+ "corporate":("researcher","knowledge.search","Research relevant organisations, corporate relationships and disclosed evidence."),
+ "market":("analyst","knowledge.search","Assess market structure, demand signals, competitors and geographic gaps."),
+ "financial":("analyst","knowledge.search","Analyse supplied financial evidence, assumptions, sensitivities and limitations."),
+ "supply_chain":("researcher","knowledge.search","Map suppliers, dependencies, logistics and trade evidence."),
+ "regulatory":("analyst","knowledge.search","Identify relevant regulatory sources and unresolved jurisdiction-specific questions."),
+}
+
+
+@router.post("/organisations/{org_id}/intelligence/orchestrate",status_code=202)
+async def orchestrate_intelligence(
+ org_id:str,payload:IntelligenceOrchestrationRequest,request:Request,
+ subject:str=Depends(authenticated_subject)
+):
+ """Create an auditable, approval-gated multi-domain intelligence workflow."""
+ ordered=list(dict.fromkeys(payload.domains))
+ steps=[
+  StepInput(agent_role="planner",objective="Translate the requested objective into verifiable questions, evidence requirements and dependencies.",required_tool="assistant.generate",requires_approval=True)
+ ]
+ for domain in ordered:
+  role,tool,task=INTELLIGENCE_DOMAIN_STEPS[domain]
+  steps.append(StepInput(agent_role=role,objective=f"{task} Domain: {domain}. Overall objective: {payload.objective}",required_tool=tool,requires_approval=True))
+ steps.extend([
+  StepInput(agent_role="analyst",objective="Reconcile cross-domain findings, identify contradictions, distinguish evidence from inference and list material unknowns.",required_tool="report.summarise",requires_approval=True),
+  StepInput(agent_role="reviewer",objective="Review the proposed intelligence output for provenance, unsupported claims, privacy, safety and decision risks.",required_tool="report.summarise",requires_approval=True),
+ ])
+ run_payload=RunCreate(
+  objective=payload.objective+" [ORIOM7 domains: "+", ".join(ordered)+"]",
+  steps=steps,routing_profile=payload.routing_profile,
+  max_cost_usd=payload.max_cost_usd,privacy_tier=payload.privacy_tier
+ )
+ result=await create_run(org_id,run_payload,request,subject)
+ return {
+  **result,
+  "engine":"ORIOM7 Intelligence Orchestration Engine",
+  "domains":ordered,
+  "workflow_stages":["planning", "domain_intelligence", "cross_domain_synthesis", "evidence_and_risk_review"],
+  "approval_policy":"Every generated step requires explicit organisation-member approval before it can be queued.",
+  "execution_note":"This endpoint creates an auditable workflow using the existing agent job infrastructure. A configured background worker is required to execute approved jobs.",
+  "guardrails":["No external side effects are authorised by this endpoint.","No funding, legal, identity, ownership or regulatory conclusion is treated as verified without supporting evidence.","Provider availability, connector permissions and background-worker operation are deployment dependencies."]
+ }
