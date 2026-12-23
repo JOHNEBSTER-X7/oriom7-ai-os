@@ -12,6 +12,9 @@
 - `POST /v1/technology-intelligence/organisations/{org_id}/opportunities` (create)
 - `GET /v1/technology-intelligence/organisations/{org_id}/opportunities` (search/list)
 - `PUT /v1/technology-intelligence/organisations/{org_id}/opportunities/{opportunity_id}` (workflow/evidence update)
+- `POST /v1/technology-intelligence/organisations/{org_id}/corporate-demand` (create demand/investor profile)
+- `GET /v1/technology-intelligence/organisations/{org_id}/corporate-demand` (list/filter demand profiles)
+- `GET /v1/technology-intelligence/organisations/{org_id}/candidate-matches` (explainable screening matches)
 
 Example request:
 
@@ -197,3 +200,27 @@ Example create request:
 ```
 
 This registry does not publish listings externally, match counterparties automatically, verify ownership, determine licensing authority, provide investment recommendations or execute transactions. Evidence and commercial terms require independent diligence and explicit approval.
+
+
+## Corporate technology demand and strategic capital intelligence
+
+Migration 039 adds tenant-scoped corporate demand and investor-interest profiles. Supported profile types:
+
+- `corporate_r_and_d`
+- `technology_acquisition`
+- `industrial_buyer`
+- `corporate_venture_capital`
+- `strategic_investor`
+
+Profiles capture the organisation name, stated technology needs or investment focus, sector, technology keywords, geography, collaboration models, optional budget band and investment stage, source URL, evidence status and workflow status. New profiles default to `candidate` and `unverified`. A submitted profile is not proof of an active investment mandate, available capital, acquisition authority or willingness to transact.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/corporate-demand`
+- `GET /v1/technology-intelligence/organisations/{org_id}/corporate-demand`
+- `GET /v1/technology-intelligence/organisations/{org_id}/candidate-matches?opportunity_id=...`
+- `GET /v1/technology-intelligence/organisations/{org_id}/candidate-matches?demand_id=...`
+
+Candidate matching is deterministic and explainable. It awards 15 points per shared technology keyword (maximum 70), 20 for an exact sector match and 10 for an exact geography match. The maximum score is 100. Matching is limited to records in the same organisation tenant and excludes closed/withdrawn opportunities and closed/paused demand profiles. The response includes factor-level reasons and verification warnings.
+
+Scores are screening signals only. They do not verify IP ownership, licensing authority, commercial availability, investor mandates, capital availability, corporate authority or deal suitability. No external introductions, outreach or transaction actions are performed. Migration 039 must be applied before these endpoints can be used.
