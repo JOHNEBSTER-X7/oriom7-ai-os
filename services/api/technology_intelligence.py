@@ -394,6 +394,13 @@ async def _fetch_orcid_public_record(orcid: str) -> tuple[dict[str, Any], str]:
     if not isinstance(data, dict):
         raise HTTPException(502, detail={"code": "orcid_unexpected_response"})
     return data, url
+class ResearcherIdentityReconciliationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    openalex_author_id: str = Field(pattern=r"^https://openalex\.org/A[A-Za-z0-9]+$", max_length=120)
+    orcid: str = Field(pattern=r"^(\d{4}-){3}\d{3}[\dX]$", max_length=19)
+    works_limit: int = Field(default=50, ge=1, le=100)
+
+
 class ResearcherInventorDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: str = Field(min_length=3, max_length=300)
@@ -3625,3 +3632,118 @@ async def get_orcid_public_researcher_profile(
             ],
         },
     }
+
+@router.post("/organisations/{org_id}/researcher-identity-reconciliation")
+async def reconcile_openalex_orcid_researcher_identity(
+    org_id: str,
+    payload: ResearcherIdentityReconciliationRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Compare provider-linked researcher identifiers and publication evidence; do not assert identity."""
+    pool = await _member(request, org_id, subject, True)
+    orcid = _normalise_orcid(payload.orcid)
+    if not _valid_orcid_checksum(orcid):
+        raise HTTPException(422, detail={"code": "invalid_orcid_checksum"})
+
+    author_url = payload.openalex_author_id
+    author, author_source_url = await _get_json(author_url, {})
+    if not isinstance(author, dict) or author.get("id") != author_url:
+        raise HTTPException(502, detail={"code": "openalex_author_unexpected_response"})
+    author_orcid = _normalise_orcid(str(author.get("orcid") or "")) if author.get("orcid") else None
+
+    orcid_record, orcid_source_url = await _fetch_orcid_public_record(orcid)
+    orcid_profile = _orcid_public_profile(orcid_record)
+    author_params = {
+        "filter": f"authorships.author.id:{author_url}",
+        "per_page": str(payload.works_limit),
+        "select": "id,doi,title,publication_year,authorships",
+        "sort": "publication_year:desc",
+    }
+    if os.getenv("OPENALEX_API_KEY"):
+        author_params["api_key"] = os.getenv("OPENALEX_API_KEY")
+    if os.getenv("ORIOM7_OPENALEX_MAILTO"):
+        author_params["mailto"] = os.getenv("ORIOM7_OPENALEX_MAILTO")
+    works_data, works_source_url = await _get_json("https://api.openalex.org/works", author_params)
+    if not isinstance(works_data, dict) or not isinstance(works_data.get("results"), list):
+        raise HTTPException(502, detail={"code": "openalex_author_works_unexpected_response"})
+
+    def doi_set(items: list[dict[str, Any]]) -> set[str]:
+        found = set()
+        for item in items:
+            doi = item.get("doi") if isinstance(item, dict) else None
+            if isinstance(doi, str) and doi.strip():
+                found.add(doi.strip().lower().replace("https://doi.org/", "").replace("http://doi.org/", ""))
+        return found
+
+    openalex_works = [item for item in works_data["results"] if isinstance(item, dict)]
+    orcid_works = orcid_profile["works"]
+    openalex_dois = doi_set(openalex_works)
+    orcid_dois = set()
+    for item in orcid_works:
+        external = item.get("external_ids") if isinstance(item, dict) else None
+        ids = external.get("external-id", []) if isinstance(external, dict) else []
+        for identifier in ids if isinstance(ids, list) else []:
+            if isinstance(identifier, dict) and str(identifier.get("external-id-type", "")).lower() == "doi":
+                value = identifier.get("external-id-value")
+                if isinstance(value, str) and value.strip():
+                    orcid_dois.add(value.strip().lower().replace("https://doi.org/", "").replace("http://doi.org/", ""))
+
+    shared_dois = sorted(openalex_dois & orcid_dois)
+    author_name = author.get("display_name")
+    orcid_name = orcid_profile.get("name")
+    linked_identifier_match = bool(author_orcid and author_orcid == orcid)
+    evidence = {
+        "openalex_author_id": author_url,
+        "openalex_display_name": author_name,
+        "openalex_orcid": author_orcid,
+        "orcid": orcid,
+        "orcid_display_name": orcid_name,
+        "openalex_orcid_identifier_exact_match": linked_identifier_match,
+        "doi_overlap_count": len(shared_dois),
+        "shared_dois": shared_dois[:payload.works_limit],
+        "openalex_works_examined": len(openalex_works),
+        "orcid_works_examined": len(orcid_works),
+        "openalex_observed_institutions": author.get("last_known_institutions") or [],
+    }
+    if linked_identifier_match:
+        classification = "provider_identifier_link_match"
+    elif shared_dois:
+        classification = "publication_identifier_overlap_only"
+    else:
+        classification = "insufficient_cross_source_linkage_evidence"
+    result = {
+        "classification": classification,
+        "evidence": evidence,
+        "identity_status": "candidate_reconciliation_not_independent_identity_verification",
+        "limitations": [
+            "OpenAlex ORCID identifiers and ORCID works are provider-recorded data and may be incomplete or outdated",
+            "DOI overlap supports publication-record linkage only and does not prove the same natural person",
+            "name similarity is reported as context only and is not used as an identity decision",
+            "observed institutions do not establish current employment or institutional endorsement",
+            "no researcher-to-inventor or graph relationship is created",
+        ],
+        "review_required": [
+            "confirm the ORCID record and researcher identity directly",
+            "review shared DOI records and author contribution evidence",
+            "confirm current affiliation with the institution",
+            "verify inventorship, ownership and licensing authority from authoritative records",
+        ],
+        "sources": [author_source_url, works_source_url, orcid_source_url],
+    }
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'openalex+orcid','researcher_identity_reconciliation',$3::jsonb,$4::jsonb,$5,$6)""",
+            org_id, subject,
+            json.dumps({"openalex_author_id": author_url, "orcid": orcid,
+                        "works_limit": payload.works_limit}),
+            json.dumps({"classification": classification,
+                        "openalex_works_examined": len(openalex_works),
+                        "orcid_works_examined": len(orcid_works),
+                        "doi_overlap_count": len(shared_dois),
+                        "identifier_match": linked_identifier_match}),
+            len(shared_dois), works_source_url,
+        )
+    return result
