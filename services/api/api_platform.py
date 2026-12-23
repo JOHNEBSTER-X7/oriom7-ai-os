@@ -1,6 +1,6 @@
 """API-key authentication, scope checks, plan quotas and usage metering."""
 from __future__ import annotations
-import hashlib,hmac,os
+import hashlib,hmac,os,json
 from datetime import datetime,timezone
 from fastapi import HTTPException,Request
 from starlette.responses import Response
@@ -37,7 +37,7 @@ async def api_platform_middleware(request:Request,call_next):
         request.state.user_id=row["created_by"]
         request.state.api_key_id=row["key_id"]
         request.state.api_org_id=row["org_id"]
-        scopes=row["scopes"] if isinstance(row["scopes"],list) else []
+        scopes=row["scopes"] if isinstance(row["scopes"],list) else (json.loads(row["scopes"]) if isinstance(row["scopes"],str) else [])
         required=_required_scope(request.url.path,request.method)
         if required and required not in scopes:
             return Response('{"detail":{"code":"api_key_scope_insufficient","required_scope":"'+required+'"}}',status_code=403,media_type="application/json")
