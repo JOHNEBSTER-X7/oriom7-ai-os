@@ -2842,7 +2842,8 @@ async def review_institution_identity_candidate(
             table = "oriom7_technology_transfer_offices" if row["entity_type"] == "tto" else "oriom7_institution_partnership_profiles"
             id_column = "tto_id" if row["entity_type"] == "tto" else "institution_profile_id"
             status = payload.decision
-            ror_id = row["external_id"] if status == "confirmed" else None\n            identity_status = "confirmed" if status == "confirmed" else "candidate"
+            ror_id = row["external_id"] if status == "confirmed" else None
+            identity_status = "confirmed" if status == "confirmed" else "candidate"
             await conn.execute(
                 """UPDATE oriom7_institution_identity_candidates
                    SET candidate_status=$3,reviewed_by=$4,reviewed_at=now(),review_notes=$5,updated_at=now()
