@@ -305,3 +305,17 @@ Endpoints:
 Availability states distinguish `unverified`, `reported_available`, `institution_confirmed_available`, `under_discussion`, `unavailable` and `withdrawn`. New listings default to `unverified`. The platform does not crawl or ingest external TTO catalogues in this milestone; users record candidate directory/listing data with provenance. A source URL or a submitted record does not prove that an institution controls the rights or that a technology is available. Confirm directly with the institution and rights holder.
 
 Migration 042 must be applied before the endpoints can be used. This is a tenant-managed directory, not a global, pre-populated TTO dataset.
+
+
+## Patent relationship graph and evidence network
+
+Migration 043 adds tenant-scoped relationship edges connecting patent records, companies, institutions and technology concepts. The graph supports recorded relationships including patent citations, cited-by references, priority and continuation relationships, reported assignment/ownership, development, commercialisation, technology relationships and licensing.
+
+Endpoints:
+
+- `POST /v1/patent-intelligence/organisations/{org_id}/relationship-edges`
+- `GET /v1/patent-intelligence/organisations/{org_id}/relationship-graph`
+
+Each edge records subject and object types/identifiers, relationship type, source provider, optional source URL, jurisdiction, observation date, notes and evidence status. Evidence states distinguish `unverified`, `source_recorded`, `independently_reviewed` and `rights_holder_confirmed`. Duplicate edges are updated within the same tenant rather than duplicated.
+
+This milestone provides an evidence-governed graph store and query API; it does not automatically extract global citations, ingest EPO/WIPO records, resolve company identities, infer beneficial ownership or verify patent rights. A relationship entered by a user is not proof of a legal relationship. Missing edges do not establish that no relationship exists. Migration 043 must be applied before these endpoints can be used.
