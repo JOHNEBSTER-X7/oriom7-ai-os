@@ -161,3 +161,8 @@ Migration 052 adds tenant-scoped patent portfolio evidence snapshots linked to e
 The refresh operation uses the existing USPTO ODP adapter to retrieve application bibliographic data, recorded assignment transactions, domestic continuity and foreign-priority relationships, and CPC/IPC technology classifications. It stores timestamped, source-linked snapshots rather than overwriting the asset's recorded legal or ownership status. The response includes transparent portfolio signals and limitations.
 
 The family response is limited to the USPTO domestic continuity and foreign-priority data exposed by ODP; it is not a comprehensive global family graph. Assignment data is not a chain-of-title opinion. No automatic expiry, legal-status or ownership conclusion is made. European Patent Office OPS and WIPO adapters remain separate future integrations.
+
+
+### Portfolio intelligence dashboard
+
+The Technology Transfer Exchange dashboard now includes a Patent Portfolio Intelligence panel. It loads patent-application assets from the tenant IP register and lets a user refresh USPTO evidence for each asset with a recorded application number. The panel surfaces assignment, continuity, foreign-priority and classification counts from the saved snapshot. It does not overwrite local legal or ownership status fields.
