@@ -28,7 +28,7 @@ from global_scale_engine import router as global_scale_engine_router
 from global_portfolio_engine import router as global_portfolio_engine_router
 from ai_model_economics import router as ai_model_economics_router
 from ai_billing import router as ai_billing_router
-from agent_orchestration import router as agent_orchestration_router
+from agent_orchestration import router as agent_orchestration_router\nfrom mcp_connectors import router as mcp_connectors_router
 from api_platform import api_platform_middleware
 
 
@@ -92,7 +92,7 @@ app.include_router(global_scale_engine_router)
 app.include_router(global_portfolio_engine_router)
 app.include_router(ai_model_economics_router)
 app.include_router(ai_billing_router)
-app.include_router(agent_orchestration_router)
+app.include_router(agent_orchestration_router)\napp.include_router(mcp_connectors_router)
 app.middleware('http')(api_platform_middleware)
 
 
