@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "generated_at": "2026-12-23",
   "target_repository": "JOHNEBSTER-X7/oriom7-ai-os",
   "sources": [
@@ -86,6 +86,107 @@
       "license_scope": "project code; evaluate example assets individually",
       "ingestion": "evaluation_tool_not_prompt_source",
       "status": "repository_and_license_reviewed"
+    },
+    {
+      "id": "promptsource-p3",
+      "name": "BigScience PromptSource / Public Pool of Prompts",
+      "kind": "research_prompt_corpus",
+      "repository": "https://github.com/bigscience-workshop/promptsource",
+      "access": "Public GitHub repository; structured prompt templates; inspect dataset/repository licence before text ingestion",
+      "public_read": true,
+      "content_license": "verify repository and individual dataset/template terms before ingestion",
+      "ingestion": "metadata_only_until_license_verified",
+      "status": "candidate_source_not_yet_license_verified"
+    },
+    {
+      "id": "huggingface-prompt-datasets",
+      "name": "Hugging Face Hub prompt datasets",
+      "kind": "dataset_discovery_api",
+      "base_url": "https://huggingface.co/api/datasets",
+      "access": "Public Hub dataset API and dataset viewer; dataset-specific metadata and files",
+      "public_read": true,
+      "content_license": "dataset-specific; require explicit dataset card licence",
+      "ingestion": "dataset_metadata_first_then_license_gated_content",
+      "status": "documented_public_hub_surface_dataset_licences_vary",
+      "source_docs": "https://huggingface.co/docs/datasets/index"
+    },
+    {
+      "id": "prompttensor-promptbank",
+      "name": "PromptTensor Prompt Bank",
+      "kind": "prompt_dataset",
+      "repository": "https://github.com/PromptTensor/prompttensor-promptbank",
+      "access": "Public repository and Hugging Face dataset distribution",
+      "public_read": true,
+      "content_license": "CC-BY-4.0",
+      "license_scope": "dataset-level declaration; preserve attribution and verify current dataset card/version",
+      "ingestion": "attributed_content_candidate_after_version_and_card_validation",
+      "status": "public_dataset_and_license_declared"
+    },
+    {
+      "id": "microsoft-promptbase-research",
+      "name": "Microsoft Promptbase research collection",
+      "kind": "research_prompt_resources",
+      "repository": "https://github.com/microsoft/promptbase",
+      "access": "Public GitHub repository",
+      "public_read": true,
+      "content_license": "verify repository LICENSE and per-file scope before content ingestion",
+      "ingestion": "metadata_and_resource_links_until_license_verified",
+      "status": "candidate_source_license_review_required"
+    },
+    {
+      "id": "agentskills-open-standard",
+      "name": "Agent Skills standard",
+      "kind": "agent_skill_specification",
+      "website": "https://agentskills.io/",
+      "access": "Public specification and SKILL.md format",
+      "public_read": true,
+      "content_license": "specification terms; skill content retains author/repository-specific licence",
+      "ingestion": "specification_and_skill_metadata; content_license_required_per_skill",
+      "status": "standard_reference_not_a_single_prompt_corpus"
+    },
+    {
+      "id": "anthropic-skills",
+      "name": "Anthropic Skills",
+      "kind": "agent_skill_repository",
+      "repository": "https://github.com/anthropics/skills",
+      "access": "Public GitHub repository",
+      "public_read": true,
+      "content_license": "verify repository and skill-specific licence before ingestion",
+      "ingestion": "metadata_only_until_license_verified",
+      "status": "candidate_source_license_review_required"
+    },
+    {
+      "id": "openai-skills",
+      "name": "OpenAI Skills",
+      "kind": "agent_skill_repository",
+      "repository": "https://github.com/openai/skills",
+      "access": "Public GitHub repository",
+      "public_read": true,
+      "content_license": "verify repository and skill-specific licence before ingestion",
+      "ingestion": "metadata_only_until_license_verified",
+      "status": "candidate_source_license_review_required"
+    },
+    {
+      "id": "github-awesome-copilot",
+      "name": "GitHub Awesome Copilot",
+      "kind": "agent_skill_and_prompt_resource_repository",
+      "repository": "https://github.com/github/awesome-copilot",
+      "access": "Public GitHub repository",
+      "public_read": true,
+      "content_license": "verify root and per-file licence; linked resources may differ",
+      "ingestion": "metadata_only_until_license_verified",
+      "status": "candidate_source_license_review_required"
+    },
+    {
+      "id": "mcp-skills-extension",
+      "name": "MCP Skills Extension SEP-2640",
+      "kind": "protocol_extension",
+      "repository": "https://github.com/modelcontextprotocol/modelcontextprotocol",
+      "access": "Public specification repository",
+      "public_read": true,
+      "content_license": "specification repository terms; implementation and skill content separately licensed",
+      "ingestion": "protocol_metadata_only",
+      "status": "final_extension_specification_reference"
     }
   ],
   "policy": {
