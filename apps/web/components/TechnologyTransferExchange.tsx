@@ -37,7 +37,9 @@ export default function TechnologyTransferExchange() {
   const [keywords, setKeywords] = useState("");
   const [stageFilter, setStageFilter] = useState("");
   const [message, setMessage] = useState("Loading organisation workspace…");
-  const [busy, setBusy] = useState(false);\n  const [matchResults, setMatchResults] = useState<Record<string, MatchItem[]>>({});\n  const [matchingCase, setMatchingCase] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [matchResults, setMatchResults] = useState<Record<string, MatchItem[]>>({});
+  const [matchingCase, setMatchingCase] = useState("");
 
   async function load(id: string, stage = stageFilter) {
     if (!id) return;
@@ -61,7 +63,18 @@ export default function TechnologyTransferExchange() {
     if (orgId) load(orgId).then(() => setMessage("Commercialisation workspace loaded.")).catch(error => setMessage(error.message));
   }, [orgId]);
 
-  async function findMatches(caseId: string) {\n    if (!orgId) return;\n    setMatchingCase(caseId);\n    try {\n      const result = await api<{ matches: MatchItem[] }>(`/api/developer/technology-intelligence/organisations/${orgId}/commercialisation-cases/${caseId}/matches`);\n      setMatchResults(current => ({ ...current, [caseId]: result.matches || [] }));\n      setMessage(`Screening returned ${(result.matches || []).length} candidate connections. Review evidence before contacting anyone.`);\n    } catch (error) { setMessage(error instanceof Error ? error.message : "Matching failed."); }\n    finally { setMatchingCase(""); }\n  }\n\n  async function create(event: React.FormEvent) {
+  async function findMatches(caseId: string) {
+    if (!orgId) return;
+    setMatchingCase(caseId);
+    try {
+      const result = await api<{ matches: MatchItem[] }>(`/api/developer/technology-intelligence/organisations/${orgId}/commercialisation-cases/${caseId}/matches`);
+      setMatchResults(current => ({ ...current, [caseId]: result.matches || [] }));
+      setMessage(`Screening returned ${(result.matches || []).length} candidate connections. Review evidence before contacting anyone.`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Matching failed."); }
+    finally { setMatchingCase(""); }
+  }
+
+  async function create(event: React.FormEvent) {
     event.preventDefault();
     if (!orgId) return;
     setBusy(true); setMessage("Creating commercialisation case…");
@@ -126,7 +139,10 @@ export default function TechnologyTransferExchange() {
         {cases.length ? <div className="developer-list">{cases.map(item => (
           <div className="developer-list-row" key={item.case_id}>
             <div><strong>{item.title}</strong><small>{item.case_reference} · {item.case_type.replaceAll("_"," ")} · {item.evidence_status}</small><small>{item.summary}</small></div>
-            <div><span className="muted">{item.lifecycle_stage.replaceAll("_"," ")}</span><br /><button type="button" className="secondary-button" disabled={matchingCase === item.case_id} onClick={() => void findMatches(item.case_id)}>{matchingCase === item.case_id ? "Matching…" : "Find partner matches"}</button></div>\n            {matchResults[item.case_id] && <div className="developer-list">\n              {matchResults[item.case_id].length ? matchResults[item.case_id].map(match => <div className="developer-list-row" key={match.candidate_id}><div><strong>{match.candidate_name}</strong><small>{match.category.replaceAll("_"," ")} · Evidence: {match.evidence_status}</small><small>Score {match.score}/100 · Keywords: {match.signals.shared_technology_keywords.join(", ") || "none"} · Sector: {match.signals.sector_match ? "match" : "no"} · Geography: {match.signals.geography_match ? "match" : "no"}</small></div></div>) : <p className="muted">No matching candidate profiles in this organisation workspace.</p>}\n            </div>}
+            <div><span className="muted">{item.lifecycle_stage.replaceAll("_"," ")}</span><br /><button type="button" className="secondary-button" disabled={matchingCase === item.case_id} onClick={() => void findMatches(item.case_id)}>{matchingCase === item.case_id ? "Matching…" : "Find partner matches"}</button></div>
+            {matchResults[item.case_id] && <div className="developer-list">
+              {matchResults[item.case_id].length ? matchResults[item.case_id].map(match => <div className="developer-list-row" key={match.candidate_id}><div><strong>{match.candidate_name}</strong><small>{match.category.replaceAll("_"," ")} · Evidence: {match.evidence_status}</small><small>Score {match.score}/100 · Keywords: {match.signals.shared_technology_keywords.join(", ") || "none"} · Sector: {match.signals.sector_match ? "match" : "no"} · Geography: {match.signals.geography_match ? "match" : "no"}</small></div></div>) : <p className="muted">No matching candidate profiles in this organisation workspace.</p>}
+            </div>}
           </div>
         ))}</div> : <p className="muted">No cases match this view. Register a research discovery or clear the stage filter.</p>}
       </section>
