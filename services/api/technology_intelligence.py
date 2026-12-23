@@ -68,6 +68,42 @@ class CorporateDemandCreateRequest(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+
+class DealRoomCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    opportunity_id: str | None = None
+    demand_id: str | None = None
+    title: str = Field(min_length=3, max_length=240)
+    deal_type: str = Field(pattern="^(licence|research_collaboration|acquisition|investment|joint_venture)$")
+    counterparty_name: str | None = Field(default=None, max_length=240)
+    confidentiality_level: str = Field(default="restricted", pattern="^(restricted|highly_restricted)$")
+    currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    headline_value: float | None = Field(default=None, ge=0)
+
+
+class DealEvidenceCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    evidence_type: str = Field(pattern="^(nda|patent_record|chain_of_title|assignment|licence|research_agreement|financial|technical|regulatory|other)$")
+    title: str = Field(min_length=2, max_length=240)
+    source_url: str | None = Field(default=None, max_length=2000)
+    storage_reference: str | None = Field(default=None, max_length=500)
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class DealTermCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int = Field(ge=1, le=1000)
+    term_type: str = Field(pattern="^(licence_fee|royalty|milestone|territory|exclusivity|field_of_use|duration|equity|other)$")
+    currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    amount: float | None = Field(default=None, ge=0)
+    term_text: str = Field(min_length=2, max_length=4000)
+
+
+class DealRoomStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: str = Field(pattern="^(draft|nda_pending|diligence|term_negotiation|approval|completed|terminated)$")
+
+
 class UkriResearchDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=2, max_length=200)
@@ -756,6 +792,143 @@ async def find_candidate_technology_matches(
             "limitations": ["Scores are deterministic screening signals, not AI judgement or a recommendation.",
                             "No rights ownership, licensing authority, investment mandate, available capital or willingness to transact is verified.",
                             "Profiles are matched only within this organisation tenant."]}
+
+
+
+@router.post("/organisations/{org_id}/deal-rooms", status_code=201)
+async def create_technology_deal_room(
+    org_id: str, payload: DealRoomCreateRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if not payload.opportunity_id and not payload.demand_id:
+        raise HTTPException(422, detail={"code": "opportunity_id_or_demand_id_required"})
+    async with pool.acquire() as conn:
+        if payload.opportunity_id:
+            exists = await conn.fetchval(
+                "SELECT EXISTS(SELECT 1 FROM oriom7_technology_opportunities WHERE org_id=$1::uuid AND opportunity_id=$2::uuid)",
+                org_id, payload.opportunity_id)
+            if not exists: raise HTTPException(404, detail={"code": "technology_opportunity_not_found"})
+        if payload.demand_id:
+            exists = await conn.fetchval(
+                "SELECT EXISTS(SELECT 1 FROM oriom7_corporate_demand_profiles WHERE org_id=$1::uuid AND demand_id=$2::uuid)",
+                org_id, payload.demand_id)
+            if not exists: raise HTTPException(404, detail={"code": "corporate_demand_profile_not_found"})
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_technology_deal_rooms
+               (org_id,created_by,opportunity_id,demand_id,title,deal_type,counterparty_name,
+                confidentiality_level,currency,headline_value)
+               VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10)
+               RETURNING deal_room_id::text,title,deal_type,status,confidentiality_level,created_at""",
+            org_id, subject, payload.opportunity_id, payload.demand_id, payload.title,
+            payload.deal_type, payload.counterparty_name, payload.confidentiality_level,
+            payload.currency, payload.headline_value)
+    return {**dict(row), "note": "Internal deal room created. No counterparty has been invited and no legal agreement has been executed."}
+
+
+@router.get("/organisations/{org_id}/deal-rooms")
+async def list_technology_deal_rooms(
+    org_id: str, request: Request,
+    status: str | None = Query(default=None, pattern="^(draft|nda_pending|diligence|term_negotiation|approval|completed|terminated)$"),
+    limit: int = Query(default=25, ge=1, le=100), offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT deal_room_id::text,title,deal_type,status,confidentiality_level,counterparty_name,
+                      currency,headline_value,opportunity_id::text,demand_id::text,created_at,updated_at
+               FROM oriom7_technology_deal_rooms
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR status=$2)
+               ORDER BY updated_at DESC LIMIT $3 OFFSET $4""", org_id, status, limit, offset)
+        total = await conn.fetchval(
+            "SELECT count(*) FROM oriom7_technology_deal_rooms WHERE org_id=$1::uuid AND ($2::text IS NULL OR status=$2)",
+            org_id, status)
+    return {"deal_rooms": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.post("/organisations/{org_id}/deal-rooms/{deal_room_id}/evidence", status_code=201)
+async def add_deal_room_evidence(
+    org_id: str, deal_room_id: str, payload: DealEvidenceCreateRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        room = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_technology_deal_rooms WHERE org_id=$1::uuid AND deal_room_id=$2::uuid)",
+            org_id, deal_room_id)
+        if not room: raise HTTPException(404, detail={"code": "deal_room_not_found"})
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_technology_deal_evidence
+               (deal_room_id,added_by,evidence_type,title,source_url,storage_reference,notes)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7)
+               RETURNING evidence_id::text,evidence_type,title,verification_status,created_at""",
+            deal_room_id, subject, payload.evidence_type, payload.title,
+            payload.source_url, payload.storage_reference, payload.notes)
+    return {**dict(row), "note": "Evidence metadata recorded; any linked document and its authenticity remain unverified."}
+
+
+@router.get("/organisations/{org_id}/deal-rooms/{deal_room_id}")
+async def get_technology_deal_room(
+    org_id: str, deal_room_id: str, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        room = await conn.fetchrow(
+            """SELECT deal_room_id::text,title,deal_type,status,confidentiality_level,counterparty_name,
+                      currency,headline_value,opportunity_id::text,demand_id::text,created_at,updated_at
+               FROM oriom7_technology_deal_rooms WHERE org_id=$1::uuid AND deal_room_id=$2::uuid""",
+            org_id, deal_room_id)
+        if not room: raise HTTPException(404, detail={"code": "deal_room_not_found"})
+        evidence = await conn.fetch(
+            """SELECT evidence_id::text,evidence_type,title,source_url,storage_reference,
+                      verification_status,notes,created_at FROM oriom7_technology_deal_evidence
+               WHERE deal_room_id=$1::uuid ORDER BY created_at DESC""", deal_room_id)
+        terms = await conn.fetch(
+            """SELECT term_id::text,version,term_type,currency,amount,term_text,status,created_at
+               FROM oriom7_technology_deal_terms WHERE deal_room_id=$1::uuid
+               ORDER BY version DESC,created_at DESC""", deal_room_id)
+    return {"deal_room": dict(room), "evidence": [dict(x) for x in evidence], "terms": [dict(x) for x in terms]}
+
+
+@router.post("/organisations/{org_id}/deal-rooms/{deal_room_id}/terms", status_code=201)
+async def add_deal_room_term(
+    org_id: str, deal_room_id: str, payload: DealTermCreateRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    async with pool.acquire() as conn:
+        room = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_technology_deal_rooms WHERE org_id=$1::uuid AND deal_room_id=$2::uuid)",
+            org_id, deal_room_id)
+        if not room: raise HTTPException(404, detail={"code": "deal_room_not_found"})
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_technology_deal_terms
+               (deal_room_id,created_by,version,term_type,currency,amount,term_text)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7)
+               RETURNING term_id::text,version,term_type,currency,amount,status,created_at""",
+            deal_room_id, subject, payload.version, payload.term_type, payload.currency,
+            payload.amount, payload.term_text)
+    return {**dict(row), "note": "Proposed term recorded for internal review; it is not an accepted or binding offer."}
+
+
+@router.put("/organisations/{org_id}/deal-rooms/{deal_room_id}/status")
+async def update_deal_room_status(
+    org_id: str, deal_room_id: str, payload: DealRoomStatusRequest, request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """UPDATE oriom7_technology_deal_rooms SET status=$3,updated_at=now()
+               WHERE org_id=$1::uuid AND deal_room_id=$2::uuid
+               RETURNING deal_room_id::text,status,updated_at""",
+            org_id, deal_room_id, payload.status)
+    if not row: raise HTTPException(404, detail={"code": "deal_room_not_found"})
+    return dict(row)
 
 
 @router.post("/organisations/{org_id}/opportunities", status_code=201)
