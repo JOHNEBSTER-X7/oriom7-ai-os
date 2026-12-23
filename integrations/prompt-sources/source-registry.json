@@ -106,9 +106,13 @@
       "access": "Public Hub dataset API and dataset viewer; dataset-specific metadata and files",
       "public_read": true,
       "content_license": "dataset-specific; require explicit dataset card licence",
-      "ingestion": "dataset_metadata_first_then_license_gated_content",
-      "status": "documented_public_hub_surface_dataset_licences_vary",
-      "source_docs": "https://huggingface.co/docs/datasets/index"
+      "ingestion": "metadata_only_with_dataset_card_license_review",
+      "status": "connector_implemented_unvalidated",
+      "source_docs": "https://huggingface.co/docs/datasets/index",
+      "implemented_routes": [
+        "POST /v1/prompt-discovery/huggingface/datasets/search",
+        "POST /v1/prompt-discovery/huggingface/datasets/inspect"
+      ]
     },
     {
       "id": "prompttensor-promptbank",
@@ -152,8 +156,11 @@
       "access": "Public GitHub repository",
       "public_read": true,
       "content_license": "verify repository and skill-specific licence before ingestion",
-      "ingestion": "metadata_only_until_license_verified",
-      "status": "candidate_source_license_review_required"
+      "ingestion": "SKILL_md_frontmatter_metadata_only_pinned_to_commit",
+      "status": "connector_implemented_unvalidated",
+      "implemented_routes": [
+        "GET /v1/prompt-discovery/agent-skills/catalogue"
+      ]
     },
     {
       "id": "openai-skills",
@@ -163,8 +170,11 @@
       "access": "Public GitHub repository",
       "public_read": true,
       "content_license": "verify repository and skill-specific licence before ingestion",
-      "ingestion": "metadata_only_until_license_verified",
-      "status": "candidate_source_license_review_required"
+      "ingestion": "SKILL_md_frontmatter_metadata_only_pinned_to_commit",
+      "status": "connector_implemented_unvalidated",
+      "implemented_routes": [
+        "GET /v1/prompt-discovery/agent-skills/catalogue"
+      ]
     },
     {
       "id": "github-awesome-copilot",
@@ -174,8 +184,11 @@
       "access": "Public GitHub repository",
       "public_read": true,
       "content_license": "verify root and per-file licence; linked resources may differ",
-      "ingestion": "metadata_only_until_license_verified",
-      "status": "candidate_source_license_review_required"
+      "ingestion": "SKILL_md_frontmatter_metadata_only_pinned_to_commit",
+      "status": "connector_implemented_unvalidated",
+      "implemented_routes": [
+        "GET /v1/prompt-discovery/agent-skills/catalogue"
+      ]
     },
     {
       "id": "mcp-skills-extension",
