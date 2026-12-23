@@ -64,7 +64,7 @@ class UsageCreate(BaseModel):
     video_seconds:Decimal=Field(default=Decimal("0"),ge=0,max_digits=24,decimal_places=6)
     latency_ms:int|None=Field(default=None,ge=0)
     cost_microusd:int=Field(default=0,ge=0,le=10**15)
-    cost_source:Literal["estimated","provider_reported","invoice_import","manual"]="estimated"
+    cost_source:Literal["estimated","provider_reported","invoice_import","manual","unpriced"]="estimated"
     occurred_at:datetime|None=None
 
     @model_validator(mode="after")
