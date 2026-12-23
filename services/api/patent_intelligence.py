@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -13,7 +14,8 @@ from accessibility import authenticated_subject
 from public_data_sources import _member
 
 router = APIRouter(prefix="/v1/patent-intelligence", tags=["Patent & IP Intelligence"])
-USPTO_SEARCH_URL = "https://api.uspto.gov/api/v1/patent/applications/search"
+USPTO_BASE_URL = "https://api.uspto.gov/api/v1/patent/applications"
+USPTO_SEARCH_URL = f"{USPTO_BASE_URL}/search"
 TIMEOUT = 25.0
 MAX_RESPONSE_BYTES = 5_000_000
 
@@ -51,6 +53,71 @@ async def _search_uspto(query: str, offset: int, limit: int) -> tuple[Any, str]:
     if not isinstance(data, (dict, list)):
         raise HTTPException(status_code=502, detail={"code": "uspto_unexpected_response"})
     return data, USPTO_SEARCH_URL
+
+
+async def _get_uspto_application(application_number: str, resource: str | None = None) -> tuple[Any, str]:
+    api_key = os.getenv("USPTO_ODP_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail={"code": "uspto_api_key_not_configured"})
+    encoded_number = quote(application_number, safe="")
+    suffix = f"/{resource}" if resource else ""
+    url = f"{USPTO_BASE_URL}/{encoded_number}{suffix}"
+    try:
+        async with httpx.AsyncClient(
+            timeout=TIMEOUT,
+            follow_redirects=False,
+            headers={"X-API-KEY": api_key, "User-Agent": "ORIOM7-PatentIntelligence/1.0"},
+        ) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+            if len(response.content) > MAX_RESPONSE_BYTES:
+                raise HTTPException(status_code=502, detail={"code": "uspto_response_too_large"})
+            data = response.json()
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "uspto_provider_unavailable", "failure_type": type(exc).__name__},
+        ) from exc
+    if not isinstance(data, (dict, list)):
+        raise HTTPException(status_code=502, detail={"code": "uspto_unexpected_response"})
+    return data, url
+
+
+async def _audit_patent_query(pool, org_id: str, subject: str, query_type: str,
+                              parameters: dict[str, Any], data: Any, source_url: str) -> None:
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """INSERT INTO oriom7_public_data_queries
+               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+               VALUES($1::uuid,$2,'uspto',$3,$4::jsonb,$5::jsonb,$6,$7)""",
+            org_id, subject, query_type, json.dumps(parameters),
+            json.dumps({"source": "USPTO Open Data Portal"}), _result_count(data), source_url,
+        )
+
+
+def _application_number(value: str) -> str:
+    if not value or len(value) > 40 or not all(ch.isalnum() or ch in "/-." for ch in value):
+        raise HTTPException(status_code=422, detail={"code": "invalid_application_number"})
+    return value
+
+
+def _extract_bag(data: Any, key: str) -> list[dict[str, Any]]:
+    if not isinstance(data, dict):
+        return []
+    bag = data.get("patentFileWrapperDataBag", [])
+    if not isinstance(bag, list):
+        return []
+    output = []
+    for record in bag:
+        if isinstance(record, dict):
+            value = record.get(key)
+            if isinstance(value, list):
+                output.extend(item for item in value if isinstance(item, dict))
+            elif isinstance(value, dict):
+                output.append(value)
+    return output
 
 
 @router.get("/providers")
@@ -96,24 +163,57 @@ async def search_patents(
     pool = await _member(request, org_id, subject, True)
     data, source_url = await _search_uspto(payload.query, payload.offset, payload.limit)
     safe_parameters = {"query": payload.query, "offset": payload.offset, "limit": payload.limit}
-    async with pool.acquire() as conn:
-        await conn.execute(
-            """INSERT INTO oriom7_public_data_queries
-               (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
-               VALUES($1::uuid,$2,'uspto','patent_application_search',$3::jsonb,$4::jsonb,$5,$6)""",
-            org_id,
-            subject,
-            json.dumps(safe_parameters),
-            json.dumps({"source": "USPTO Open Data Portal", "offset": payload.offset, "limit": payload.limit}),
-            _result_count(data),
-            source_url,
-        )
+    await _audit_patent_query(pool, org_id, subject, "patent_application_search", safe_parameters, data, source_url)
     return {
         "provider": "uspto_odp",
         "query": payload.query,
         "source_url": source_url,
         "results": data,
         "warning": "Search results are discovery evidence, not legal advice, patent validity opinions, ownership verification or freedom-to-operate clearance. Confirm records and legal status in official registers.",
+    }
+
+
+@router.get("/organisations/{org_id}/applications/{application_number}")
+async def get_patent_application(
+    org_id: str,
+    application_number: str,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    application_number = _application_number(application_number)
+    data, source_url = await _get_uspto_application(application_number)
+    await _audit_patent_query(pool, org_id, subject, "patent_application_detail",
+                              {"application_number": application_number}, data, source_url)
+    return {
+        "provider": "uspto_odp",
+        "application_number": application_number,
+        "source_url": source_url,
+        "results": data,
+        "warning": "Bibliographic application data is not a legal status opinion or proof of current ownership.",
+    }
+
+
+@router.get("/organisations/{org_id}/applications/{application_number}/assignments")
+async def get_patent_assignments(
+    org_id: str,
+    application_number: str,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject)
+    application_number = _application_number(application_number)
+    data, source_url = await _get_uspto_application(application_number, "assignment")
+    assignments = _extract_bag(data, "assignmentBag")
+    await _audit_patent_query(pool, org_id, subject, "patent_assignment_history",
+                              {"application_number": application_number}, data, source_url)
+    return {
+        "provider": "uspto_odp",
+        "application_number": application_number,
+        "source_url": source_url,
+        "assignments": assignments,
+        "raw_response": data,
+        "warning": "Assignment records are recorded transactions, not a guaranteed current chain-of-title opinion. Review execution, recordation, corrective documents and subsequent transfers.",
     }
 
 
