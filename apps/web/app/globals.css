@@ -382,3 +382,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .explorer-request span { font-size:.78rem; font-weight:800; color:#176b37; }
 .explorer-request code { overflow-wrap:anywhere; }
 .explorer-response { max-height:440px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:16px; border-radius:10px; background:#151515; color:#f3f3f3; font:.85rem/1.5 ui-monospace,monospace; }
+
+.oauth-scope-list { display:flex; flex-wrap:wrap; gap:12px; }
+.oauth-scope-list label { display:inline-flex; align-items:center; gap:7px; font-weight:500; }
+.oauth-actions { display:flex; flex-wrap:wrap; gap:8px; }
