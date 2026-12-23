@@ -44,3 +44,8 @@ A workflow can specify a routing profile, estimated USD budget cap and privacy t
 
 ## Migration
 Apply migration 028 after migration 027 and the preceding migrations. It creates tenant agent profiles, workflow runs, ordered steps and audit events. No migration has been applied as part of this code change.
+
+## Background worker deployment
+A separate worker process is provided in services/api/agent_worker.py. Build it with services/api/worker.Dockerfile and run it with the same DATABASE_URL and model-provider environment as the API. Configure ORIOM7_AGENT_WORKER_POLL_SECONDS and ORIOM7_AGENT_WORKER_LEASE_SECONDS as appropriate. The worker uses PostgreSQL row locking with SKIP LOCKED so multiple worker replicas can claim different jobs. Jobs use bounded retries and transition to dead-letter status after the configured attempts. Expired worker leases are recovered on subsequent polling cycles.
+
+The worker only executes steps already in ready state. It does not bypass human approval. To execute queued jobs, deploy at least one worker process. If no worker is deployed, API requests can enqueue jobs but they will remain pending.
