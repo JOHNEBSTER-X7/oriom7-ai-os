@@ -222,5 +222,15 @@
     "non_approved_search": "operator_token_required",
     "versioning": "immutable content snapshots via migration 014",
     "execution": "never_auto_execute"
+  },
+  "evaluation_engine": {
+    "status": "implemented_unvalidated",
+    "routes": [
+      "POST /v1/prompt-evaluation/run",
+      "POST /v1/prompt-evaluation/compare"
+    ],
+    "supported": "Configured ORIOM7 providers; test-case execution; latency, token and provider-cost reporting",
+    "scoring": "Deterministic descriptive metrics only; no automatic quality or safety certification",
+    "security": "Operator-token protected; no tool execution exposed; prompt and test cases treated as untrusted data"
   }
 }
