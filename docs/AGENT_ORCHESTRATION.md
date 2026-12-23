@@ -173,3 +173,8 @@ Indexing is explicit and user-triggered; no background sync is implied. Provider
 - IMF, OECD, ONS, US Census and WTO are catalogued as pending adapters only; they are not presented as connected or callable.
 - Provider adapters have not been live-tested against credentials, quotas, licensing terms or every dataset. No automatic data refresh or harmonisation is claimed. Users must validate units, revisions, definitions and reuse terms.
 - Migration 037 has not been applied. Tests, CI, build and deployment have not been executed or verified.
+
+- Expanded the public-data provider network with a GLEIF LEI registry adapter for legal-name/country search, plus OpenAlex and Crossref scholarly metadata search adapters.
+- OpenAlex optional API credentials are read from deployment environment variable OPENALEX_API_KEY; Crossref Metadata Plus credentials, if supplied, are sent in the request header and excluded from stored query parameters.
+- GLEIF name matching is candidate discovery, not identity proof; validate returned LEI records against jurisdiction, registration number and address.
+- OpenAlex and Crossref provide bibliographic/research metadata, not patent ownership or freedom-to-operate opinions. USPTO and EPO patent services remain pending pending endpoint/product and credential validation.
