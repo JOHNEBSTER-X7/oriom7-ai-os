@@ -209,5 +209,18 @@
     "keep_proprietary_and_third_party_assets_separate": true,
     "no_paid_marketplace_scraping": true,
     "imported_prompts_are_untrusted": true
+  },
+  "catalogue_api": {
+    "status": "implemented_unvalidated",
+    "routes": [
+      "GET /v1/prompt-catalogue/search",
+      "GET /v1/prompt-catalogue/{record_id}",
+      "GET /v1/prompt-catalogue/{record_id}/versions",
+      "POST /v1/prompt-catalogue/{record_id}/review"
+    ],
+    "default_search_status": "approved",
+    "non_approved_search": "operator_token_required",
+    "versioning": "immutable content snapshots via migration 014",
+    "execution": "never_auto_execute"
   }
 }
