@@ -673,7 +673,7 @@ class PatentMonitorWatchCreateRequest(BaseModel):
     cadence_hours: int = Field(default=168,ge=24,le=2160)
 
 
-async def _insert_monitor_event(conn,org_id,watch_id,ip_asset_id,provider,event_type,severity,summary,previous,current,source_url):
+def _decode_json_column(value):\n    if isinstance(value,str):\n        try: return json.loads(value)\n        except ValueError: return value\n    return value\n\n\nasync def _insert_monitor_event(conn,org_id,watch_id,ip_asset_id,provider,event_type,severity,summary,previous,current,source_url):
     return await conn.fetchrow(
         """INSERT INTO oriom7_patent_monitor_events
            (org_id,watch_id,ip_asset_id,provider,event_type,severity,summary,previous_value,current_value,source_url)
@@ -800,12 +800,12 @@ async def check_patent_monitor_watch(org_id:str,watch_id:UUID,request:Request,
                     if removed:
                         detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
                             "family_members_removed","medium","Previously observed family members absent from latest provider response",old_family,removed,source_url))
-                    old_legal=previous["legal_event_records"] or []
+                    old_legal=_decode_json_column(previous["legal_event_records"]) or []
                     new_legal=[x for x in legal if x not in old_legal]
                     if new_legal:
                         detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
                             "legal_event_added","high","New patent legal-event records detected",old_legal,new_legal,source_url))
-                    old_assign=previous["assignment_records"] or []
+                    old_assign=_decode_json_column(previous["assignment_records"]) or []
                     if assignment!=old_assign:
                         detected.append(await _insert_monitor_event(conn,org_id,watch_id,watch["ip_asset_id"],watch["provider"],
                             "assignment_records_changed","high","Recorded assignment evidence changed",old_assign,assignment,source_url))
