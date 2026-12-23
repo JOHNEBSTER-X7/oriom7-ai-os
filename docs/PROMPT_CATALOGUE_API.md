@@ -3,7 +3,7 @@
 ## Search and retrieval
 
 - `GET /v1/prompt-catalogue/search` supports full-text matching across title, description and content, plus category, tag, prompt type, source and review-status filters.
-- Search defaults to `status=approved`. Use `status=all` only where the caller is authorised to inspect the full review queue.
+- Search defaults to `status=approved`. Any non-approved status filter (including `all`) requires the operator token in `X-ORIOM7-INGESTION-TOKEN`.
 - Search results omit prompt content. Use `GET /v1/prompt-catalogue/{record_id}` to retrieve an approved prompt.
 - `GET /v1/prompt-catalogue/{record_id}/versions` lists immutable content snapshots.
 
