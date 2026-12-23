@@ -272,3 +272,16 @@ def test_company_intelligence_routes_are_registered():
     paths={route.path for route in router.routes}
     assert "/v1/company-intelligence/organisations/{org_id}/profiles" in paths
     assert "/v1/company-intelligence/organisations/{org_id}/profiles/{profile_id}" in paths
+
+
+def test_market_intelligence_rejects_unknown_domain():
+    from market_intelligence import MarketResearchRequest
+    with pytest.raises(ValidationError):
+        MarketResearchRequest(domain="arbitrary",subject="Semiconductor market")
+
+def test_market_intelligence_routes_are_registered():
+    from market_intelligence import router
+    paths={route.path for route in router.routes}
+    assert "/v1/market-intelligence/domains" in paths
+    assert "/v1/market-intelligence/organisations/{org_id}/reports" in paths
+    assert "/v1/market-intelligence/organisations/{org_id}/reports/{report_id}" in paths
