@@ -363,3 +363,21 @@ Endpoints:
 Screening workflow states: draft, under_review, diligence, shortlisted, rejected, paused and closed. Records may capture indicative value/currency, source URL, evidence status, rationale and key risks. Linked opportunity, demand and deal-room IDs are checked against the same tenant before creation.
 
 The score is a prioritisation aid, not a valuation, investment recommendation, legal opinion or transaction approval. All ratings and evidence classifications are analyst-entered. The model does not validate title, liabilities, financial statements, regulatory compliance, market demand or seller authority. Migration 045 must be applied before these endpoints can be used.
+
+
+## Global corporate innovation and strategic partnership exchange
+
+Migration 046 adds an organisation-tenant innovation challenge registry and strategic partnership pipeline. Corporate challenges record the sponsoring organisation name, challenge brief, sector, technology keywords, target geographies, collaboration models, optional budget range/currency, TRL range, source and evidence classification. New challenges default to draft and unverified; an open listing is not proof of a live mandate, approved budget or authority to contract.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/innovation-challenges`
+- `GET /v1/technology-intelligence/organisations/{org_id}/innovation-challenges`
+- `GET /v1/technology-intelligence/organisations/{org_id}/innovation-challenges/{challenge_id}/matches`
+- `POST /v1/technology-intelligence/organisations/{org_id}/strategic-partnerships`
+- `GET /v1/technology-intelligence/organisations/{org_id}/strategic-partnerships`
+- `PUT /v1/technology-intelligence/organisations/{org_id}/strategic-partnerships/{partnership_id}/status`
+
+Challenge matching compares tenant-owned technology readiness projects using a deterministic score: shared technology keywords (15 points each, capped at 60), exact sector (20), project TRL within the challenge range (15) and geography text match (5). The response exposes factor-level reasons. This is a discovery shortlist, not an endorsement or verified introduction.
+
+Strategic partnership records track partner type, collaboration model, fit score, qualification status and pipeline stage. Qualification levels distinguish unverified, source recorded, identity checked and authority checked. These are operator-entered labels; the platform does not independently verify identity, institutional consent, IP title, budget, authority or willingness to partner. No external invitations, outreach, messaging, contract execution or payment is performed. Migration 046 must be applied before these endpoints can be used.
