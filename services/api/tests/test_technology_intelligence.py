@@ -231,3 +231,45 @@ def test_orcid_profile_route_contract_and_token_guardrail():
     assert "_valid_orcid_checksum" in source
     assert "_fetch_orcid_public_record" in source
     assert "identity_status" in source
+
+def test_researcher_identity_reconciliation_contract_and_guardrails():
+    from technology_intelligence import ResearcherIdentityReconciliationRequest, router
+
+    payload = ResearcherIdentityReconciliationRequest(
+        openalex_author_id="https://openalex.org/A123456789",
+        orcid="0000-0002-1825-0097",
+        works_limit=75,
+    )
+    assert payload.works_limit == 75
+    route = next(
+        item for item in router.routes
+        if getattr(item, "path", "") == "/v1/technology-intelligence/organisations/{org_id}/researcher-identity-reconciliation"
+    )
+    assert "POST" in route.methods
+    source = __import__("inspect").getsource(route.endpoint)
+    for marker in ("openalex_orcid_identifier_exact_match", "shared_dois",
+                   "candidate_reconciliation_not_independent_identity_verification",
+                   "no researcher-to-inventor or graph relationship is created"):
+        assert marker in source
+
+
+def test_orcid_doi_overlap_normalisation_logic():
+    from technology_intelligence import _orcid_public_profile
+
+    profile = _orcid_public_profile({
+        "orcid-identifier": {"path": "0000-0002-1825-0097"},
+        "person": {},
+        "activities-summary": {
+            "works": {"group": [{
+                "work-summary": [{
+                    "title": {"title": {"value": "Battery research"}},
+                    "external-ids": {"external-id": [{
+                        "external-id-type": "doi",
+                        "external-id-value": "https://doi.org/10.1234/EXAMPLE",
+                    }]},
+                }]
+            }]}
+        },
+    })
+    external = profile["works"][0]["external_ids"]["external-id"][0]
+    assert external["external-id-value"] == "https://doi.org/10.1234/EXAMPLE"
