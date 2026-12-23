@@ -261,9 +261,9 @@ async def patent_provider_catalogue():
             {
                 "id": "epo_ops",
                 "name": "European Patent Office Open Patent Services",
-                "status": "catalogued_adapter_pending",
-                "authentication": "OAuth client credentials",
-                "coverage": "Patent bibliographic, full-text and legal-event data; adapter not yet connected",
+                "status": "live_adapter",
+                "authentication": "OAuth client credentials via EPO_OPS_KEY and EPO_OPS_SECRET",
+                "coverage": "EPO OPS family members and returned legal-event records for publication identifiers; adapter connected, credentials required",
                 "documentation": "https://www.epo.org/en/searching-for-patents/data/web-services/ops",
             },
             {
