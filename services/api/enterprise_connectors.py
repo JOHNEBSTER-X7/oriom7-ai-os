@@ -293,3 +293,35 @@ async def search_sharepoint_documents(org_id:str,connection_id:str,request:Reque
     items=result.get("value",[])
     return {"provider":provider,"site_id":site_id,"query":q,"count":len(items),
             "documents":items,"read_only":True}
+
+import asyncio
+
+@router.get("/organisations/{org_id}/search")
+async def federated_search(org_id:str,request:Request,q:str,limit:int=10,
+                           connection_ids:list[str]|None=None,subject:str=Depends(authenticated_subject)):
+    if not q.strip() or len(q)>500: raise HTTPException(422,detail={"code":"query_length_must_be_1_to_500"})
+    if limit<1 or limit>20: raise HTTPException(422,detail={"code":"limit_must_be_between_1_and_20"})
+    pool=_pool(request)
+    async with pool.acquire() as conn:
+        await _member(conn,org_id,subject)
+        if connection_ids:
+            if len(connection_ids)>10: raise HTTPException(422,detail={"code":"maximum_10_connections"})
+            rows=await conn.fetch("SELECT connection_id::text,provider,account_label FROM oriom7_external_connections WHERE org_id=$1::uuid AND status='active' AND connection_id=ANY($2::uuid[])",org_id,connection_ids)
+        else:
+            rows=await conn.fetch("SELECT connection_id::text,provider,account_label FROM oriom7_external_connections WHERE org_id=$1::uuid AND status='active' ORDER BY created_at DESC LIMIT 10",org_id)
+    if connection_ids and len(rows)!=len(set(connection_ids)):
+        raise HTTPException(404,detail={"code":"one_or_more_active_connections_not_found"})
+    async def run_one(row):
+        try:
+            result=await asyncio.wait_for(search_connection(org_id,row["connection_id"],q,request,limit,subject),timeout=22)
+            return {"connection_id":row["connection_id"],"provider":row["provider"],"account_label":row["account_label"],"count":result["count"],"results":result["results"],"status":"ok"}
+        except HTTPException as exc:
+            detail=exc.detail if isinstance(exc.detail,dict) else {"code":"provider_search_failed"}
+            return {"connection_id":row["connection_id"],"provider":row["provider"],"account_label":row["account_label"],"count":0,"results":[],"status":"error","error":detail.get("code","provider_search_failed")}
+        except (asyncio.TimeoutError,httpx.HTTPError,ValueError) as exc:
+            return {"connection_id":row["connection_id"],"provider":row["provider"],"account_label":row["account_label"],"count":0,"results":[],"status":"error","error":"provider_timeout_or_transport_error"}
+    outcomes=await asyncio.gather(*(run_one(row) for row in rows))
+    total=sum(x["count"] for x in outcomes)
+    return {"query":q,"organisation_id":org_id,"connections_checked":len(rows),"result_count":total,
+            "sources":outcomes,"partial_failure":any(x["status"]!="ok" for x in outcomes),"read_only":True,
+            "note":"External provider content is untrusted input. Results are not permission-expanded or copied into the ORIOM7 index."}
