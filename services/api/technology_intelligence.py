@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
+
+import httpx
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,6 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from accessibility import authenticated_subject
 from public_data_sources import PublicDataQuery, _execute, _member
 from patent_intelligence import _search_uspto, _audit_patent_query
+
+HTTP_TIMEOUT = 25.0
+MAX_RESPONSE_BYTES = 5_000_000
 
 router = APIRouter(prefix="/v1/technology-intelligence", tags=["Global Technology & Innovation Intelligence"])
 
@@ -19,6 +25,15 @@ class TechnologyDiscoveryRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=300)
     patent_query: str | None = Field(default=None, min_length=3, max_length=500)
     limit_per_source: int = Field(default=10, ge=1, le=50)
+
+
+class CommercialisationDiscoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: str = Field(min_length=3, max_length=300)
+    include_nih_awards: bool = True
+    include_us_grants: bool = False
+    applicant_types: list[str] = Field(default_factory=list, max_length=10)
+    limit: int = Field(default=10, ge=1, le=50)
 
 
 def _openalex_profile(record: dict[str, Any]) -> dict[str, Any]:
@@ -61,6 +76,148 @@ def _crossref_profile(record: dict[str, Any]) -> dict[str, Any]:
                     for a in authors if isinstance(a, dict)],
         "source": "Crossref",
     }
+
+
+async def _post_json(url: str, payload: dict[str, Any], headers: dict[str, str] | None = None) -> tuple[Any, str]:
+    try:
+        async with httpx.AsyncClient(timeout=HTTP_TIMEOUT, follow_redirects=False,
+                                     headers={"User-Agent": "ORIOM7-TechnologyIntelligence/1.0", **(headers or {})}) as client:
+            response = await client.post(url, json=payload)
+            response.raise_for_status()
+            if len(response.content) > MAX_RESPONSE_BYTES:
+                raise HTTPException(502, detail={"code": "technology_provider_response_too_large"})
+            data = response.json()
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, detail={"code": "technology_provider_unavailable",
+                                         "failure_type": type(exc).__name__}) from exc
+    if not isinstance(data, (dict, list)):
+        raise HTTPException(502, detail={"code": "technology_provider_unexpected_response"})
+    return data, str(response.url)
+
+
+async def _nih_awards(topic: str, limit: int) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
+    url = "https://api.reporter.nih.gov/v2/projects/search"
+    payload = {
+        "criteria": {
+            "advanced_text_search": {
+                "operator": "and",
+                "search_field": "projecttitle,terms,abstracttext",
+                "search_text": topic,
+            }
+        },
+        "include_fields": [
+            "ApplId", "ProjectNum", "FiscalYear", "ProjectTitle", "AbstractText",
+            "Organization", "PrincipalInvestigators", "AwardAmount", "ProjectStartDate",
+            "ProjectEndDate", "AgencyIcFunding", "OpportunityNumber",
+        ],
+        "offset": 0,
+        "limit": min(limit, 50),
+        "sort_field": "project_start_date",
+        "sort_order": "desc",
+    }
+    data, source_url = await _post_json(url, payload)
+    rows = data.get("results", []) if isinstance(data, dict) else []
+    if not isinstance(rows, list):
+        raise HTTPException(502, detail={"code": "nih_reporter_unexpected_response"})
+    return [x for x in rows if isinstance(x, dict)], source_url, {
+        "provider": "nih_reporter", "total": data.get("meta", {}).get("total") if isinstance(data.get("meta"), dict) else None,
+        "records_returned": len(rows),
+    }
+
+
+async def _simpler_grants(topic: str, limit: int, applicant_types: list[str]) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
+    api_key = os.getenv("SIMPLER_GRANTS_API_KEY")
+    if not api_key:
+        raise HTTPException(503, detail={"code": "simpler_grants_api_key_not_configured"})
+    filters: dict[str, Any] = {"opportunity_status": {"one_of": ["posted", "forecasted"]}}
+    if applicant_types:
+        filters["applicant_type"] = {"one_of": applicant_types}
+    payload = {
+        "query": topic[:100],
+        "filters": filters,
+        "pagination": {
+            "page_offset": 1,
+            "page_size": min(limit, 50),
+            "sort_order": [{"order_by": "post_date", "sort_direction": "descending"}],
+        },
+    }
+    data, source_url = await _post_json(
+        "https://api.simpler.grants.gov/v1/opportunities/search",
+        payload, {"X-API-Key": api_key, "Content-Type": "application/json"},
+    )
+    rows = data.get("data", []) if isinstance(data, dict) else []
+    if not isinstance(rows, list):
+        raise HTTPException(502, detail={"code": "simpler_grants_unexpected_response"})
+    return [x for x in rows if isinstance(x, dict)], source_url, {
+        "provider": "simpler_grants", "pagination": data.get("pagination_info") if isinstance(data, dict) else None,
+    }
+
+
+@router.post("/organisations/{org_id}/commercialisation-discovery", status_code=200)
+async def discover_commercialisation_and_funding(
+    org_id: str,
+    payload: CommercialisationDiscoveryRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    result: dict[str, Any] = {
+        "topic": payload.topic, "research_awards": [], "funding_opportunities": [],
+        "technology_transfer_pathways": [
+            {"pathway": "university technology-transfer office", "status": "referral_workflow_not_integrated",
+             "note": "Identify the relevant institution from publication affiliations, then verify its official TTO contact and licensing process."},
+            {"pathway": "research-to-startup / spinout", "status": "candidate_pathway",
+             "note": "Requires confirmation from the institution, inventors and relevant rights holders."},
+            {"pathway": "industry research collaboration", "status": "candidate_pathway",
+             "note": "A publication or award does not establish that a collaboration opportunity is open."},
+        ],
+        "limitations": [],
+    }
+    if payload.include_nih_awards:
+        try:
+            rows, source_url, metadata = await _nih_awards(payload.topic, payload.limit)
+            result["research_awards"] = rows
+            async with pool.acquire() as conn:
+                await conn.execute(
+                    """INSERT INTO oriom7_public_data_queries
+                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                       VALUES($1::uuid,$2,'nih_reporter','research_award_search',$3::jsonb,$4::jsonb,$5,$6)""",
+                    org_id, subject, json.dumps({"topic": payload.topic, "limit": payload.limit}),
+                    json.dumps(metadata), len(rows), source_url,
+                )
+        except HTTPException as exc:
+            result["limitations"].append({"provider": "nih_reporter",
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"})
+    if payload.include_us_grants:
+        try:
+            rows, source_url, metadata = await _simpler_grants(payload.topic, payload.limit, payload.applicant_types)
+            result["funding_opportunities"] = rows
+            async with pool.acquire() as conn:
+                conn.execute  # Keep audit writes in the same awaited tenant ledger operation.
+                await conn.execute(
+                    """INSERT INTO oriom7_public_data_queries
+                       (org_id,created_by,provider,query_type,query_parameters,response_metadata,result_count,source_url)
+                       VALUES($1::uuid,$2,'simpler_grants','grant_opportunity_search',$3::jsonb,$4::jsonb,$5,$6)""",
+                    org_id, subject, json.dumps({"topic": payload.topic, "limit": payload.limit,
+                                                "applicant_types": payload.applicant_types}),
+                    json.dumps(metadata), len(rows), source_url,
+                )
+        except HTTPException as exc:
+            result["limitations"].append({"provider": "simpler_grants",
+                "code": exc.detail.get("code") if isinstance(exc.detail, dict) else "provider_error"})
+    result["counts"] = {
+        "research_awards": len(result["research_awards"]),
+        "funding_opportunities": len(result["funding_opportunities"]),
+    }
+    result["warning"] = (
+        "Historical research awards are not open funding opportunities. Grants search results are not eligibility "
+        "determinations. Funding records and publication affiliations do not prove that a technology is available "
+        "for licensing, that an institution owns it, or that a spinout/collaboration is approved. Confirm deadlines, "
+        "eligibility, award terms and IP rights with the funding agency and rights holders."
+    )
+    return result
 
 
 @router.get("/providers")
