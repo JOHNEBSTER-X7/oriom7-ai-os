@@ -121,7 +121,10 @@ async def get_run(org_id:str,run_id:uuid.UUID,request:Request,subject:str=Depend
   if not run: raise HTTPException(404,detail={"code":"agent_run_not_found"})
   steps=await conn.fetch("""SELECT step_id::text,sequence_no,agent_role,objective,required_tool,requires_approval,approved_by,approved_at,status,result,error_code,started_at,completed_at
    FROM oriom7_agent_steps WHERE run_id=$1 ORDER BY sequence_no""",run_id)
- return {"run":dict(run),"steps":[{**dict(s),"result":_json(s["result"])} for s in steps]}
+ events=await conn.fetch("""SELECT event_id::text,step_id::text,actor_subject,event_type,detail,created_at
+   FROM oriom7_agent_audit_events WHERE run_id=$1 ORDER BY created_at""",run_id)
+ return {"run":dict(run),"steps":[{**dict(s),"result":_json(s["result"])} for s in steps],
+  "audit_events":[{**dict(e),"detail":_json(e["detail"])} for e in events]}
 
 @router.post("/organisations/{org_id}/runs/{run_id}/steps/{step_id}/approve")
 async def approve_step(org_id:str,run_id:uuid.UUID,step_id:uuid.UUID,request:Request,subject:str=Depends(authenticated_subject)):
@@ -158,6 +161,13 @@ async def execute_step(org_id:str,run_id:uuid.UUID,step_id:uuid.UUID,request:Req
     raise HTTPException(409,detail={"code":"agent_run_terminal"})
    earlier=await conn.fetchval("SELECT count(*) FROM oriom7_agent_steps WHERE run_id=$1 AND sequence_no<$2 AND status<>'completed'",run_id,row["sequence_no"])
    if earlier: raise HTTPException(409,detail={"code":"earlier_steps_incomplete"})
+   prior_rows=await conn.fetch("""SELECT sequence_no,result FROM oriom7_agent_steps
+    WHERE run_id=$1 AND sequence_no<$2 AND status='completed' ORDER BY sequence_no""",run_id,row["sequence_no"])
+   prior_results=[_json(item["result"]) for item in prior_rows if item["result"]]
+   spent_usd=sum(float(item.get("estimated_cost_usd") or 0) for item in prior_results)
+   remaining_budget_usd=(row["budget_cap_microusd"]/1_000_000-spent_usd) if row["budget_cap_microusd"] is not None else None
+   if remaining_budget_usd is not None and remaining_budget_usd<=0:
+    raise HTTPException(422,detail={"code":"agent_run_budget_exhausted"})
    await conn.execute("UPDATE oriom7_agent_steps SET status='running',started_at=NOW() WHERE step_id=$1",step_id)
    await conn.execute("UPDATE oriom7_agent_runs SET status='running',started_at=COALESCE(started_at,NOW()) WHERE run_id=$1",run_id)
    await conn.execute("""INSERT INTO oriom7_agent_audit_events(run_id,step_id,actor_subject,event_type)
@@ -169,12 +179,14 @@ async def execute_step(org_id:str,run_id:uuid.UUID,step_id:uuid.UUID,request:Req
    if retrieval is None: raise RuntimeError("retrieval_unavailable")
    results=await retrieval.search(row["objective"],limit=8)
    context="\n".join(f"[S{i}] {item.title}: {item.snippet} ({item.canonical_url})" for i,item in enumerate(results,1))
-   prompt=f"Workflow objective: {row['run_objective']}\nStep objective: {row['objective']}\nRetrieved excerpts:\n{context or 'No evidence retrieved.'}"
+   prior_context="\n\n".join(f"Completed step {i+1}: {item.get('text','')}" for i,item in enumerate(prior_results))
+   prompt=f"Workflow objective: {row['run_objective']}\nStep objective: {row['objective']}\nPrior approved workflow outputs:\n{prior_context or 'None.'}\nRetrieved excerpts:\n{context or 'No evidence retrieved.'}"
    system+=" Use only retrieved excerpts for factual claims. Cite [S#] labels. State gaps."
   else:
-   prompt=f"Workflow objective: {row['run_objective']}\nStep objective: {row['objective']}\nProduce the requested output. Do not claim that reports or external actions were saved."
+   prior_context="\n\n".join(f"Completed step {i+1}: {item.get('text','')}" for i,item in enumerate(prior_results))
+   prompt=f"Workflow objective: {row['run_objective']}\nStep objective: {row['objective']}\nPrior approved workflow outputs:\n{prior_context or 'None.'}\nProduce the requested output. Do not claim that reports or external actions were saved."
   result,fallback=await orchestrator.generate(prompt,system,1600,profile=row["routing_profile"],mode="business",
-    max_cost_usd=(row["budget_cap_microusd"]/1_000_000 if row["budget_cap_microusd"] else None),privacy_tier=row["privacy_tier"])
+    max_cost_usd=remaining_budget_usd,privacy_tier=row["privacy_tier"])
   result_json={"provider":result.provider,"model":result.model,"text":result.text,"input_tokens":result.input_tokens,
     "output_tokens":result.output_tokens,"estimated_cost_usd":result.estimated_cost_usd,"fallback_used":fallback}
   async with pool.acquire() as conn:
