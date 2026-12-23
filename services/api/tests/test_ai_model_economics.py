@@ -60,3 +60,42 @@ def test_native_provider_configuration_is_opt_in(monkeypatch):
     monkeypatch.setenv("ORIOM7_MODEL_FALLBACK","google_ai")
     orchestrator=build_orchestrator_from_env()
     assert [p.name for p in orchestrator.providers][:4] == ["anthropic","google_ai","aws_bedrock","google_vertex"]
+
+from model_orchestration import ModelOrchestrator, ModelResult
+
+class RoutingStub:
+    def __init__(self,name,quality="standard",latency="standard",private=False,input_rate=None,output_rate=None):
+        self.name=name
+        self.model=f"{name}-model"
+        self.quality_tier=quality
+        self.latency_class=latency
+        self.private_deployment=private
+        self.input_rate=input_rate
+        self.output_rate=output_rate
+    async def generate(self,prompt,instructions,max_output_tokens):
+        return ModelResult(self.name,self.model,"ok",10,10,20,None,None)
+
+def test_router_prefers_low_latency_provider_for_latency_profile():
+    slow=RoutingStub("slow",latency="slow")
+    fast=RoutingStub("fast",latency="fast")
+    router=ModelOrchestrator([slow,fast])
+    assert router.rank_providers("hello","system",100,profile="low_latency")[0].name=="fast"
+
+def test_router_restricts_to_private_deployments_for_restricted_data():
+    hosted=RoutingStub("hosted",private=False)
+    private=RoutingStub("private",private=True)
+    router=ModelOrchestrator([hosted,private])
+    ranked=router.rank_providers("confidential input","system",100,privacy_tier="restricted")
+    assert [p.name for p in ranked]==["private"]
+
+def test_router_enforces_budget_only_when_cost_is_known():
+    unknown=RoutingStub("unknown")
+    affordable=RoutingStub("affordable",input_rate=1.0,output_rate=1.0)
+    expensive=RoutingStub("expensive",input_rate=100000.0,output_rate=100000.0)
+    router=ModelOrchestrator([unknown,expensive,affordable])
+    ranked=router.rank_providers("hi","sys",100,max_cost_usd=0.01)
+    assert [p.name for p in ranked]==["affordable"]
+
+def test_router_rejects_unknown_routing_profile_to_balanced():
+    router=ModelOrchestrator([RoutingStub("one"),RoutingStub("two")])
+    assert len(router.rank_providers("hello","system",100,profile="invalid"))==2
