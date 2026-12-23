@@ -157,3 +157,18 @@ Request fields:
 The endpoint retrieves USPTO inventor-labelled records and compares their names with the supplied researcher name using normalised exact full-name equality. It reports candidate matches separately from non-matches and audits the comparison. It does not use fuzzy matching, retrieve or validate the ORCID record, or create graph edges.
 
 An exact name match is not identity resolution and does not prove inventorship, employment, affiliation, ownership or licensing authority. Homonyms and name changes can create false positives or false negatives. A qualified reviewer must inspect authoritative identity, institutional and patent prosecution evidence before confirming any relationship.
+
+## ORCID public researcher profile integration
+
+A tenant-scoped endpoint is available:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/orcid-public-profile`
+
+Request:
+`{"orcid":"0000-0002-1825-0097"}`
+
+Configure `ORCID_PUBLIC_API_TOKEN` in the API runtime. The adapter calls the ORCID Public API v3 record endpoint using a bearer token and requests JSON. It validates the ORCID checksum before making the request.
+
+The response extracts public name and other-name fields, biography, researcher URLs, employment summaries, education summaries and works where present. The query is audited in `oriom7_public_data_queries`. Only public record fields are returned; private or restricted fields are not accessible through this integration.
+
+An ORCID identifier and profile are not proof of legal identity, current employment, patent inventorship, IP ownership or institutional authority. Profile information may be user- or trusted-party supplied, incomplete or outdated. Check current affiliation directly with the institution and verify patent and rights evidence separately. The endpoint does not automatically link the ORCID record to OpenAlex or create graph edges.
