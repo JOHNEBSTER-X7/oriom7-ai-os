@@ -435,3 +435,27 @@ def test_strategic_partnership_requires_bounded_pipeline_and_qualification():
             collaboration_model="research", fit_score=101,
             rationale="Candidate research partnership requiring independent qualification.",
         )
+
+
+def test_institution_profile_request_defaults_to_unverified_candidate():
+    from technology_intelligence import InstitutionPartnershipProfileRequest
+    profile = InstitutionPartnershipProfileRequest(
+        institution_name="Example Research Institute", institution_type="research_institute",
+        country_code="gb", technology_capabilities=["battery recycling"],
+        collaboration_models=["joint_development"],
+    )
+    assert profile.evidence_status == "unverified"
+    assert profile.profile_status == "candidate"
+
+
+def test_institution_challenge_fit_is_explainable_and_bounded():
+    from technology_intelligence import _institution_challenge_fit
+    result = _institution_challenge_fit(
+        {"technology_keywords":["battery","recycling"],"sector":"CleanTech",
+         "target_geographies":["GB"],"collaboration_models":["joint_development"]},
+        {"technology_capabilities":["battery","recycling"],"sectors":["CleanTech"],
+         "country_code":"GB","collaboration_models":["joint_development"]},
+    )
+    assert result["fit_score"] == 100
+    assert result["matched_capabilities"] == ["battery","recycling"]
+    assert sum(item["points"] for item in result["reasons"]) == 100
