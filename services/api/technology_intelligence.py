@@ -52,6 +52,38 @@ class TechnologyReadinessAssessmentRequest(BaseModel):
     evidence_url: str | None = Field(default=None, max_length=2000)
 
 
+
+class TechnologyAcquisitionScreenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    opportunity_id: str | None = None
+    demand_id: str | None = None
+    deal_room_id: str | None = None
+    target_name: str = Field(min_length=2, max_length=240)
+    target_type: str = Field(pattern="^(company|spinout|patent_portfolio|technology_asset|research_institution|other)$")
+    strategic_fit: int = Field(ge=0, le=5)
+    technology_maturity: int = Field(ge=0, le=5)
+    ip_position: int = Field(ge=0, le=5)
+    market_potential: int = Field(ge=0, le=5)
+    commercial_evidence: int = Field(ge=0, le=5)
+    team_and_execution: int = Field(ge=0, le=5)
+    regulatory_and_compliance: int = Field(ge=0, le=5)
+    integration_feasibility: int = Field(ge=0, le=5)
+    currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    indicative_value: float | None = Field(default=None, ge=0, le=1_000_000_000_000)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|independently_reviewed|rights_holder_confirmed)$")
+    rationale: str = Field(min_length=10, max_length=8000)
+    key_risks: list[str] = Field(default_factory=list, max_length=40)
+    source_url: str | None = Field(default=None, max_length=2000)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class TechnologyAcquisitionScreenStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    screening_status: str = Field(pattern="^(draft|under_review|diligence|shortlisted|rejected|paused|closed)$")
+    evidence_status: str | None = Field(default=None, pattern="^(unverified|source_recorded|independently_reviewed|rights_holder_confirmed)$")
+    rationale: str | None = Field(default=None, min_length=10, max_length=8000)
+
+
 class TechnologyDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: str = Field(min_length=3, max_length=300)
@@ -1584,5 +1616,130 @@ async def list_technology_readiness_assessments(
             "SELECT count(*) FROM oriom7_technology_readiness_assessments WHERE org_id=$1::uuid AND project_id=$2::uuid",
             org_id, project_id)
     return {"assessments": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+
+
+
+@router.post("/organisations/{org_id}/acquisition-screens", status_code=201)
+async def create_technology_acquisition_screen(
+    org_id: str,
+    payload: TechnologyAcquisitionScreenRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if not any((payload.opportunity_id, payload.demand_id, payload.deal_room_id)):
+        raise HTTPException(422, detail={"code": "acquisition_screen_requires_linked_record"})
+    if payload.source_url and not payload.source_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    # Transparent weighted screening rubric; inputs are analyst-entered 0-5 ratings.
+    weights = {
+        "strategic_fit": 20, "technology_maturity": 10, "ip_position": 20,
+        "market_potential": 15, "commercial_evidence": 10, "team_and_execution": 10,
+        "regulatory_and_compliance": 10, "integration_feasibility": 5,
+    }
+    weighted_score = round(sum(getattr(payload, key) * weight / 5 for key, weight in weights.items()), 2)
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            if payload.opportunity_id:
+                ok = await conn.fetchval(
+                    "SELECT EXISTS(SELECT 1 FROM oriom7_technology_opportunities WHERE org_id=$1::uuid AND opportunity_id=$2::uuid)",
+                    org_id, payload.opportunity_id)
+                if not ok: raise HTTPException(404, detail={"code": "linked_opportunity_not_found"})
+            if payload.demand_id:
+                ok = await conn.fetchval(
+                    "SELECT EXISTS(SELECT 1 FROM oriom7_corporate_demand_profiles WHERE org_id=$1::uuid AND demand_id=$2::uuid)",
+                    org_id, payload.demand_id)
+                if not ok: raise HTTPException(404, detail={"code": "linked_demand_not_found"})
+            if payload.deal_room_id:
+                ok = await conn.fetchval(
+                    "SELECT EXISTS(SELECT 1 FROM oriom7_technology_deal_rooms WHERE org_id=$1::uuid AND deal_room_id=$2::uuid)",
+                    org_id, payload.deal_room_id)
+                if not ok: raise HTTPException(404, detail={"code": "linked_deal_room_not_found"})
+            row = await conn.fetchrow(
+                """INSERT INTO oriom7_technology_acquisition_screens
+                   (org_id,created_by,opportunity_id,demand_id,deal_room_id,target_name,target_type,
+                    strategic_fit,technology_maturity,ip_position,market_potential,commercial_evidence,
+                    team_and_execution,regulatory_and_compliance,integration_feasibility,weighted_score,
+                    currency,indicative_value,evidence_status,rationale,key_risks,source_url,metadata)
+                   VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
+                          $16,$17,$18,$19,$20,$21,$22,$23::jsonb)
+                   RETURNING screen_id::text,target_name,target_type,strategic_fit,technology_maturity,
+                     ip_position,market_potential,commercial_evidence,team_and_execution,
+                     regulatory_and_compliance,integration_feasibility,weighted_score,evidence_status,
+                     screening_status,created_at""",
+                org_id, subject, payload.opportunity_id, payload.demand_id, payload.deal_room_id,
+                payload.target_name, payload.target_type, payload.strategic_fit, payload.technology_maturity,
+                payload.ip_position, payload.market_potential, payload.commercial_evidence,
+                payload.team_and_execution, payload.regulatory_and_compliance, payload.integration_feasibility,
+                weighted_score, payload.currency, payload.indicative_value, payload.evidence_status,
+                payload.rationale, payload.key_risks, payload.source_url, json.dumps(payload.metadata))
+    return {
+        **dict(row),
+        "scoring_method": "weighted analyst screening rubric; each dimension 0-5",
+        "weights_percent": weights,
+        "warning": "Screening score is not an investment recommendation, valuation, legal opinion or proof of ownership. Scores and evidence status are analyst-entered; independently verify IP title, liabilities, financials, regulatory position and authority before any transaction.",
+    }
+
+
+@router.get("/organisations/{org_id}/acquisition-screens")
+async def list_technology_acquisition_screens(
+    org_id: str,
+    request: Request,
+    screening_status: str | None = Query(default=None, pattern="^(draft|under_review|diligence|shortlisted|rejected|paused|closed)$"),
+    target_type: str | None = Query(default=None, pattern="^(company|spinout|patent_portfolio|technology_asset|research_institution|other)$"),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    minimum_score: float | None = Query(default=None, ge=0, le=100),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT screen_id::text,opportunity_id::text,demand_id::text,deal_room_id::text,target_name,
+                      target_type,strategic_fit,technology_maturity,ip_position,market_potential,
+                      commercial_evidence,team_and_execution,regulatory_and_compliance,
+                      integration_feasibility,weighted_score,currency,indicative_value,evidence_status,
+                      screening_status,rationale,key_risks,source_url,created_at,updated_at
+               FROM oriom7_technology_acquisition_screens
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR screening_status=$2)
+                 AND ($3::text IS NULL OR target_type=$3)
+                 AND ($4::numeric IS NULL OR weighted_score >= $4)
+                 AND ($5::text IS NULL OR lower(target_name) LIKE '%'||lower($5)||'%'
+                      OR lower(rationale) LIKE '%'||lower($5)||'%')
+               ORDER BY weighted_score DESC,updated_at DESC LIMIT $6 OFFSET $7""",
+            org_id, screening_status, target_type, minimum_score, keyword, limit, offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_technology_acquisition_screens
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR screening_status=$2)
+                 AND ($3::text IS NULL OR target_type=$3)
+                 AND ($4::numeric IS NULL OR weighted_score >= $4)
+                 AND ($5::text IS NULL OR lower(target_name) LIKE '%'||lower($5)||'%'
+                      OR lower(rationale) LIKE '%'||lower($5)||'%')""",
+            org_id, screening_status, target_type, minimum_score, keyword)
+    return {"screens": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.put("/organisations/{org_id}/acquisition-screens/{screen_id}/status")
+async def update_technology_acquisition_screen_status(
+    org_id: str,
+    screen_id: str,
+    payload: TechnologyAcquisitionScreenStatusRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """UPDATE oriom7_technology_acquisition_screens
+               SET screening_status=$3,evidence_status=coalesce($4,evidence_status),
+                   rationale=coalesce($5,rationale),updated_at=now()
+               WHERE org_id=$1::uuid AND screen_id=$2::uuid
+               RETURNING screen_id::text,target_name,screening_status,evidence_status,weighted_score,updated_at""",
+            org_id, screen_id, payload.screening_status, payload.evidence_status, payload.rationale)
+    if not row:
+        raise HTTPException(404, detail={"code": "acquisition_screen_not_found"})
+    return dict(row)
 
 
