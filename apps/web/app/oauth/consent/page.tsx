@@ -1,8 +1,8 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {Suspense,useEffect,useMemo,useState} from "react";
 import {useSearchParams} from "next/navigation";
 type Details={application:string;client_id:string;redirect_uri:string;response_type:string;scope:string;state:string;code_challenge:string;code_challenge_method:string;consent_required:boolean};
-export default function OAuthConsentPage(){
+function OAuthConsentContent(){
  const params=useSearchParams();const [details,setDetails]=useState<Details|null>(null);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const query=useMemo(()=>new URLSearchParams(params.toString()),[params]);
  useEffect(()=>{let active=true;fetch("/api/developer/oauth/authorize?"+query.toString(),{credentials:"same-origin",cache:"no-store"})
@@ -27,3 +27,5 @@ export default function OAuthConsentPage(){
   </>}
  </section></main>;
 }
+
+export default function OAuthConsentPage(){return <Suspense fallback={<main className="oauth-consent-shell"><p>Loading secure authorisation…</p></main>}><OAuthConsentContent/></Suspense>;}
