@@ -44,8 +44,11 @@ async def search_catalogue(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0, le=100000),
     _subject: str = Depends(authenticated_subject),
+    ingestion_token: str | None = Header(default=None, alias="X-ORIOM7-INGESTION-TOKEN"),
 ):
-    """Search prompt records. Public-facing default is approved-only."""
+    """Search prompt records. Non-approved review queues require operator token."""
+    if status != "approved":
+        _require_operator(ingestion_token)
     pool = _pool(request)
     clauses, args = [], []
     def bind(value: Any) -> str:
