@@ -62,3 +62,18 @@ Combine explainable candidate matching across technology keywords, CPC/IPC class
 
 ## Validation and delivery status
 Migration 049 and this workflow specification establish the persistence model and implementation contract. API routes, UI, automated tests, migration execution, live provider validation, CI/build and deployment remain separate validation/delivery steps and must not be represented as complete until executed.
+
+
+## Implemented API slice
+
+The existing FastAPI technology-intelligence router now exposes:
+- Create and list commercialisation cases.
+- Retrieve a case with its participant and evidence summaries.
+- Advance a case through an explicit lifecycle transition map.
+- Add candidate participants with consent/authority left unverified.
+- Add evidence metadata with optional SHA-256 integrity hash.
+- Retrieve the case event timeline.
+
+The API uses the existing authenticated subject and organisation membership helper. Linked source records are checked against the same organisation before case creation. Case creation, participant/evidence insertion and corresponding event creation use database transactions. Stage changes lock the case row and reject invalid transitions.
+
+Evidence and participant status are deliberately not promoted by client input. This API slice does not yet implement privileged evidence review, consent recording, external invitations, document upload, commercial matching, TTO dashboard UI or legal contract execution. The database migration must be applied before the routes can operate.
