@@ -28,3 +28,21 @@ API key scopes: `ai-economics:read` and `ai-economics:write`.
 
 ## Limitations / next integrations
 This foundation does not yet call provider APIs, ingest provider billing exports, discover models dynamically, reconcile invoices, apply rate cards, or calculate customer-level AI gross margin. Those require provider-specific adapters, credential management, pricing snapshots and usage attribution. Tests are authored but must be executed in CI before deployment. Migration 025 must be applied after migrations 011–024.
+
+## Provider orchestration configuration
+
+The existing provider-neutral orchestration supports OpenAI and DeepSeek using their configured adapters, plus opt-in OpenAI-compatible Chat Completions endpoints. Supported compatible keys include `mistral`, `groq`, `together_ai`, `fireworks_ai`, `openrouter`, `perplexity`, `nvidia_nim`, `ollama`, `deepinfra`, `cerebras` and `novita_ai`.
+
+Set `ORIOM7_COMPATIBLE_PROVIDERS` to a comma-separated allowlist, then configure for each provider:
+- `ORIOM7_<PROVIDER>_API_KEY` (Ollama may use local placeholder `local`)
+- `ORIOM7_<PROVIDER>_MODEL`
+- Optional `ORIOM7_<PROVIDER>_BASE_URL`
+- Optional `ORIOM7_<PROVIDER>_INPUT_USD_PER_MILLION`
+- Optional `ORIOM7_<PROVIDER>_OUTPUT_USD_PER_MILLION`
+
+For example, `ORIOM7_COMPATIBLE_PROVIDERS=groq,together_ai,mistral`. Existing primary/fallback selection remains controlled by `ORIOM7_MODEL_PRIMARY` and `ORIOM7_MODEL_FALLBACK`. Only explicitly configured providers with a model identifier are loaded. Do not put provider secrets in source control.
+
+The assistant endpoint now attempts to append usage and latency to the organisation ledger when the request carries a tenant organisation context from API-key authentication. Cookie-authenticated requests are not assigned to an organisation by guesswork. Ledger failures are logged and do not fail an otherwise successful assistant response. If provider rate cards are not configured, the recorded cost is zero and must be treated as unpriced rather than free inference.
+
+## Not yet implemented
+Anthropic Messages and Gemini native adapters, AWS Bedrock and Vertex native adapters, provider model discovery, automated invoice import/reconciliation, provider health probes, dynamic quality/cost/latency routing, per-customer workload attribution, live FX and billing currency conversion, and production-grade credential vault integration remain separate work items. The generic compatible adapter must not be assumed to support provider-specific features such as tool calling, image input, structured output or streaming.
