@@ -149,3 +149,15 @@ Listing creation now accepts field of use, target territories, indicative commer
 ### Publication safeguards
 
 Publishing a licensing listing now requires the linked TTO profile to have both institution-confirmed evidence status and a human-confirmed ROR identity. Otherwise the API returns a conflict and keeps the listing unpublished. This is an initial workflow gate; it does not independently prove the person operating the account has authority to bind the institution, nor does it validate patent title or actual availability. A dedicated institution-admin verification and delegated-authority process remains necessary.
+
+
+## Global patent portfolio intelligence
+
+Migration 052 adds tenant-scoped patent portfolio evidence snapshots linked to existing IP asset records. New endpoints:
+
+- `POST /v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence/refresh`
+- `GET /v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence`
+
+The refresh operation uses the existing USPTO ODP adapter to retrieve application bibliographic data, recorded assignment transactions, domestic continuity and foreign-priority relationships, and CPC/IPC technology classifications. It stores timestamped, source-linked snapshots rather than overwriting the asset's recorded legal or ownership status. The response includes transparent portfolio signals and limitations.
+
+The family response is limited to the USPTO domestic continuity and foreign-priority data exposed by ODP; it is not a comprehensive global family graph. Assignment data is not a chain-of-title opinion. No automatic expiry, legal-status or ownership conclusion is made. European Patent Office OPS and WIPO adapters remain separate future integrations.
