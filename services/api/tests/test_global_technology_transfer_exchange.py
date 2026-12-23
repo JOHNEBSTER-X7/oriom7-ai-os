@@ -195,3 +195,24 @@ def test_epo_ops_credentials_fail_closed_when_missing(monkeypatch):
     with pytest.raises(Exception):
         import asyncio
         asyncio.run(_epo_ops_access_token())
+
+
+def test_patent_monitoring_routes_and_watch_contract():
+    from patent_intelligence import PatentMonitorWatchCreateRequest, router
+    payload = PatentMonitorWatchCreateRequest(provider="epo_ops",cadence_hours=72)
+    assert payload.cadence_hours == 72
+    paths = {route.path for route in router.routes}
+    assert "/v1/patent-intelligence/organisations/{org_id}/monitor-watches" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/monitor-watches/{watch_id}/check" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/monitor-events" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/monitor-events/{event_id}/acknowledge" in paths
+
+
+def test_patent_monitoring_schema_tracks_source_changes_and_acknowledgement():
+    from pathlib import Path
+    migration = (Path(__file__).parents[1] / "migrations" / "054_patent_monitoring_and_change_events.sql").read_text()
+    assert "oriom7_patent_monitor_watches" in migration
+    assert "oriom7_patent_monitor_events" in migration
+    for event in ("family_members_added","family_members_removed","legal_event_added","assignment_records_changed","provider_check_failed"):
+        assert event in migration
+    assert "acknowledged_at" in migration
