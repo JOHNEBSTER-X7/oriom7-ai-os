@@ -144,3 +144,8 @@ New endpoints:
 - `GET /v1/technology-intelligence/organisations/{org_id}/licensing-marketplace` — browse published listings within the tenant workspace, filter by keyword, country and licensing model.
 
 Listing creation now accepts field of use, target territories, indicative commercial terms and an institutional contact URL. New listings remain draft by default. Publishing controls visibility only; it is not evidence of institutional endorsement, rights ownership or actual licensing availability. The marketplace is currently tenant-scoped; a cross-tenant public marketplace requires institution opt-in, publication consent, moderation, and access-control design before implementation.
+
+
+### Publication safeguards
+
+Publishing a licensing listing now requires the linked TTO profile to have both institution-confirmed evidence status and a human-confirmed ROR identity. Otherwise the API returns a conflict and keeps the listing unpublished. This is an initial workflow gate; it does not independently prove the person operating the account has authority to bind the institution, nor does it validate patent title or actual availability. A dedicated institution-admin verification and delegated-authority process remains necessary.
