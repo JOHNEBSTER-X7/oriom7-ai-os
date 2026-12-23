@@ -276,6 +276,29 @@ class InstitutionNetworkDiscoveryRequest(BaseModel):
 
 
 
+
+class InstitutionalInvestmentMandateCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mandate_name: str = Field(min_length=2, max_length=240)
+    investment_instruments: list[str] = Field(default_factory=list, max_length=20)
+    investment_stages: list[str] = Field(default_factory=list, max_length=20)
+    sector_restrictions: list[str] = Field(default_factory=list, max_length=40)
+    geography_restrictions: list[str] = Field(default_factory=list, max_length=30)
+    ticket_min: float | None = Field(default=None, ge=0, le=1_000_000_000_000)
+    ticket_max: float | None = Field(default=None, ge=0, le=1_000_000_000_000)
+    ticket_currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    eligibility_summary: str | None = Field(default=None, max_length=8000)
+    application_url: str | None = Field(default=None, max_length=2000)
+    application_status: str = Field(default="not_stated", pattern="^(open|rolling|closed|invitation_only|not_stated)$")
+    application_deadline: date | None = None
+    funding_window_summary: str | None = Field(default=None, max_length=4000)
+    decision_process_summary: str | None = Field(default=None, max_length=8000)
+    publicly_disclosed_portfolio: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
+    source_url: str | None = Field(default=None, max_length=2000)
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|independently_reviewed|institution_confirmed)$")
+    evidence_notes: str | None = Field(default=None, max_length=4000)
+
+
 class InstitutionalVentureEntityCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     institution_name: str = Field(min_length=2, max_length=240)
@@ -4658,3 +4681,97 @@ async def list_institutional_venture_entities(
     return {"institutional_venture_entities": [dict(row) for row in rows],
             "total": total, "limit": limit, "offset": offset,
             "evidence_note": "institution_confirmed is a tenant-recorded status and is not independently authenticated by this API."}
+
+@router.post("/organisations/{org_id}/institutional-venture-entities/{entity_id}/mandates", status_code=201)
+async def create_institutional_investment_mandate(
+    org_id: str,
+    entity_id: str,
+    payload: InstitutionalInvestmentMandateCreateRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if payload.ticket_min is not None and payload.ticket_max is not None and payload.ticket_max < payload.ticket_min:
+        raise HTTPException(422, detail={"code": "ticket_max_must_be_greater_than_or_equal_to_ticket_min"})
+    for url in (payload.application_url, payload.source_url):
+        if url and not url.startswith(("https://", "http://")):
+            raise HTTPException(422, detail={"code": "source_url_must_be_http_or_https"})
+    def clean(values: list[str], maximum: int) -> list[str]:
+        items = list(dict.fromkeys(value.strip() for value in values if value.strip()))
+        if any(len(value) > maximum for value in items):
+            raise HTTPException(422, detail={"code": "mandate_value_too_long"})
+        return items
+    instruments = clean(payload.investment_instruments, 80)
+    stages = clean(payload.investment_stages, 80)
+    sectors = clean(payload.sector_restrictions, 120)
+    geographies = clean(payload.geography_restrictions, 120)
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_institutional_venture_entities WHERE org_id=$1::uuid AND entity_id=$2::uuid)",
+            org_id, entity_id,
+        )
+        if not exists:
+            raise HTTPException(404, detail={"code": "institutional_venture_entity_not_found"})
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_institutional_investment_mandates
+               (org_id,entity_id,created_by,mandate_name,investment_instruments,investment_stages,
+                sector_restrictions,geography_restrictions,ticket_min,ticket_max,ticket_currency,
+                eligibility_summary,application_url,application_status,application_deadline,
+                funding_window_summary,decision_process_summary,publicly_disclosed_portfolio,
+                source_url,source_checked_at,evidence_status,evidence_notes)
+               VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
+                      $18::jsonb,$19,CASE WHEN $19::text IS NOT NULL THEN now() ELSE NULL END,$20,$21)
+               RETURNING mandate_id::text,entity_id::text,mandate_name,application_status,
+                         application_deadline,evidence_status,source_checked_at,created_at""",
+            org_id, entity_id, subject, payload.mandate_name, instruments, stages, sectors, geographies,
+            payload.ticket_min, payload.ticket_max, payload.ticket_currency, payload.eligibility_summary,
+            payload.application_url, payload.application_status, payload.application_deadline,
+            payload.funding_window_summary, payload.decision_process_summary,
+            json.dumps(payload.publicly_disclosed_portfolio), payload.source_url,
+            payload.evidence_status, payload.evidence_notes,
+        )
+    return {**dict(row), "note": "Mandate snapshot recorded; current availability and terms require source verification."}
+
+
+@router.get("/organisations/{org_id}/institutional-venture-entities/{entity_id}/mandates")
+async def list_institutional_investment_mandates(
+    org_id: str,
+    entity_id: str,
+    request: Request,
+    application_status: str | None = Query(default=None, pattern="^(open|rolling|closed|invitation_only|not_stated)$"),
+    evidence_status: str | None = Query(default=None, pattern="^(unverified|source_recorded|independently_reviewed|institution_confirmed)$"),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_institutional_venture_entities WHERE org_id=$1::uuid AND entity_id=$2::uuid)",
+            org_id, entity_id,
+        )
+        if not exists:
+            raise HTTPException(404, detail={"code": "institutional_venture_entity_not_found"})
+        rows = await conn.fetch(
+            """SELECT mandate_id::text,entity_id::text,mandate_name,investment_instruments,
+                      investment_stages,sector_restrictions,geography_restrictions,ticket_min,ticket_max,
+                      ticket_currency,eligibility_summary,application_url,application_status,
+                      application_deadline,funding_window_summary,decision_process_summary,
+                      publicly_disclosed_portfolio,source_url,source_checked_at,evidence_status,
+                      evidence_notes,created_at,updated_at
+               FROM oriom7_institutional_investment_mandates
+               WHERE org_id=$1::uuid AND entity_id=$2::uuid
+                 AND ($3::text IS NULL OR application_status=$3)
+                 AND ($4::text IS NULL OR evidence_status=$4)
+               ORDER BY source_checked_at DESC NULLS LAST,created_at DESC LIMIT $5 OFFSET $6""",
+            org_id, entity_id, application_status, evidence_status, limit, offset,
+        )
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_institutional_investment_mandates
+               WHERE org_id=$1::uuid AND entity_id=$2::uuid
+                 AND ($3::text IS NULL OR application_status=$3)
+                 AND ($4::text IS NULL OR evidence_status=$4)""",
+            org_id, entity_id, application_status, evidence_status,
+        )
+    return {"mandates": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset,
+            "evidence_note": "Application status and evidence classifications are recorded assertions; confirm current terms with the fund or institution."}
