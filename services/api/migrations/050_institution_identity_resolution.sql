@@ -22,3 +22,15 @@ CREATE TABLE IF NOT EXISTS oriom7_institution_identity_candidates (
 );
 CREATE INDEX IF NOT EXISTS idx_institution_identity_candidates_entity
  ON oriom7_institution_identity_candidates(org_id,entity_type,local_entity_id,candidate_status,name_similarity DESC);
+
+ALTER TABLE oriom7_technology_transfer_offices
+ ADD COLUMN IF NOT EXISTS ror_id TEXT,
+ ADD COLUMN IF NOT EXISTS identity_status TEXT NOT NULL DEFAULT 'unverified'
+   CHECK(identity_status IN ('unverified','candidate','confirmed','rejected'));
+ALTER TABLE oriom7_institution_partnership_profiles
+ ADD COLUMN IF NOT EXISTS ror_id TEXT,
+ ADD COLUMN IF NOT EXISTS identity_status TEXT NOT NULL DEFAULT 'unverified'
+   CHECK(identity_status IN ('unverified','candidate','confirmed','rejected'));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_institution_identity_one_confirmed
+ ON oriom7_institution_identity_candidates(org_id,entity_type,local_entity_id)
+ WHERE candidate_status='confirmed';
