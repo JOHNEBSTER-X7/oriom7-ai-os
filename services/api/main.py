@@ -26,6 +26,7 @@ from oauth import router as oauth_router
 from growth_engine import router as growth_engine_router
 from global_scale_engine import router as global_scale_engine_router
 from global_portfolio_engine import router as global_portfolio_engine_router
+from ai_model_economics import router as ai_model_economics_router
 from api_platform import api_platform_middleware
 
 
@@ -87,6 +88,7 @@ app.include_router(oauth_router)
 app.include_router(growth_engine_router)
 app.include_router(global_scale_engine_router)
 app.include_router(global_portfolio_engine_router)
+app.include_router(ai_model_economics_router)
 app.middleware('http')(api_platform_middleware)
 
 
@@ -94,4 +96,3 @@ app.middleware('http')(api_platform_middleware)
 async def status() -> dict[str, str]:
     """Return a minimal liveness response without exposing infrastructure details."""
     return {"status": "ok"}
-
