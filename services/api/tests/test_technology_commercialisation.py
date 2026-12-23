@@ -398,3 +398,40 @@ def test_acquisition_screen_requires_link_and_valid_dimension_scores():
             integration_feasibility=2,
             rationale="Initial screening assessment for a candidate asset.",
         )
+
+
+def test_innovation_challenge_request_bounds_and_defaults():
+    from technology_intelligence import InnovationChallengeCreateRequest
+    challenge = InnovationChallengeCreateRequest(
+        organisation_name="Example Manufacturer", title="Low-carbon cement challenge",
+        description="Seeking a validated process to reduce cement production emissions.",
+        technology_keywords=["low-carbon cement", "mineralisation"], minimum_trl=4, maximum_trl=8,
+    )
+    assert challenge.workflow_status == "draft"
+    assert challenge.evidence_status == "unverified"
+
+
+def test_innovation_fit_score_is_explainable_and_bounded():
+    from technology_intelligence import _innovation_fit_score
+    result = _innovation_fit_score(
+        {"technology_keywords": ["battery", "recycling"], "sector": "CleanTech",
+         "target_geographies": ["United Kingdom"], "minimum_trl": 4, "maximum_trl": 8},
+        {"technology_keywords": ["battery", "recycling", "materials"], "sector": "CleanTech",
+         "jurisdiction": "United Kingdom", "technology_readiness_level": 6},
+    )
+    assert result["fit_score"] == 100
+    assert result["matched_keywords"] == ["battery", "recycling"]
+    assert sum(x["points"] for x in result["reasons"]) == 100
+
+
+def test_strategic_partnership_requires_bounded_pipeline_and_qualification():
+    import pytest
+    from pydantic import ValidationError
+    from technology_intelligence import StrategicPartnershipCreateRequest
+    with pytest.raises(ValidationError):
+        StrategicPartnershipCreateRequest(
+            challenge_id="00000000-0000-0000-0000-000000000001",
+            partner_name="Example University", partner_type="university",
+            collaboration_model="research", fit_score=101,
+            rationale="Candidate research partnership requiring independent qualification.",
+        )
