@@ -262,3 +262,13 @@ accepts a research/technology query, optional two-letter country code and result
 Each result includes the institution's OpenAlex identifier, ROR identifier where supplied, country, institution type, official homepage URL, observed research metrics, any exact-normalised tenant directory match, and suggested search phrases for locating technology-transfer, innovation, enterprise or knowledge-exchange offices. The provider query is recorded in the tenant public-data audit table.
 
 This is an institution discovery and directory reconciliation workflow, not an authoritative global TTO registry. OpenAlex does not supply verified TTO contact details through this endpoint. The implementation deliberately does not infer TTO URLs, email addresses, phone numbers or licensing contacts from the institution homepage. A tenant directory match is not proof of current office status or institutional authority. Confirm the office, contact route, licensing authority and mandate using official institutional sources before outreach or reliance.
+
+## Institution venture and spinout portfolio candidate discovery
+
+The endpoint
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institution-venture-portfolio-discovery`
+
+accepts an institution name, optional country code, a company-candidate inclusion flag and a result limit (1–50). It searches UK Companies House for name-based company candidates when enabled and searches UKRI Gateway to Research outcomes using the institution name. Each successful provider query is recorded in the tenant public-data query audit table. Provider failures are isolated and returned in `limitations`.
+
+The results are deliberately described as institution-association candidates. A Companies House name match or UKRI research outcome does not establish that a company is a university spinout, institution-owned, institution-backed, endorsed, or authorised to commercialise a research result. Company-register matches may be weak or coincidental. Confirm the company–institution relationship directly, then verify legal status, IP ownership, assignments, licence rights and any institutional equity using authoritative documents. The endpoint does not infer investment funds, accelerator membership, spinout status or fundraising intent.
