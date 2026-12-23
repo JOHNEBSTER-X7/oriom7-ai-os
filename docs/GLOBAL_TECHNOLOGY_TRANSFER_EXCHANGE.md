@@ -199,3 +199,10 @@ API:
 - `PATCH /v1/patent-intelligence/organisations/{org_id}/monitor-events/{event_id}/acknowledge`
 
 Detected changes include family members added/removed, new EPO legal-event records, changes in USPTO assignment evidence and provider failures. A first check creates a baseline. A watch's cadence is stored, but automatic recurring execution requires a separately configured scheduler/worker; the current dashboard supports manual checks. A provider response omission is not proof that a right has lapsed or ceased to exist. All alerts require human review against authoritative national registers.
+
+
+### Monitoring operations and alert review
+
+Migration 054 introduces monitoring subscriptions and a tenant-isolated change-event ledger. The dashboard lets an organisation create USPTO or EPO watches for an IP asset, set a polling cadence, manually run checks, review unacknowledged events and acknowledge reviewed items.
+
+The current implementation stores the requested cadence and computes each watch's next due timestamp. It does not yet run background polling automatically; deployment must connect a scheduler/worker to due watches. Event detection compares provider snapshots and records evidence changes. It does not infer patent lapse, enforceability, ownership transfer or expiry from missing records. Human review against authoritative national registers remains required.
