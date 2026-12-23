@@ -260,3 +260,16 @@ async def retrieve_connection_content(org_id:str,connection_id:str,request:Reque
     if provider=="slack":
         raise HTTPException(422,detail={"code":"slack_content_retrieval_not_implemented","use":"search"})
     raise HTTPException(422,detail={"code":"provider_retrieval_not_supported"})
+
+@router.get("/organisations/{org_id}/connections/{connection_id}/sharepoint/sites")
+async def search_sharepoint_sites(org_id:str,connection_id:str,request:Request,q:str,
+                                 limit:int=20,subject:str=Depends(authenticated_subject)):
+    if not q.strip() or len(q)>200: raise HTTPException(422,detail={"code":"query_length_must_be_1_to_200"})
+    if limit<1 or limit>50: raise HTTPException(422,detail={"code":"limit_must_be_between_1_and_50"})
+    provider,token=await _connection(_pool(request),org_id,connection_id,subject)
+    if provider!="microsoft_365": raise HTTPException(422,detail={"code":"microsoft_365_connection_required"})
+    result=await _provider_get("https://graph.microsoft.com/v1.0/sites",token,{"search":q})
+    items=result.get("value",[])[:limit]
+    return {"provider":provider,"query":q,"count":len(items),
+            "sites":[{"id":x.get("id"),"name":x.get("displayName"),"web_url":x.get("webUrl")} for x in items],
+            "read_only":True}
