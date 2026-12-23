@@ -99,3 +99,24 @@ def test_router_enforces_budget_only_when_cost_is_known():
 def test_router_rejects_unknown_routing_profile_to_balanced():
     router=ModelOrchestrator([RoutingStub("one"),RoutingStub("two")])
     assert len(router.rank_providers("hello","system",100,profile="invalid"))==2
+
+from agent_orchestration import AgentCreate, RunCreate, StepInput, ROLES, TOOLS
+
+def test_agent_roles_and_tools_are_bounded():
+    assert set(ROLES)=={"planner","researcher","analyst","engineer","reviewer","writer"}
+    assert TOOLS=={"assistant.generate","knowledge.search","report.summarise"}
+
+def test_agent_creation_rejects_arbitrary_tools():
+    with pytest.raises(ValidationError):
+        AgentCreate(name="Unsafe",role_key="engineer",instructions="Build safe software workflows.",allowed_tools=["shell.exec"])
+
+def test_agent_workflow_requires_approval_by_default():
+    payload=RunCreate(objective="Research and assess this market opportunity",
+        steps=[StepInput(agent_role="researcher",objective="Find relevant evidence and summarise it.")])
+    assert payload.steps[0].requires_approval is True
+    assert payload.steps[0].required_tool=="assistant.generate"
+
+def test_agent_workflow_limits_step_count():
+    with pytest.raises(ValidationError):
+        RunCreate(objective="Research and assess this market opportunity",
+            steps=[StepInput(agent_role="analyst",objective="Analyse evidence and provide a concise assessment.") for _ in range(21)])
