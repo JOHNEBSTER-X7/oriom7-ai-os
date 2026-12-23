@@ -6,6 +6,7 @@
 - `POST /v1/technology-intelligence/organisations/{org_id}/discover`
 - `POST /v1/technology-intelligence/organisations/{org_id}/commercialisation-discovery`
 - `POST /v1/technology-intelligence/organisations/{org_id}/institution-network-discovery`
+- `POST /v1/technology-intelligence/organisations/{org_id}/research-consortium-discovery`
 
 Example request:
 
@@ -82,3 +83,28 @@ Example request:
 ```
 
 This creates a source-backed candidate institution network for subsequent due diligence. It does not claim that every result has a technology-transfer office or that any licensing, spinout, research partnership or investment opportunity is available. The workflow directs operators to verify official TTO contacts, licensing policies and rights-holder authority on each institution's own website. No arbitrary university-site scraping or unverified TTO contact directory is included.
+
+
+## EU research consortium and partner discovery
+
+The research-consortium endpoint queries the CORDIS EURIO Knowledge Graph through its public SPARQL endpoint:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/research-consortium-discovery`
+- Searches project titles by topic and can filter participating organisations by country code.
+- Returns project title, project identifier and participant organisation name where exposed by the knowledge graph.
+- Records query metadata in the existing tenant-scoped public-data query ledger.
+- Uses a bounded result limit and does not issue federated SPARQL queries.
+
+Example request:
+
+```json
+{
+  "topic": "battery recycling",
+  "country_code": "GB",
+  "limit": 20
+}
+```
+
+CORDIS describes EURIO as a linked-data knowledge graph for EU-funded research projects, participating organisations and project relationships. Its public SPARQL endpoint was displaying a maintenance notice during implementation, so live availability and the adapter's response shape have not been validated. The provider is therefore marked operational-status-unverified rather than live-tested. The separate CORDIS Data Extraction Tool API requires registration and an API key; this implementation does not use that authenticated API.
+
+Project participation is evidence of a recorded consortium relationship, not proof that an organisation is a spinout, remains active, is seeking investment, owns project IP, or is open to a new partnership. Verify legal identity, current status, rights ownership and commercialisation authority independently. No spinout registry, live licensing inventory or corporate R&D opportunity feed is claimed.
