@@ -396,3 +396,26 @@ Endpoints:
 Challenge matching scores tenant-managed institution profiles against a corporate innovation challenge: shared technology capabilities (15 points each, capped at 60), exact sector (20), shared collaboration model (10) and geography (10). Factor-level reasons and matched capabilities are returned. Institution profiles can be linked directly to strategic partnership pipeline records using the optional institution profile ID; the API validates that linked profiles belong to the same organisation tenant.
 
 This is an internal candidate discovery and network-management layer, not a global verified institution directory. No institution identity, contact authority, facilities, funding, IP ownership, active mandate or willingness to partner is independently verified. No external introduction or outreach is performed. Migration 047 must be applied before the endpoints can be used.
+
+
+## Global research funding, grants and innovation consortium exchange
+
+Migration 048 adds a tenant-managed funding programme registry, applicant profiles and consortium workspaces.
+
+Funding programme records capture funder, programme type, description, source URL, countries, eligible applicant types/sectors, technology keywords, funding range/currency, deadline, status and evidence. Statuses distinguish unverified, reported open, confirmed open, closed, forecasted and withdrawn. Applicant profiles record applicant type, country, incorporation status, company age, sectors, technology keywords and project summary.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/funding-programmes`
+- `GET /v1/technology-intelligence/organisations/{org_id}/funding-programmes`
+- `POST /v1/technology-intelligence/organisations/{org_id}/funding-applicants`
+- `GET /v1/technology-intelligence/organisations/{org_id}/funding-applicants/{applicant_id}/matches`
+- `POST /v1/technology-intelligence/organisations/{org_id}/innovation-consortia`
+- `POST /v1/technology-intelligence/organisations/{org_id}/innovation-consortia/{consortium_id}/members`
+- `GET /v1/technology-intelligence/organisations/{org_id}/innovation-consortia`
+
+Funding matching uses a transparent 0–100 screening rubric: applicant type 30, country 25, sector 20 and shared technology keywords 5 each up to 25. Unspecified programme restrictions are treated as unknown/not restrictive for candidate ranking, not as confirmed eligibility. Mismatches are exposed in factor-level reasons.
+
+Consortium workspaces can be linked to a funding programme and/or corporate innovation challenge, then populated with institution partners and roles. Member evidence distinguishes unverified, invited, interest reported and confirmed; adding a member record does not send an invitation or establish consent.
+
+This is an internal funding and consortium workflow, not a global verified grants feed or automated eligibility decision. Existing NIH RePORTER and Simpler.Grants.gov discovery adapters remain separate source-search functions. Official deadlines, applicant rules, match funding, incorporation requirements, state-aid restrictions and award terms must be verified with each funder. Migration 048 must be applied before these endpoints can be used.
