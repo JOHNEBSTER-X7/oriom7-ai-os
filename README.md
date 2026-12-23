@@ -116,3 +116,8 @@ ORIOM7's global language and inclusion programme is specified in [Global Multili
 Organisation-level developer console endpoints now expose a plan and usage overview, daily usage series, subscription and recent checkout state, and webhook endpoint configuration. Webhook signing secrets are returned once and stored as HMAC digests. The endpoint/delivery-ledger schema is migration 018. **Webhook delivery is not active**: an SSRF-hardened dispatcher, retry worker and delivery log API must be implemented before production use. Invoice retrieval and the graphical console are also outstanding. See [Developer Console API](docs/DEVELOPER_CONSOLE_API.md).
 
 Minimal dependency-free JavaScript and Python SDK starters are in `sdks/javascript` and `sdks/python`; they are scaffolds and have not been published to package registries.
+
+
+## Developer console
+
+The Next.js application includes an initial `/developer` console for organisation selection, plan and request metrics, daily usage visualisation, API key creation/revocation and webhook endpoint configuration. It uses a same-origin authenticated proxy to the FastAPI developer and enterprise APIs. The console depends on the developer-console endpoints and database migrations 016–018 being deployed. Webhook delivery is not active; the UI explicitly warns against relying on configured endpoints for production event delivery. See [Developer Console API](docs/DEVELOPER_CONSOLE_API.md).
