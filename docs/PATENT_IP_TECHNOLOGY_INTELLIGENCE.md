@@ -99,3 +99,19 @@ now supports additional source families:
 The existing NIH Reporter and US Simpler.Grants.gov search options remain available. Each successful source query is written to the tenant public-data query audit table with provider, query type, parameters, response metadata, result count and source URL. Provider failures are returned as per-provider limitations rather than suppressing successful results from other sources.
 
 These sources have different meanings: UKRI and NIH records are research-award history; CORDIS records describe EU project participation; Companies House results identify registered companies. None proves an active spinout, current institutional affiliation, IP ownership, commercial availability, investor interest or grant eligibility. Company search is deliberately opt-in because searching a technology phrase in a company register may produce broad or weak identity candidates. The endpoint does not yet perform automated cross-source entity resolution or verify TTO authority.
+
+## Institution and spinout candidate discovery network
+
+A dedicated endpoint is available:
+
+`POST /v1/technology-intelligence/organisations/{org_id}/institution-spinout-discovery`
+
+Request fields:
+- `topic` (required): research or technology theme.
+- `country_code` (optional): two-letter country code for CORDIS participant filtering.
+- `include_company_candidates` (optional; default false): include UK Companies House candidate matches; requires `COMPANIES_HOUSE_API_KEY`.
+- `limit` (1–50; default 20): per-source result limit.
+
+The endpoint searches UKRI Gateway to Research organisation and outcome resources, CORDIS EURIO project participants, and optionally Companies House. Successful queries are audited in the tenant public-data query log. Provider failures are isolated and returned in `limitations`.
+
+The output is deliberately labelled as discovery candidates. UKRI organisation/outcome records and CORDIS project participation do not establish a university spinout, active institutional affiliation or current partnership. Companies House records do not prove that a company is a spinout or owns a technology. The endpoint does not resolve researcher identities across sources, prove inventorship, verify IP title or licensing authority, or confirm commercial availability. Those checks require direct institutional and rights-holder confirmation plus authoritative IP records.
