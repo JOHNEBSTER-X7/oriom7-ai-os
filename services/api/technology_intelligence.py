@@ -22,6 +22,36 @@ MAX_RESPONSE_BYTES = 5_000_000
 router = APIRouter(prefix="/v1/technology-intelligence", tags=["Global Technology & Innovation Intelligence"])
 
 
+
+class TechnologyReadinessProjectCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=3, max_length=240)
+    description: str = Field(min_length=10, max_length=12000)
+    technology_keywords: list[str] = Field(default_factory=list, max_length=40)
+    sector: str | None = Field(default=None, max_length=120)
+    originating_institution: str | None = Field(default=None, max_length=240)
+    lead_company: str | None = Field(default=None, max_length=240)
+    jurisdiction: str | None = Field(default=None, max_length=120)
+    target_market: str | None = Field(default=None, max_length=240)
+    technology_readiness_level: int = Field(ge=1, le=9)
+    market_readiness_level: int = Field(default=1, ge=1, le=9)
+    development_stage: str = Field(default="research", pattern="^(research|validation|prototype|pilot|demonstration|commercial_launch|scaling)$")
+    evidence_status: str = Field(default="unverified", pattern="^(unverified|source_recorded|independently_reviewed|institution_confirmed)$")
+    workflow_status: str = Field(default="candidate", pattern="^(candidate|assessment|development|partner_search|commercialisation|paused|completed|withdrawn)$")
+    evidence_notes: str | None = Field(default=None, max_length=5000)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class TechnologyReadinessAssessmentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    technology_readiness_level: int = Field(ge=1, le=9)
+    market_readiness_level: int = Field(ge=1, le=9)
+    development_stage: str = Field(pattern="^(research|validation|prototype|pilot|demonstration|commercial_launch|scaling)$")
+    evidence_status: str = Field(pattern="^(unverified|source_recorded|independently_reviewed|institution_confirmed)$")
+    rationale: str = Field(min_length=10, max_length=5000)
+    evidence_url: str | None = Field(default=None, max_length=2000)
+
+
 class TechnologyDiscoveryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: str = Field(min_length=3, max_length=300)
@@ -1419,3 +1449,140 @@ async def discover_technology(
         "are discovery candidates requiring independent verification."
     )
     return results
+
+
+@router.post("/organisations/{org_id}/readiness-projects", status_code=201)
+async def create_technology_readiness_project(
+    org_id: str,
+    payload: TechnologyReadinessProjectCreateRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO oriom7_technology_readiness_projects
+               (org_id,created_by,title,description,technology_keywords,sector,originating_institution,
+                lead_company,jurisdiction,target_market,technology_readiness_level,market_readiness_level,
+                development_stage,evidence_status,workflow_status,evidence_notes,metadata)
+               VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb)
+               RETURNING project_id::text,title,technology_readiness_level,market_readiness_level,
+                         development_stage,evidence_status,workflow_status,created_at""",
+            org_id, subject, payload.title, payload.description, payload.technology_keywords,
+            payload.sector, payload.originating_institution, payload.lead_company, payload.jurisdiction,
+            payload.target_market, payload.technology_readiness_level, payload.market_readiness_level,
+            payload.development_stage, payload.evidence_status, payload.workflow_status,
+            payload.evidence_notes, json.dumps(payload.metadata))
+    return {**dict(row), "warning": "TRL and market-readiness levels are user-entered assessments, not independently certified ratings."}
+
+
+@router.get("/organisations/{org_id}/readiness-projects")
+async def list_technology_readiness_projects(
+    org_id: str,
+    request: Request,
+    workflow_status: str | None = Query(default=None, pattern="^(candidate|assessment|development|partner_search|commercialisation|paused|completed|withdrawn)$"),
+    sector: str | None = Query(default=None, max_length=120),
+    keyword: str | None = Query(default=None, min_length=2, max_length=80),
+    minimum_trl: int | None = Query(default=None, ge=1, le=9),
+    maximum_trl: int | None = Query(default=None, ge=1, le=9),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    if minimum_trl is not None and maximum_trl is not None and minimum_trl > maximum_trl:
+        raise HTTPException(422, detail={"code": "minimum_trl_exceeds_maximum_trl"})
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT project_id::text,title,description,technology_keywords,sector,originating_institution,
+                      lead_company,jurisdiction,target_market,technology_readiness_level,market_readiness_level,
+                      development_stage,evidence_status,workflow_status,evidence_notes,metadata,created_at,updated_at
+               FROM oriom7_technology_readiness_projects
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR workflow_status=$2)
+                 AND ($3::text IS NULL OR lower(coalesce(sector,''))=lower($3))
+                 AND ($4::int IS NULL OR technology_readiness_level >= $4)
+                 AND ($5::int IS NULL OR technology_readiness_level <= $5)
+                 AND ($6::text IS NULL OR lower(title) LIKE '%'||lower($6)||'%'
+                      OR lower(description) LIKE '%'||lower($6)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($6)||'%'))
+               ORDER BY updated_at DESC LIMIT $7 OFFSET $8""",
+            org_id, workflow_status, sector, minimum_trl, maximum_trl, keyword, limit, offset)
+        total = await conn.fetchval(
+            """SELECT count(*) FROM oriom7_technology_readiness_projects
+               WHERE org_id=$1::uuid AND ($2::text IS NULL OR workflow_status=$2)
+                 AND ($3::text IS NULL OR lower(coalesce(sector,''))=lower($3))
+                 AND ($4::int IS NULL OR technology_readiness_level >= $4)
+                 AND ($5::int IS NULL OR technology_readiness_level <= $5)
+                 AND ($6::text IS NULL OR lower(title) LIKE '%'||lower($6)||'%'
+                      OR lower(description) LIKE '%'||lower($6)||'%'
+                      OR EXISTS(SELECT 1 FROM unnest(technology_keywords) k WHERE lower(k) LIKE '%'||lower($6)||'%'))""",
+            org_id, workflow_status, sector, minimum_trl, maximum_trl, keyword)
+    return {"projects": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+
+@router.post("/organisations/{org_id}/readiness-projects/{project_id}/assessments", status_code=201)
+async def record_technology_readiness_assessment(
+    org_id: str,
+    project_id: str,
+    payload: TechnologyReadinessAssessmentRequest,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, True)
+    if payload.evidence_url and not payload.evidence_url.startswith(("https://", "http://")):
+        raise HTTPException(422, detail={"code": "evidence_url_must_be_http_or_https"})
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            exists = await conn.fetchval(
+                """SELECT EXISTS(SELECT 1 FROM oriom7_technology_readiness_projects
+                   WHERE org_id=$1::uuid AND project_id=$2::uuid)""", org_id, project_id)
+            if not exists:
+                raise HTTPException(404, detail={"code": "readiness_project_not_found"})
+            row = await conn.fetchrow(
+                """INSERT INTO oriom7_technology_readiness_assessments
+                   (org_id,project_id,created_by,technology_readiness_level,market_readiness_level,
+                    development_stage,evidence_status,rationale,evidence_url)
+                   VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9)
+                   RETURNING assessment_id::text,project_id::text,technology_readiness_level,
+                             market_readiness_level,development_stage,evidence_status,rationale,evidence_url,created_at""",
+                org_id, project_id, subject, payload.technology_readiness_level,
+                payload.market_readiness_level, payload.development_stage,
+                payload.evidence_status, payload.rationale, payload.evidence_url)
+            await conn.execute(
+                """UPDATE oriom7_technology_readiness_projects
+                   SET technology_readiness_level=$3,market_readiness_level=$4,development_stage=$5,
+                       evidence_status=$6,updated_at=now()
+                   WHERE org_id=$1::uuid AND project_id=$2::uuid""",
+                org_id, project_id, payload.technology_readiness_level,
+                payload.market_readiness_level, payload.development_stage, payload.evidence_status)
+    return {**dict(row), "warning": "Assessment history is append-only through this API. Evidence status reflects the submitter's classification, not independent certification."}
+
+
+@router.get("/organisations/{org_id}/readiness-projects/{project_id}/assessments")
+async def list_technology_readiness_assessments(
+    org_id: str,
+    project_id: str,
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    subject: str = Depends(authenticated_subject),
+):
+    pool = await _member(request, org_id, subject, False)
+    async with pool.acquire() as conn:
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM oriom7_technology_readiness_projects WHERE org_id=$1::uuid AND project_id=$2::uuid)",
+            org_id, project_id)
+        if not exists:
+            raise HTTPException(404, detail={"code": "readiness_project_not_found"})
+        rows = await conn.fetch(
+            """SELECT assessment_id::text,technology_readiness_level,market_readiness_level,
+                      development_stage,evidence_status,rationale,evidence_url,created_at
+               FROM oriom7_technology_readiness_assessments
+               WHERE org_id=$1::uuid AND project_id=$2::uuid
+               ORDER BY created_at DESC LIMIT $3 OFFSET $4""", org_id, project_id, limit, offset)
+        total = await conn.fetchval(
+            "SELECT count(*) FROM oriom7_technology_readiness_assessments WHERE org_id=$1::uuid AND project_id=$2::uuid",
+            org_id, project_id)
+    return {"assessments": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+
