@@ -218,3 +218,17 @@ def test_federated_enterprise_search_route_exists():
     import inspect
     from enterprise_connectors import federated_search
     assert inspect.iscoroutinefunction(federated_search)
+
+def test_enterprise_knowledge_router_exposes_tenant_scoped_routes():
+    from enterprise_knowledge import router
+    paths={route.path for route in router.routes}
+    assert "/v1/enterprise-knowledge/organisations/{org_id}/documents/index" in paths
+    assert "/v1/enterprise-knowledge/organisations/{org_id}/search" in paths
+    assert "/v1/enterprise-knowledge/organisations/{org_id}/review-queue" in paths
+
+def test_enterprise_knowledge_content_extraction_rejects_metadata_only():
+    import pytest
+    from fastapi import HTTPException
+    from enterprise_knowledge import _extract
+    with pytest.raises(HTTPException):
+        _extract({"resource":{"name":"metadata only"},"content":None})
