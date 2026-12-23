@@ -381,3 +381,18 @@ Endpoints:
 Challenge matching compares tenant-owned technology readiness projects using a deterministic score: shared technology keywords (15 points each, capped at 60), exact sector (20), project TRL within the challenge range (15) and geography text match (5). The response exposes factor-level reasons. This is a discovery shortlist, not an endorsement or verified introduction.
 
 Strategic partnership records track partner type, collaboration model, fit score, qualification status and pipeline stage. Qualification levels distinguish unverified, source recorded, identity checked and authority checked. These are operator-entered labels; the platform does not independently verify identity, institutional consent, IP title, budget, authority or willingness to partner. No external invitations, outreach, messaging, contract execution or payment is performed. Migration 046 must be applied before these endpoints can be used.
+
+
+## University, research institution and corporate partnership network
+
+Migration 047 adds a tenant-managed institutional partner profile registry. Profiles record institution type, jurisdiction, country, website/contact URL, technology capabilities, sectors, collaboration models, facilities/assets, evidence status and qualification status. New profiles default to candidate/unverified; directory presence is not an institutional endorsement or confirmed offer to collaborate.
+
+Endpoints:
+
+- `POST /v1/technology-intelligence/organisations/{org_id}/institution-partners`
+- `GET /v1/technology-intelligence/organisations/{org_id}/institution-partners`
+- `GET /v1/technology-intelligence/organisations/{org_id}/institution-partners/matches/{challenge_id}`
+
+Challenge matching scores tenant-managed institution profiles against a corporate innovation challenge: shared technology capabilities (15 points each, capped at 60), exact sector (20), shared collaboration model (10) and geography (10). Factor-level reasons and matched capabilities are returned. Profiles can be associated with the existing strategic partnership pipeline by institution profile ID in a subsequent workflow extension; this migration adds the nullable relationship column for that linkage.
+
+This is an internal candidate discovery and network-management layer, not a global verified institution directory. No institution identity, contact authority, facilities, funding, IP ownership, active mandate or willingness to partner is independently verified. No external introduction or outreach is performed. Migration 047 must be applied before the endpoints can be used.
