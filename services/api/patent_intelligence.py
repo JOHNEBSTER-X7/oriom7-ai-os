@@ -168,6 +168,23 @@ def _unique_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return output
 
 
+def _extract_inventor_candidates(data: Any) -> list[dict[str, Any]]:
+    """Extract provider-labelled inventor records without asserting identity or legal inventorship."""
+    records = _unique_records(_walk_named_values(data, ("inventor", "inventors")))
+    output: list[dict[str, Any]] = []
+    for record in records:
+        output.append({
+            "source_record": record,
+            "name": record.get("inventorName") or record.get("inventor_name")
+                    or record.get("name") or record.get("fullName"),
+            "first_name": record.get("firstName") or record.get("first_name"),
+            "last_name": record.get("lastName") or record.get("last_name"),
+            "sequence": record.get("sequence") or record.get("inventorSequenceNumber"),
+            "evidence_status": "provider_record_unverified",
+        })
+    return output
+
+
 def _classification_profile(data: Any) -> dict[str, list[dict[str, Any]]]:
     cpc = _unique_records(_walk_named_values(data, ("cpcclassification", "cpcclassifications", "cpc")))
     ipc = _unique_records(_walk_named_values(data, ("ipcclassification", "ipcclassifications", "internationalclassification")))
@@ -978,3 +995,45 @@ async def list_patent_portfolio_asset_assessments(org_id:str,ip_asset_id:UUID,re
                FROM oriom7_patent_portfolio_assessments WHERE org_id=$1::uuid AND ip_asset_id=$2::uuid
                ORDER BY assessed_at DESC LIMIT $3""",org_id,str(ip_asset_id),limit)
     return {"assessments":[dict(row) for row in rows],"count":len(rows)}
+
+@router.get("/organisations/{org_id}/applications/{application_number}/inventor-candidates")
+async def get_patent_inventor_candidates(
+    org_id: str,
+    application_number: str,
+    request: Request,
+    subject: str = Depends(authenticated_subject),
+):
+    """Return inventor-labelled records found in USPTO application bibliographic data."""
+    pool = await _member(request, org_id, subject)
+    application_number = _application_number(application_number)
+    data, source_url = await _get_uspto_application(application_number)
+    candidates = _extract_inventor_candidates(data)
+    await _audit_patent_query(
+        pool, org_id, subject, "patent_inventor_candidate_extraction",
+        {"application_number": application_number},
+        {"candidate_count": len(candidates), "source": "USPTO ODP"},
+        source_url,
+    )
+    return {
+        "provider": "uspto_odp",
+        "application_number": application_number,
+        "source_url": source_url,
+        "inventor_candidates": candidates,
+        "count": len(candidates),
+        "interpretation": {
+            "status": "provider_labelled_inventor_candidates",
+            "not_established": [
+                "legal identity or identity match to a publication author",
+                "current employment or institutional affiliation",
+                "inventorship entitlement under applicable patent law",
+                "IP ownership, assignment or licensing authority",
+            ],
+            "next_verification": [
+                "review the official application file and prosecution record",
+                "resolve identity using authoritative institutional and ORCID records",
+                "check corrections, declarations and relevant national register records",
+                "review assignment documents separately for ownership and chain of title",
+            ],
+            "warning": "No automatic fuzzy name matching or relationship-graph edge creation is performed.",
+        },
+    }
