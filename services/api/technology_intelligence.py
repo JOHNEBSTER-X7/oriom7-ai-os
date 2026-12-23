@@ -2814,3 +2814,43 @@ async def discover_institution_identity_candidates(
     return {"entity_type":payload.entity_type,"local_entity_id":payload.local_entity_id,
             "candidates":[dict(row) for row in rows],"count":len(rows),
             "warning":"ROR matches are identity candidates only. Similarity is name-based and does not prove legal identity, ownership, institutional authority or a technology-transfer relationship. Human review is required."}
+
+
+
+class InstitutionIdentityReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: str = Field(pattern="^(confirmed|rejected)$")
+    review_notes: str = Field(min_length=5, max_length=3000)
+
+
+@router.patch("/organisations/{org_id}/institution-identity-candidates/{candidate_id}")
+async def review_institution_identity_candidate(
+    org_id: str, candidate_id: UUID, payload: InstitutionIdentityReviewRequest,
+    request: Request, subject: str = Depends(authenticated_subject)
+):
+    """Human review is required before a ROR candidate becomes a local institution identity."""
+    pool = await _member(request,org_id,subject,True)
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """SELECT entity_type,local_entity_id::text,external_id,candidate_name,candidate_status
+                   FROM oriom7_institution_identity_candidates
+                   WHERE org_id=$1::uuid AND candidate_id=$2::uuid FOR UPDATE""",org_id,str(candidate_id))
+            if not row: raise HTTPException(404,detail={"code":"institution_identity_candidate_not_found"})
+            if row["candidate_status"] != "candidate":
+                raise HTTPException(409,detail={"code":"institution_identity_candidate_already_reviewed"})
+            table = "oriom7_technology_transfer_offices" if row["entity_type"] == "tto" else "oriom7_institution_partnership_profiles"
+            id_column = "tto_id" if row["entity_type"] == "tto" else "institution_profile_id"
+            status = payload.decision
+            ror_id = row["external_id"] if status == "confirmed" else None
+            await conn.execute(
+                """UPDATE oriom7_institution_identity_candidates
+                   SET candidate_status=$3,reviewed_by=$4,reviewed_at=now(),review_notes=$5,updated_at=now()
+                   WHERE org_id=$1::uuid AND candidate_id=$2::uuid""",
+                org_id,str(candidate_id),status,subject,payload.review_notes)
+            await conn.execute(
+                f"""UPDATE {table} SET ror_id=$3,identity_status=$4
+                    WHERE org_id=$1::uuid AND {id_column}=$2::uuid""",
+                org_id,row["local_entity_id"],ror_id,status)
+    return {"candidate_id":str(candidate_id),"decision":status,
+            "ror_id":ror_id,"note":"Human review decision recorded. This does not establish IP ownership, licensing rights or institutional authority."}
