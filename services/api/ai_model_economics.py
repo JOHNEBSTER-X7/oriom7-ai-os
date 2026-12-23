@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from accessibility import authenticated_subject
 
 router = APIRouter(prefix="/v1/ai-economics", tags=["AI Model Economics"])
@@ -67,9 +67,11 @@ class UsageCreate(BaseModel):
     cost_source:Literal["estimated","provider_reported","invoice_import","manual"]="estimated"
     occurred_at:datetime|None=None
 
-    @classmethod
-    def validate_successes(cls, values):
-        return values
+    @model_validator(mode="after")
+    def validate_success_count(self):
+        if self.successful_requests > self.request_count:
+            raise ValueError("successful_requests cannot exceed request_count")
+        return self
 
 def _pool(request:Request):
     pool=getattr(request.app.state,"database_pool",None)
