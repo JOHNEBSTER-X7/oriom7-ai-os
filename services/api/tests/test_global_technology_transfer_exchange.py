@@ -151,3 +151,18 @@ def test_patent_portfolio_refresh_persists_separate_evidence_categories():
     for category in ("bibliographic_data", "assignment_records", "continuity_records", "technology_classifications", "source_urls"):
         assert category in source
     assert "chain of title" in source
+
+
+def test_patent_portfolio_refresh_is_exposed_through_patent_intelligence_namespace():
+    from patent_intelligence import router
+    paths = {route.path for route in router.routes}
+    assert "/v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence/refresh" in paths
+    assert "/v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-intelligence" in paths
+
+
+def test_developer_proxy_routes_patent_intelligence_namespace():
+    from pathlib import Path
+    source = Path(__file__).parents[2] / "apps" / "web" / "app" / "api" / "developer" / "[...path]" / "route.ts"
+    if source.exists():
+        content = source.read_text()
+        assert 'path[0] === "patent-intelligence" ? "patent-intelligence"' in content
