@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Org = { org_id: string; name: string };
+type DiscoveryResult = { counts: { publications: number; research_institutions: number; ukri_research_records: number; patent_applications: number }; limitations?: { provider: string; code: string }[]; publications: { title?: string; doi?: string; url?: string }[]; research_institutions: { name?: string; id?: string }[]; };
 type MatchItem = { candidate_id: string; candidate_name: string; category: string; score: number; evidence_status: string; signals: { shared_technology_keywords: string[]; sector_match: boolean; geography_match: boolean; title_term_hits: string[] }; };
 type CaseItem = {
   case_id: string; case_reference: string; title: string; summary: string;
@@ -40,6 +41,8 @@ export default function TechnologyTransferExchange() {
   const [busy, setBusy] = useState(false);
   const [matchResults, setMatchResults] = useState<Record<string, MatchItem[]>>({});
   const [matchingCase, setMatchingCase] = useState("");
+  const [discoveryResults, setDiscoveryResults] = useState<Record<string, DiscoveryResult>>({});
+  const [discoveringCase, setDiscoveringCase] = useState("");
 
   async function load(id: string, stage = stageFilter) {
     if (!id) return;
@@ -62,6 +65,17 @@ export default function TechnologyTransferExchange() {
   useEffect(() => {
     if (orgId) load(orgId).then(() => setMessage("Commercialisation workspace loaded.")).catch(error => setMessage(error.message));
   }, [orgId]);
+
+  async function discoverResearch(caseId: string) {
+    if (!orgId) return;
+    setDiscoveringCase(caseId);
+    try {
+      const result = await api<DiscoveryResult>(`/api/developer/technology-intelligence/organisations/${orgId}/commercialisation-cases/${caseId}/research-discovery`, { method: "POST", body: JSON.stringify({ include_ukri: true, limit_per_source: 10 }) });
+      setDiscoveryResults(current => ({ ...current, [caseId]: result }));
+      setMessage(`Public-source discovery returned ${result.counts.publications} publications, ${result.counts.research_institutions} institutions, ${result.counts.ukri_research_records} UKRI records and ${result.counts.patent_applications} patent records.`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Research discovery failed."); }
+    finally { setDiscoveringCase(""); }
+  }
 
   async function findMatches(caseId: string) {
     if (!orgId) return;
@@ -139,7 +153,8 @@ export default function TechnologyTransferExchange() {
         {cases.length ? <div className="developer-list">{cases.map(item => (
           <div className="developer-list-row" key={item.case_id}>
             <div><strong>{item.title}</strong><small>{item.case_reference} · {item.case_type.replaceAll("_"," ")} · {item.evidence_status}</small><small>{item.summary}</small></div>
-            <div><span className="muted">{item.lifecycle_stage.replaceAll("_"," ")}</span><br /><button type="button" className="secondary-button" disabled={matchingCase === item.case_id} onClick={() => void findMatches(item.case_id)}>{matchingCase === item.case_id ? "Matching…" : "Find partner matches"}</button></div>
+            <div><span className="muted">{item.lifecycle_stage.replaceAll("_"," ")}</span><br /><button type="button" className="secondary-button" disabled={discoveringCase === item.case_id} onClick={() => void discoverResearch(item.case_id)}>{discoveringCase === item.case_id ? "Searching…" : "Discover global research"}</button> <button type="button" className="secondary-button" disabled={matchingCase === item.case_id} onClick={() => void findMatches(item.case_id)}>{matchingCase === item.case_id ? "Matching…" : "Find partner matches"}</button></div>
+            {discoveryResults[item.case_id] && <div className="secret-reveal"><strong>Public research discovery</strong><p>Publications: {discoveryResults[item.case_id].counts.publications} · Institutions: {discoveryResults[item.case_id].counts.research_institutions} · UKRI records: {discoveryResults[item.case_id].counts.ukri_research_records} · Patent records: {discoveryResults[item.case_id].counts.patent_applications}</p>{discoveryResults[item.case_id].publications.slice(0,5).map((publication,index) => <small key={publication.doi || publication.url || index}>{publication.title || publication.doi || publication.url || "Research publication"}</small>)}{discoveryResults[item.case_id].limitations?.map(limit => <small key={limit.provider}>{limit.provider}: {limit.code}</small>)}</div>}
             {matchResults[item.case_id] && <div className="developer-list">
               {matchResults[item.case_id].length ? matchResults[item.case_id].map(match => <div className="developer-list-row" key={match.candidate_id}><div><strong>{match.candidate_name}</strong><small>{match.category.replaceAll("_"," ")} · Evidence: {match.evidence_status}</small><small>Score {match.score}/100 · Keywords: {match.signals.shared_technology_keywords.join(", ") || "none"} · Sector: {match.signals.sector_match ? "match" : "no"} · Geography: {match.signals.geography_match ? "match" : "no"}</small></div></div>) : <p className="muted">No matching candidate profiles in this organisation workspace.</p>}
             </div>}
