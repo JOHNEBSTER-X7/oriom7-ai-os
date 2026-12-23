@@ -206,3 +206,18 @@ Detected changes include family members added/removed, new EPO legal-event recor
 Migration 054 introduces monitoring subscriptions and a tenant-isolated change-event ledger. The dashboard lets an organisation create USPTO or EPO watches for an IP asset, set a polling cadence, manually run checks, review unacknowledged events and acknowledge reviewed items.
 
 The current implementation stores the requested cadence and computes each watch's next due timestamp. It does not yet run background polling automatically; deployment must connect a scheduler/worker to due watches. Event detection compares provider snapshots and records evidence changes. It does not infer patent lapse, enforceability, ownership transfer or expiry from missing records. Human review against authoritative national registers remains required.
+
+
+## Patent portfolio risk and commercial readiness assessment
+
+Migration 055 adds immutable, timestamped assessment snapshots for each tenant IP asset. The API computes two transparent screening indicators:
+
+- **Portfolio risk score (0–100):** weighted from recorded legal status, ownership evidence, recorded expiry proximity, snapshot review status and monitoring-event severity.
+- **Commercial readiness score (0–100):** based on legal/ownership evidence completeness, presence of source-backed technical snapshots, valuation scenario records and basic jurisdiction/technology metadata.
+
+Endpoints:
+- `POST /v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-assessment`
+- `GET /v1/patent-intelligence/organisations/{org_id}/portfolio-assessments`
+- `GET /v1/patent-intelligence/organisations/{org_id}/ip-assets/{ip_asset_id}/portfolio-assessments`
+
+The response includes component scores, evidence summary and limitations. Unknown expiry is not treated as a long remaining term. Missing source evidence produces an insufficient-evidence band rather than an implied low risk. Scores are screening indicators only; they do not determine patent validity, enforceability, ownership, freedom to operate, market demand, commercial value or investment suitability. Legal and ownership fields are tenant-recorded assertions unless separately verified.
